@@ -1,0 +1,669 @@
+extends Node3D
+## One playable level, built entirely from the level file: the street, the citizens, the
+## monsoon clock, and the flow  explore -> notebook -> name the cause -> plan -> results.
+## Works with the AI service up, slow or down: every AI call has a local fallback.
+
+const Kit := preload("res://scripts/world/kit.gd")
+const Street := preload("res://scripts/world/street.gd")
+const Layouts := preload("res://scripts/world/layouts.gd")
+const Weather := preload("res://scripts/world/weather.gd")
+const Batcher := preload("res://scripts/world/batcher.gd")
+const Person := preload("res://scripts/world/person.gd")
+const PlayerScript := preload("res://scripts/world/player.gd")
+const LocalRules := preload("res://scripts/logic/local_rules.gd")
+const DialoguePanel := preload("res://scripts/ui/dialogue_panel.gd")
+const NotebookPanel := preload("res://scripts/ui/notebook_panel.gd")
+const DiagnosisPanel := preload("res://scripts/ui/diagnosis_panel.gd")
+const PlanningBoard := preload("res://scripts/ui/planning_board.gd")
+const ResultsScreen := preload("res://scripts/ui/results_screen.gd")
+const TutorialGuide := preload("res://scripts/ui/tutorial_guide.gd")
+const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
+const OptionsPanel := preload("res://scripts/ui/options_panel.gd")
+
+const MAP_SCENE := "res://scenes/map_screen.tscn"
+const LEVEL_SCENE := "res://scenes/level_scene.tscn"
+const TALK_RANGE := 3.7
+
+enum Mode { EXPLORE, TALK, NOTEBOOK, DIAGNOSE, PLAN, RESULTS, PAUSED }
+
+var level: Dictionary = {}
+var mode: int = Mode.EXPLORE
+var refs: Dictionary = {}
+var player: CharacterBody3D
+var npcs: Dictionary = {}        # npc_id -> {"data", "node", "marker", "talked"}
+var clue_info: Dictionary = {}
+var elapsed := 0.0
+var events: Array = []
+var histories: Dictionary = {}
+var diagnosed := false
+var tutorial: CanvasLayer
+
+var _ui: CanvasLayer
+var _hud_root: Control
+var _panel: Control
+var _prompt: Label
+var _toasts: VBoxContainer
+var _clock_title: Label
+var _clock_time: Label
+var _clock_bar: ProgressBar
+var _clue_btn: Button
+var _banner: Label
+var _intro: PanelContainer
+var _talk_npc := ""
+var _chat_token := 0
+var _near_npc := ""
+var _bob_t := 0.0
+var _board: Control
+var _last_event_at := 0.0
+var _causes_order: Array = []
+var _pause: Control
+var _near_seen := false
+
+# ---- set up ---------------------------------------------------------------------------------
+func _ready() -> void:
+	level = ContentDB.get_level(GameState.current_level_id)
+	if level.is_empty():
+		get_tree().change_scene_to_file.call_deferred(MAP_SCENE)
+		return
+	Settings.apply_quality(get_viewport())
+	_build_world()
+	_build_ui()
+	_prepare_clues()
+	_prepare_events()
+	Sfx.market(true, -20.0)
+	Sfx.rain(false)
+	AiClient.check_health()
+	Settings.quality_changed.connect(func(_q: int) -> void: Settings.apply_quality(get_viewport()))
+	_show_intro()
+
+func _build_world() -> void:
+	var world := Node3D.new()
+	world.name = "World"
+	add_child(world)
+	var level_id := str(level["id"])
+	refs = Street.build(level_id, world)
+	refs["world"] = world
+	var lay: Dictionary = Layouts.build(level_id, world, refs)
+	Batcher.merge_static(world, refs)
+	var rain := Weather.make_rain(Settings.density())
+	add_child(rain)
+	refs["rain"] = rain
+	var spots: Dictionary = lay.get("npc_spots", {})
+	var i := 0
+	for npc in level.get("npcs", []):
+		var id := str(npc["id"])
+		var spot: Dictionary = spots.get(id, {"pos": Vector3(-14.0 + i * 7.0, 0.12, 6.9), "face": Vector3(-14.0 + i * 7.0, 0, 0)})
+		_spawn_npc(world, npc, spot)
+		i += 1
+	player = PlayerScript.new()
+	add_child(player)
+	player.place(lay.get("spawn", Vector3(-20, 0, 0.5)), lay.get("spawn_face", Vector3(1, 0, 0)))
+
+func _spawn_npc(world: Node3D, npc: Dictionary, spot: Dictionary) -> void:
+	var id := str(npc["id"])
+	var p := Person.new()
+	world.add_child(p)
+	p.build(Layouts.look_for(id))
+	var pos: Vector3 = spot["pos"]
+	var face: Vector3 = spot["face"]
+	p.position = pos
+	p.rotation.y = Kit.yaw_to(face.x - pos.x, face.z - pos.z)
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.38
+	cap.height = 1.8
+	shape.shape = cap
+	shape.position = Vector3(0, 0.9, 0)
+	body.add_child(shape)
+	p.add_child(body)
+	var tag := Label3D.new()
+	tag.text = str(npc.get("name", id))
+	tag.font_size = 44
+	tag.pixel_size = 0.0055
+	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	tag.modulate = Color("fff4d9")
+	tag.outline_size = 12
+	tag.outline_modulate = Color(0.05, 0.07, 0.12, 0.95)
+	tag.no_depth_test = true
+	tag.position = Vector3(0, 2.02, 0)
+	p.add_child(tag)
+	var marker := Kit.sphere(p, Vector3(0, 2.4, 0), 0.075, Color("ffb347"), 1.0, 8, 0.3, 2.5)
+	npcs[id] = {"data": npc, "node": p, "marker": marker, "talked": false}
+	histories[id] = []
+
+func _prepare_clues() -> void:
+	for npc in level.get("npcs", []):
+		for shard in npc.get("knowledge_shards", []):
+			var cid := str(shard.get("reveals_clue", ""))
+			if cid != "":
+				clue_info[cid] = {"id": cid, "label": UI.pretty(cid), "text": str(shard["text"]), "source": str(npc.get("name", ""))}
+	for ev in level.get("events", []):
+		var cid2 := str(ev.get("reveals_clue", ""))
+		if cid2 != "":
+			var seen: Dictionary = Weather.DESCRIPTIONS.get(str(ev.get("effect", "")), {})
+			clue_info[cid2] = {"id": cid2, "label": UI.pretty(cid2), "text": str(seen.get("seen", UI.pretty(cid2))), "source": "What you saw"}
+	for cid3 in level.get("diagnosis", {}).get("required_clues", []):
+		if not clue_info.has(str(cid3)):
+			clue_info[str(cid3)] = {"id": str(cid3), "label": UI.pretty(str(cid3)), "text": UI.pretty(str(cid3)), "source": "What you saw"}
+
+func _prepare_events() -> void:
+	events.clear()
+	for ev in level.get("events", []):
+		var trig: Dictionary = ev.get("trigger", {})
+		if str(trig.get("type", "")) == "timer":
+			events.append({"id": str(ev["id"]), "at": float(trig.get("seconds", 60)), "effect": str(ev.get("effect", "")), "clue": str(ev.get("reveals_clue", "")), "fired": false})
+	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	if Settings.vary_rain and Settings.ai_enabled:
+		_apply_seed()
+
+## Optional: ask the service for a seeded schedule. Any failure just keeps the level's own timings.
+func _apply_seed() -> void:
+	await AiClient.check_health()
+	if not AiClient.service_up:
+		return
+	var res: Dictionary = await AiClient.post_json("/scenario/seed", {"level_id": str(level["id"]), "seed": randi() % 100000}, AiClient.OTHER_TIMEOUT)
+	if not res.get("ok", false):
+		return
+	var over: Variant = res.get("event_seconds", {})
+	if over is Dictionary:
+		for ev in events:
+			if (over as Dictionary).has(ev["id"]):
+				ev["at"] = float((over as Dictionary)[ev["id"]])
+		events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+
+# ---- HUD --------------------------------------------------------------------------------------
+func _build_ui() -> void:
+	var hud := CanvasLayer.new()
+	hud.layer = 10
+	add_child(hud)
+	_hud_root = Control.new()
+	UI.fill(_hud_root)
+	_hud_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud.add_child(_hud_root)
+	_ui = CanvasLayer.new()
+	_ui.layer = 20
+	add_child(_ui)
+	tutorial = TutorialGuide.new()
+	add_child(tutorial)
+	tutorial.configure(str(level["id"]) == "krm_l1")
+
+	# top-left: where am I, how many clues
+	var tl := UI.panel(Color(0.04, 0.07, 0.13, 0.74), UI.SLATE, 12, 1, 12)
+	tl.position = Vector2(16, 14)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(tl)
+	var tlv := UI.vbox(2)
+	tl.add_child(tlv)
+	tlv.add_child(UI.label(str(level.get("title", "")), 20, UI.SAFFRON, true))
+	_clue_btn = UI.button("", "ghost", 15)
+	_clue_btn.pressed.connect(func() -> void:
+		if mode == Mode.EXPLORE:
+			_open_notebook())
+	tlv.add_child(_clue_btn)
+	_update_clue_chip()
+
+	# top-centre: the monsoon clock
+	var clock := UI.panel(Color(0.04, 0.07, 0.13, 0.74), UI.SLATE, 12, 1, 12)
+	clock.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	clock.position.y = 14
+	clock.custom_minimum_size = Vector2(260, 0)
+	clock.offset_left = -130
+	clock.offset_right = 130
+	clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(clock)
+	var cv := UI.vbox(3)
+	clock.add_child(cv)
+	_clock_title = UI.label("Monsoon clock", 13, UI.MIST)
+	_clock_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(_clock_title)
+	_clock_time = UI.label("0:00", 26, UI.JASMINE, true)
+	_clock_time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cv.add_child(_clock_time)
+	_clock_bar = UI.progress(0.0, 1.0, 8.0, UI.SAFFRON)
+	cv.add_child(_clock_bar)
+
+	# toasts under the clock
+	_toasts = UI.vbox(6)
+	_toasts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_toasts.position.y = 112
+	_toasts.offset_left = -260
+	_toasts.offset_right = 260
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(_toasts)
+
+	# big banner for events
+	_banner = UI.label("", 34, UI.JASMINE, true)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner.position.y = 190
+	_banner.offset_left = -400
+	_banner.offset_right = 400
+	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_banner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_banner.add_theme_constant_override("outline_size", 8)
+	_banner.modulate.a = 0.0
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(_banner)
+
+	# interaction prompt
+	_prompt = UI.label("", 24, UI.JASMINE, true)
+	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.position.y = -150
+	_prompt.offset_left = -300
+	_prompt.offset_right = 300
+	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+	_prompt.add_theme_constant_override("outline_size", 10)
+	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(_prompt)
+
+	# key hints
+	var hints := UI.label("WASD walk   Shift run   Mouse look   E talk   N notebook   V view   Esc menu", 13, Color(1, 1, 1, 0.55))
+	hints.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	hints.position = Vector2(16, -30)
+	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(hints)
+
+func _update_clue_chip() -> void:
+	var n := GameState.clues_found.size()
+	var ready := _all_required()
+	var text := "Notebook (N)  ·  %d clue%s" % [n, "" if n == 1 else "s"]
+	if ready and not diagnosed:
+		text += "  ·  ready to name the cause"
+	_clue_btn.text = text
+
+func _show_intro() -> void:
+	_intro = UI.panel(Color(0.04, 0.07, 0.13, 0.86), UI.SAFFRON, 16, 2, 20)
+	_intro.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_intro.offset_left = -400
+	_intro.offset_right = 400
+	_intro.offset_top = -270
+	_intro.offset_bottom = -150
+	_intro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_root.add_child(_intro)
+	var v := UI.vbox(6)
+	_intro.add_child(v)
+	var t := UI.label(str(level.get("intro_text", "")), 20, UI.JASMINE)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t)
+	_intro.modulate.a = 0.0
+	var tw := create_tween()
+	tw.tween_property(_intro, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(9.0)
+	tw.tween_property(_intro, "modulate:a", 0.0, 1.2)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(_intro):
+			_intro.queue_free()
+		tutorial.trigger("T1"))
+
+# ---- every frame ---------------------------------------------------------------------------------
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
+	if _clock_running():
+		elapsed += delta
+		_check_events()
+	_update_clock()
+	Layouts.update_walkers(refs, delta)
+	var rain: GPUParticles3D = refs.get("rain")
+	if rain != null and player != null:
+		rain.global_position = player.global_position + Vector3(0, 11, 0)
+	_update_npcs(delta)
+	_animate_water(delta)
+
+func _clock_running() -> bool:
+	return mode == Mode.EXPLORE or mode == Mode.TALK or mode == Mode.NOTEBOOK
+
+func _check_events() -> void:
+	for ev in events:
+		if not ev["fired"] and elapsed >= float(ev["at"]):
+			_fire_event(ev)
+
+func _fire_event(ev: Dictionary) -> void:
+	ev["fired"] = true
+	_last_event_at = float(ev["at"])
+	var info: Dictionary = Weather.run(str(ev["effect"]), refs, self)
+	_show_banner(str(info.get("banner", "")))
+	tutorial.trigger("T4")
+	if str(ev["clue"]) != "":
+		_reveal_clue(str(ev["clue"]))
+
+func _update_clock() -> void:
+	var next: Dictionary = {}
+	for ev in events:
+		if not ev["fired"]:
+			next = ev
+			break
+	if next.is_empty():
+		_clock_title.text = "Monsoon clock"
+		_clock_time.text = "The rain has come" if not events.is_empty() else "Dry spell"
+		_clock_bar.value = 1.0
+		return
+	var remaining := maxf(0.0, float(next["at"]) - elapsed)
+	_clock_title.text = "Rain expected in" if str(next["effect"]).find("manhole") == -1 else "Rain expected in"
+	_clock_time.text = "%d:%02d" % [int(remaining) / 60, int(remaining) % 60]
+	var span := maxf(1.0, float(next["at"]) - _last_event_at)
+	_clock_bar.value = clampf((elapsed - _last_event_at) / span, 0.0, 1.0)
+
+func _animate_water(delta: float) -> void:
+	var flood: MeshInstance3D = refs.get("flood")
+	if flood != null and flood.visible:
+		var m := flood.material_override as StandardMaterial3D
+		m.uv1_offset.x += delta * 0.02
+
+func _update_npcs(delta: float) -> void:
+	_bob_t += delta
+	var best := ""
+	var best_d := TALK_RANGE
+	for id in npcs.keys():
+		var n: Dictionary = npcs[id]
+		var node: Node3D = n["node"]
+		var d: float = node.global_position.distance_to(player.global_position)
+		(n["marker"] as Node3D).position.y = 2.42 + sin(_bob_t * 3.0 + float(hash(id) % 7)) * 0.05
+		(n["marker"] as Node3D).visible = not bool(n["talked"])
+		if d < 7.5:
+			(node as Person).look_at_point = player.global_position + Vector3(0, 1.5, 0)
+		else:
+			(node as Person).look_at_point = null
+		if d < best_d:
+			best_d = d
+			best = str(id)
+	_near_npc = best if mode == Mode.EXPLORE else ""
+	if _near_npc != "":
+		_prompt.text = "E   Talk to %s" % str(npcs[_near_npc]["data"].get("name", ""))
+		if not _near_seen:
+			_near_seen = true
+			tutorial.trigger("T2")
+	else:
+		_prompt.text = ""
+
+# ---- input -----------------------------------------------------------------------------------------
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact") and mode == Mode.EXPLORE:
+		if _near_npc != "":
+			_open_dialogue(_near_npc)
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("notebook"):
+		if mode == Mode.EXPLORE:
+			_open_notebook()
+			get_viewport().set_input_as_handled()
+		elif mode == Mode.NOTEBOOK:
+			_close_panel()
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_skip_event"):
+		debug_skip_event()
+	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		_on_escape()
+		get_viewport().set_input_as_handled()
+
+func _on_escape() -> void:
+	match mode:
+		Mode.EXPLORE:
+			_open_pause()
+		Mode.PAUSED:
+			_resume()
+		Mode.RESULTS:
+			pass
+		_:
+			if is_instance_valid(_panel) and _panel.has_method("request_close"):
+				_panel.call("request_close")
+
+## F9 in a build for demos: jump the monsoon clock to the next event.
+func debug_skip_event() -> void:
+	for ev in events:
+		if not ev["fired"]:
+			elapsed = maxf(elapsed, float(ev["at"]))
+			return
+
+# ---- panels ------------------------------------------------------------------------------------------
+func _set_panel(p: Control, new_mode: int) -> void:
+	if is_instance_valid(_panel):
+		_panel.queue_free()
+	_panel = p
+	mode = new_mode
+	_ui.add_child(p)
+	player.enabled = false
+	_prompt.text = ""
+	_hud_root.visible = new_mode == Mode.TALK or new_mode == Mode.NOTEBOOK
+
+func _close_panel() -> void:
+	if is_instance_valid(_panel):
+		_panel.queue_free()
+	_panel = null
+	mode = Mode.EXPLORE
+	_chat_token += 1
+	_end_talking()
+	_hud_root.visible = true
+	player.enabled = true
+
+func _end_talking() -> void:
+	if _talk_npc != "" and npcs.has(_talk_npc):
+		((npcs[_talk_npc]["node"]) as Person).talking = false
+	_talk_npc = ""
+
+# ---- conversation -----------------------------------------------------------------------------------------
+func _open_dialogue(npc_id: String) -> void:
+	var n: Dictionary = npcs[npc_id]
+	var data: Dictionary = n["data"]
+	_talk_npc = npc_id
+	n["talked"] = true
+	var panel := DialoguePanel.new()
+	panel.setup(str(data.get("name", "")), "")
+	panel.said.connect(func(t: String) -> void: _on_said(npc_id, t))
+	panel.closed.connect(_close_panel)
+	_set_panel(panel, Mode.TALK)
+	var lines: Array = data.get("scripted_lines", [])
+	if lines.size() > 0:
+		panel.add_npc_line(str(lines[0]))
+	panel.add_note("Ask anything, in your own words, or pick a question.")
+	Sfx.play("click")
+
+func _on_said(npc_id: String, text: String) -> void:
+	_ask(npc_id, text)
+
+func _ask(npc_id: String, text: String) -> void:
+	var panel := _panel as DialoguePanel
+	var n: Dictionary = npcs[npc_id]
+	var data: Dictionary = n["data"]
+	var hist: Array = histories[npc_id]
+	_chat_token += 1
+	var token := _chat_token
+	panel.set_thinking(true)
+	var person := n["node"] as Person
+	person.talking = true
+	var res: Dictionary = {}
+	var used_ai := false
+	if Settings.ai_enabled and AiClient.service_up:
+		var recent: Array = hist.slice(maxi(0, hist.size() - 6))
+		var body := {
+			"level_id": str(level["id"]),
+			"npc_id": npc_id,
+			"player_text": text,
+			"history": recent,
+			"clues_found": GameState.clues_found,
+		}
+		res = await AiClient.post_json("/npc/chat", body, AiClient.CHAT_TIMEOUT)
+		used_ai = bool(res.get("ok", false)) and str(res.get("reply", "")).strip_edges() != ""
+		if not bool(res.get("ok", false)):
+			AiClient.service_up = false   # the health check will bring it back when it recovers
+	if not used_ai:
+		if Settings.ai_enabled == false or not AiClient.service_up:
+			tutorial.trigger("T11")
+		res = LocalRules.scripted_chat(data, GameState.clues_found, hist, text)
+	# the player may have walked away while we waited
+	if token != _chat_token or not is_instance_valid(panel) or mode != Mode.TALK or _talk_npc != npc_id:
+		return
+	var reply := str(res.get("reply", "..."))
+	hist.append({"role": "player", "text": text})
+	hist.append({"role": "npc", "text": reply})
+	panel.set_thinking(false)
+	panel.add_npc_line(reply)
+	panel.set_status(str(res.get("source", "scripted")))
+	var cl: Variant = res.get("reveals_clues", [])
+	if cl is Array:
+		for c in cl:
+			if clue_info.has(str(c)):
+				_reveal_clue(str(c))
+
+# ---- clues -----------------------------------------------------------------------------------------------------
+func _all_required() -> bool:
+	for c in level.get("diagnosis", {}).get("required_clues", []):
+		if not (str(c) in GameState.clues_found):
+			return false
+	return true
+
+func _reveal_clue(clue_id: String) -> void:
+	if not GameState.add_clue(clue_id):
+		return
+	var label := str(clue_info.get(clue_id, {}).get("label", UI.pretty(clue_id)))
+	_toast("New clue: %s" % label, UI.TEAL)
+	Sfx.play("chime")
+	_update_clue_chip()
+	tutorial.trigger("T3")
+	if _all_required():
+		_toast("You can name the cause now. Open your notebook (N).", UI.SAFFRON)
+		tutorial.trigger("T5")
+		var tw := create_tween().set_loops(6)
+		tw.tween_property(_clue_btn, "modulate", Color(1.5, 1.3, 0.8), 0.45)
+		tw.tween_property(_clue_btn, "modulate", Color.WHITE, 0.45)
+
+func _toast(msg: String, accent: Color = UI.SAFFRON) -> void:
+	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.9), accent, 12, 2, 12)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(UI.label(msg, 18, UI.JASMINE, true))
+	_toasts.add_child(p)
+	var tw := create_tween()
+	tw.tween_interval(4.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+
+func _show_banner(msg: String) -> void:
+	_banner.text = msg
+	var tw := create_tween()
+	tw.tween_property(_banner, "modulate:a", 1.0, 0.5)
+	tw.tween_interval(3.2)
+	tw.tween_property(_banner, "modulate:a", 0.0, 1.2)
+
+# ---- notebook, diagnosis ------------------------------------------------------------------------------------
+func _open_notebook() -> void:
+	var clues: Array = []
+	for cid in GameState.clues_found:
+		clues.append(clue_info.get(cid, {"id": cid, "label": UI.pretty(cid), "text": "", "source": ""}))
+	var nb := NotebookPanel.new()
+	nb.setup(clues, _all_required(), diagnosed)
+	nb.closed.connect(_close_panel)
+	nb.diagnose_requested.connect(_on_diagnose_requested)
+	_set_panel(nb, Mode.NOTEBOOK)
+	Sfx.play("click")
+
+func _on_diagnose_requested() -> void:
+	if diagnosed:
+		_open_board()
+		return
+	var causes: Array = (level.get("diagnosis", {}).get("causes", []) as Array).duplicate()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	for i in range(causes.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp = causes[i]
+		causes[i] = causes[j]
+		causes[j] = tmp
+	var dp := DiagnosisPanel.new()
+	dp.setup(causes)
+	dp.closed.connect(_close_panel)
+	dp.chosen.connect(func(id: String) -> void: _on_cause_chosen(dp, id))
+	_set_panel(dp, Mode.DIAGNOSE)
+
+func _on_cause_chosen(dp: DiagnosisPanel, cause_id: String) -> void:
+	var correct := false
+	for c in level.get("diagnosis", {}).get("causes", []):
+		if str(c["id"]) == cause_id and bool(c.get("correct", false)):
+			correct = true
+	dp.show_verdict(correct)
+	if correct:
+		diagnosed = true
+		_update_clue_chip()
+		Sfx.play("success")
+		var tw := create_tween()
+		tw.tween_interval(1.3)
+		tw.tween_callback(func() -> void:
+			if mode == Mode.DIAGNOSE:
+				_open_board())
+
+# ---- planning board and results ------------------------------------------------------------------------------
+func _open_board() -> void:
+	var board := PlanningBoard.new()
+	board.setup(level)
+	board.closed.connect(_close_panel)
+	board.submitted.connect(_on_plan_submitted)
+	board.first_card_placed.connect(func() -> void: tutorial.trigger("T8"))
+	board.rationale_focused.connect(func() -> void: tutorial.trigger("T9"))
+	_set_panel(board, Mode.PLAN)
+	tutorial.trigger("T7")
+
+func _on_plan_submitted(placements: Array, rationale: String) -> void:
+	var board := _panel as PlanningBoard
+	# local result first: always available, and what we fall back on
+	var result: Dictionary = LocalRules.evaluate(level, placements)
+	var decoy_used: bool = bool(result.get("decoy_used", false))
+	if Settings.ai_enabled and AiClient.service_up:
+		var body := {"level_id": str(level["id"]), "placements": placements}
+		if rationale != "":
+			body["rationale"] = rationale
+		if board != null:
+			board.set_busy(true)
+		var res: Dictionary = await AiClient.post_json("/solution/evaluate", body, AiClient.OTHER_TIMEOUT)
+		if bool(res.get("ok", false)) and res.has("requirements") and res.has("points"):
+			result = res
+		elif not bool(res.get("ok", false)):
+			AiClient.service_up = false
+		if not is_instance_valid(board) or mode != Mode.PLAN:
+			return
+	_show_results(result, decoy_used)
+
+func _show_results(result: Dictionary, decoy_used: bool) -> void:
+	var id := str(level["id"])
+	var valid: bool = bool(result.get("valid", false))
+	var newly: Array[String] = []
+	if valid:
+		GameState.attempts += 1
+		newly = GameState.record_score(id, int(result.get("points", 0)))
+	var rs := ResultsScreen.new()
+	rs.setup(level, result, GameState.best_score(id), newly, GameState.attempts <= 1, decoy_used)
+	rs.retry.connect(func() -> void: _open_board())
+	rs.back_to_map.connect(_leave)
+	rs.play_next.connect(_play_next)
+	_set_panel(rs, Mode.RESULTS)
+	tutorial.trigger("T10")
+
+func _play_next(level_id: String) -> void:
+	GameState.start_level(level_id)
+	Sfx.rain(false)
+	get_tree().change_scene_to_file(LEVEL_SCENE)
+
+# ---- pause ---------------------------------------------------------------------------------------------------------
+func _open_pause() -> void:
+	_pause = PauseMenu.new()
+	_pause.setup()
+	_pause.resume.connect(_resume)
+	_pause.leave.connect(_leave)
+	_pause.open_options.connect(func() -> void:
+		var o := OptionsPanel.new()
+		_ui.add_child(o))
+	_ui.add_child(_pause)
+	mode = Mode.PAUSED
+	player.enabled = false
+	get_tree().paused = true
+
+func _resume() -> void:
+	get_tree().paused = false
+	if is_instance_valid(_pause):
+		_pause.queue_free()
+	mode = Mode.EXPLORE
+	player.enabled = true
+
+func _leave() -> void:
+	get_tree().paused = false
+	Sfx.rain(false)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file(MAP_SCENE)

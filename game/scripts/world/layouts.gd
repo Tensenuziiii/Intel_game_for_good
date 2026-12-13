@@ -1,0 +1,290 @@
+extends RefCounted
+## What stands where in each level, who the citizens look like, and the background crowd.
+## Everything is keyed by level id / npc id from the level files, so new levels fall back
+## to sensible defaults (an unknown citizen gets a generated look and a free spot).
+
+const Kit := preload("res://scripts/world/kit.gd")
+const Props := preload("res://scripts/world/props.gd")
+const Street := preload("res://scripts/world/street.gd")
+
+## How each citizen looks. Names and what they say come from the level files, never from here.
+const LOOKS: Dictionary = {
+	"flower_seller": {"skin": Color("a8704a"), "hair": Color("6b6b6b"), "hair_style": "bun", "top": Color("e8b020"), "bottom": Color("2e8b57"), "outfit": "saree", "female": true, "accessories": ["gajra", "bindi", "garland", "apron"]},
+	"auto_driver": {"skin": Color("9a6440"), "hair": Color("15110e"), "hair_style": "short", "top": Color("8a8f5a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["towel", "moustache"]},
+	"vegetable_vendor": {"skin": Color("8a5a38"), "hair": Color("1a1410"), "hair_style": "short", "top": Color("c0392b"), "bottom": Color("e8e4d6"), "outfit": "lungi", "stocky": true, "accessories": ["moustache", "towel"]},
+	"tempo_driver": {"skin": Color("a06b46"), "hair": Color("1a1410"), "hair_style": "short", "top": Color("3f6fb0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["moustache", "glasses"]},
+	"student_shopper": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("e07aa0"), "bottom": Color("3b4a8a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "dupatta", "bindi"]},
+	"pourakarmika": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "bun", "top": Color("4a8a5a"), "bottom": Color("4a8a5a"), "outfit": "saree", "female": true, "accessories": ["hivis", "gloves", "bindi"]},
+	"flower_trader": {"skin": Color("b57a52"), "hair": Color("15110e"), "hair_style": "none", "top": Color("2a9d8f"), "bottom": Color("24776e"), "outfit": "kurta", "female": true, "accessories": ["headscarf", "garland"]},
+	"truck_driver": {"skin": Color("96613c"), "hair": Color("15110e"), "hair_style": "cap", "top": Color("5a6b7a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "stocky": true, "accessories": ["towel", "moustache"]},
+	"repair_counter": {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "long", "top": Color("7d4fa3"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["glasses", "dupatta", "lanyard"]},
+	"cart_puller": {"skin": Color("7a4c30"), "hair": Color("15110e"), "hair_style": "none", "top": Color("d8d2c0"), "bottom": Color("3a4a6a"), "outfit": "vest_tee", "accessories": ["towel"]},
+	"tea_stall": {"skin": Color("a06b46"), "hair": Color("9a9a9a"), "hair_style": "bun", "top": Color("c44a3a"), "bottom": Color("e0b43a"), "outfit": "saree", "female": true, "accessories": ["bindi", "apron"]},
+	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
+}
+
+const PLAYER_LOOK := {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("20a89a"), "bottom": Color("2d3a5a"), "outfit": "shirt", "accessories": ["bag"]}
+
+const BG_LOOKS: Array = [
+	{"skin": Color("b07850"), "hair": Color("15110e"), "hair_style": "short", "top": Color("5a7ab0"), "bottom": Color("2a2d3a"), "outfit": "shirt"},
+	{"skin": Color("a06b46"), "hair": Color("15110e"), "hair_style": "long", "top": Color("d85a7a"), "bottom": Color("2a3a6a"), "outfit": "kurta", "female": true, "accessories": ["dupatta", "bag"]},
+	{"skin": Color("8a5a38"), "hair": Color("222222"), "hair_style": "cap", "top": Color("e8d27a"), "bottom": Color("30343c"), "outfit": "shirt", "accessories": ["bag"]},
+	{"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "bun", "top": Color("3aa08a"), "bottom": Color("d8a02a"), "outfit": "saree", "female": true, "accessories": ["bindi"]},
+	{"skin": Color("96613c"), "hair": Color("1a1410"), "hair_style": "short", "top": Color("c0c0c8"), "bottom": Color("3a4a6a"), "outfit": "shirt", "stocky": true},
+	{"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "long", "top": Color("7d4fa3"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["dupatta"]},
+]
+
+## Look for any citizen id. Known ids use LOOKS; others get a stable generated look.
+static func look_for(npc_id: String) -> Dictionary:
+	if LOOKS.has(npc_id):
+		return LOOKS[npc_id]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(npc_id)
+	var base: Dictionary = (BG_LOOKS[rng.randi() % BG_LOOKS.size()] as Dictionary).duplicate()
+	base["top"] = Color.from_hsv(rng.randf(), 0.5, 0.8)
+	return base
+
+## Builds the level-specific dressing. Returns {"npc_spots": {npc_id: {pos, face}}, "spawn": Vector3, ...}.
+static func build(level_id: String, root: Node3D, refs: Dictionary) -> Dictionary:
+	match level_id:
+		"krm_l2": return _krm_l2(root, refs)
+		"krm_l3": return _krm_l3(root, refs)
+		"spr_l1": return _spr_l1(root, refs)
+		_: return _krm_l1(root, refs)
+
+static func _spot(pos: Vector3, face: Vector3) -> Dictionary:
+	return {"pos": pos, "face": face}
+
+# ---- shared market dressing ---------------------------------------------------------------------------
+static func _gate(root: Node3D, x: float, text: String) -> void:
+	for sz in [-6.4, 6.4]:
+		Kit.box(root, Vector3(x, 3.0, sz), Vector3(1.3, 6.0, 1.3), Color("c9553d"))
+		Kit.box(root, Vector3(x, 0.25, sz), Vector3(1.6, 0.5, 1.6), Color("8a3a28"))
+		Kit.box(root, Vector3(x, 6.1, sz), Vector3(1.6, 0.3, 1.6), Color("f2b134"))
+		Kit.collider(root, Vector3(x, 3.0, sz), Vector3(1.4, 6.0, 1.4))
+	Kit.box(root, Vector3(x, 6.0, 0), Vector3(1.0, 1.5, 15.0), Color("a8442f"))
+	Kit.box(root, Vector3(x, 6.85, 0), Vector3(1.2, 0.3, 15.4), Color("f2b134"))
+	for sgn in [-1.0, 1.0]:
+		Kit.label3d(root, Vector3(x + sgn * 0.55, 6.05, 0), text, 120, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012)
+	# marigold bunting on the arch
+	for i in 24:
+		var z := -7.0 + i * 0.6
+		Kit.sphere(root, Vector3(x - 0.55, 5.1 - absf(sin(i * 0.5)) * 0.25, z), 0.11, Color("ff9a1f") if i % 2 == 0 else Color("fffaf0"), 1.0, 6, 0.6, 0.3)
+
+static func _bg_vendor(root: Node3D, pos: Vector3, face_z: float, idx: int, refs: Dictionary) -> void:
+	var look: Dictionary = BG_LOOKS[idx % BG_LOOKS.size()]
+	var p := preload("res://scripts/world/person.gd").new()
+	root.add_child(p)
+	p.build(look)
+	p.position = pos
+	p.rotation.y = Kit.yaw_to(0.0, face_z)
+
+static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var list: Array = []
+	for i in count:
+		var p := preload("res://scripts/world/person.gd").new()
+		root.add_child(p)
+		p.build(BG_LOOKS[i % BG_LOOKS.size()])
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var z := side * rng.randf_range(5.3, 6.0)
+		var dir := 1.0 if rng.randf() < 0.5 else -1.0
+		p.position = Vector3(rng.randf_range(-22.0, 22.0), 0.12, z)
+		p.walk_amount = 1.0
+		list.append({"node": p, "speed": rng.randf_range(0.9, 1.4) * dir, "z": z})
+	refs["walkers"] = list
+
+static func update_walkers(refs: Dictionary, delta: float) -> void:
+	for w in refs.get("walkers", []):
+		var n: Node3D = w["node"]
+		n.position.x += float(w["speed"]) * delta
+		if n.position.x > 23.0:
+			n.position.x = -23.0
+		elif n.position.x < -23.0:
+			n.position.x = 23.0
+		n.rotation.y = Kit.yaw_to(signf(float(w["speed"])), 0.0)
+
+static func _jam(root: Node3D, refs: Dictionary, with_van: bool) -> void:
+	var jam := Node3D.new()
+	jam.name = "Jam"
+	jam.visible = false
+	root.add_child(jam)
+	Props.auto(jam, Vector3(13.5, 0, -1.6), PI / 2.0, Color("f0b21a"))
+	Props.auto(jam, Vector3(17.5, 0, 0.9), -PI / 2.0, Color("e0a010"))
+	Props.auto(jam, Vector3(20.5, 0, -2.0), PI / 2.0, Color("f0b21a"))
+	Props.scooter(jam, Vector3(15.0, 0, 3.4), PI / 2.0, Color("2563b8"))
+	Props.scooter(jam, Vector3(16.0, 0, 2.4), PI / 2.0 + 0.3, Color("c0392b"))
+	Props.scooter(jam, Vector3(22.0, 0, 0.0), -PI / 2.0, Color("2f9e8f"))
+	if with_van:
+		Props.van(jam, Vector3(11.0, 0, 1.6), PI / 2.0, Color("eceff4"), "")
+	refs["jam"] = jam
+
+# ---- KR Market, level 1: evening after the rain ----------------------------------------------------------------------
+static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
+	_gate(root, 25.0, "KR MARKET")
+	var spots: Dictionary = {}
+	# Lakshmi: flower stall on the south pavement
+	Props.stall(root, Vector3(-8.0, 0.12, 6.2), 0.0, "flowers", 1)
+	spots["flower_seller"] = _spot(Vector3(-8.0, 0.12, 7.1), Vector3(-8.0, 0, 3.0))
+	# Suresh: vegetable cart by the north wall, with leftovers pushed to the wall drain
+	Props.cart(root, Vector3(3.5, 0.12, -5.9), PI, "veg", 4)
+	spots["vegetable_vendor"] = _spot(Vector3(3.5, 0.12, -7.35), Vector3(3.5, 0, -3.0))
+	Props.drain_grate(root, Vector3(7.2, 0.125, -7.2), 1.3, 0.0, true)
+	Props.heap(root, Vector3(7.0, 0.12, -7.2), 0.75, 70, 7)
+	Props.scatter(root, Vector3(7.0, 0.12, -6.4), Vector2(1.3, 0.7), 14, 3)
+	Props.crate_stack(root, Vector3(0.8, 0.12, -7.1), 0.2, 4, 2)
+	# Ravi: auto stand toward the junction
+	Props.auto(root, Vector3(10.5, 0, 2.7), PI / 2.0)
+	Props.auto(root, Vector3(14.0, 0, 3.0), PI / 2.0 + 0.04, Color("e0a010"))
+	spots["auto_driver"] = _spot(Vector3(8.4, 0.0, 3.3), Vector3(0, 0, 0))
+	# market life
+	Props.stall(root, Vector3(-14.5, 0.12, 6.2), 0.0, "veg", 5)
+	_bg_vendor(root, Vector3(-14.5, 0.12, 7.1), -1.0, 0, refs)
+	Props.stall(root, Vector3(-1.8, 0.12, 6.2), 0.0, "fruit", 6)
+	_bg_vendor(root, Vector3(-1.8, 0.12, 7.1), -1.0, 4, refs)
+	Props.stall(root, Vector3(14.0, 0.12, 6.2), 0.0, "flowers", 8)
+	_bg_vendor(root, Vector3(14.0, 0.12, 7.1), -1.0, 3, refs)
+	Props.stall(root, Vector3(-13.0, 0.12, -6.0), PI, "veg", 9)
+	_bg_vendor(root, Vector3(-13.0, 0.12, -7.1), 1.0, 2, refs)
+	Props.stall(root, Vector3(-5.5, 0.12, -6.0), PI, "fruit", 10)
+	_bg_vendor(root, Vector3(-5.5, 0.12, -7.1), 1.0, 1, refs)
+	Props.stall(root, Vector3(13.0, 0.12, -6.0), PI, "flowers", 11)
+	Props.sacks(root, Vector3(-17.5, 0.12, 5.6), 4, 3)
+	Props.crate_stack(root, Vector3(-4.8, 0.12, 5.6), 0.0, 4, 5)
+	Props.crate_stack(root, Vector3(10.0, 0.12, 5.6), 0.3, 3, 6)
+	Props.scooter(root, Vector3(18.5, 0.12, 5.5), 0.4, Color("2f9e8f"))
+	_jam(root, refs, true)
+	_walkers(root, refs, 7, 11)
+	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+# ---- KR Market, level 2: the jam that stayed -------------------------------------------------------------------------
+static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
+	_gate(root, 25.0, "KR MARKET")
+	var spots: Dictionary = {}
+	# painted service lane along the north kerb
+	for i in 12:
+		var hatch := Kit.box(root, Vector3(-22.0 + i * 4.0, 0.008, -3.3), Vector3(2.2, 0.012, 0.1), Color("f2c230"))
+		hatch.rotation.y = 0.0
+	Kit.box(root, Vector3(0, 0.007, -2.55), Vector3(Street.HALF_LEN * 2.0, 0.012, 0.08), Color("f2c230"))
+	var lane_label := Kit.label3d(root, Vector3(-15.0, 0.02, -3.6), "SERVICE LANE", 70, Color("f2c230"), 0.0, 0.012)
+	lane_label.rotation_degrees = Vector3(-90, 0, 0)
+	lane_label.double_sided = true
+	# Manjunath's tempo in the service lane
+	Props.tempo(root, Vector3(-5.5, 0.0, -3.4), PI / 2.0)
+	spots["tempo_driver"] = _spot(Vector3(-2.9, 0.12, -5.2), Vector3(-5.5, 0, -3.4))
+	# Kavya at the bus stop
+	Props.bus_stop(root, Vector3(-16.0, 0.12, 6.4), 0.0)
+	spots["student_shopper"] = _spot(Vector3(-16.0, 0.12, 5.4), Vector3(-16.0, 0, 0))
+	# Lakshmi
+	Props.stall(root, Vector3(-9.0, 0.12, -6.0), PI, "flowers", 1)
+	spots["flower_seller"] = _spot(Vector3(-9.0, 0.12, -7.1), Vector3(-9.0, 0, -3.0))
+	# Ravi, caught in the queue
+	Props.auto(root, Vector3(3.0, 0.0, 2.7), PI / 2.0)
+	Props.auto(root, Vector3(7.5, 0.0, 2.9), PI / 2.0 + 0.05, Color("e0a010"))
+	spots["auto_driver"] = _spot(Vector3(1.0, 0.0, 3.4), Vector3(0, 0, 0))
+	# basement parking entrance, shut, with scooters crowding the pavement instead
+	Kit.box(root, Vector3(13.0, 1.5, 7.85), Vector3(4.2, 3.0, 0.2), Color("14110f"))
+	Kit.box(root, Vector3(13.0, 2.6, 7.7), Vector3(4.2, 0.8, 0.12), Color("8a3a28"))
+	Kit.label3d(root, Vector3(13.0, 2.6, 7.62), "BASEMENT PARKING", 50, Color("ffe6a8"), PI, 0.011)
+	Kit.box(root, Vector3(13.0, 1.0, 7.6), Vector3(3.8, 2.0, 0.1), Color("5a5f68"))
+	for i in 5:
+		Props.scooter(root, Vector3(9.4 + i * 1.15, 0.12, 5.7), PI + (i % 2) * 0.2, [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a")][i])
+	Props.scooter(root, Vector3(18.0, 0.12, 5.2), 0.3, Color("c0392b"))
+	# a ring of ordinary market stalls
+	Props.stall(root, Vector3(-1.5, 0.12, 6.2), 0.0, "veg", 21)
+	_bg_vendor(root, Vector3(-1.5, 0.12, 7.1), -1.0, 0, refs)
+	Props.stall(root, Vector3(-14.0, 0.12, -6.0), PI, "fruit", 22)
+	_bg_vendor(root, Vector3(-14.0, 0.12, -7.1), 1.0, 2, refs)
+	Props.stall(root, Vector3(6.0, 0.12, -6.0), PI, "veg", 23)
+	_bg_vendor(root, Vector3(6.0, 0.12, -7.1), 1.0, 4, refs)
+	Props.crate_stack(root, Vector3(0.0, 0.12, -5.8), 0.0, 4, 3)
+	_jam(root, refs, false)
+	(refs["jam"] as Node3D).visible = true
+	(refs["jam"] as Node3D).position = Vector3.ZERO
+	_walkers(root, refs, 7, 21)
+	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+# ---- KR Market, level 3: seventy tonnes a day ---------------------------------------------------------------------------
+static func _krm_l3(root: Node3D, refs: Dictionary) -> Dictionary:
+	_gate(root, 25.0, "KR MARKET")
+	var spots: Dictionary = {}
+	# the heap by the north wall, a green compactor bin, a barrow
+	Props.heap(root, Vector3(3.0, 0.12, -6.4), 1.7, 260, 31)
+	Props.cart(root, Vector3(0.6, 0.12, -5.6), PI + 0.3, "cargo", 12)
+	spots["pourakarmika"] = _spot(Vector3(5.4, 0.12, -5.3), Vector3(3.0, 0, -6.4))
+	Props.bin(root, Vector3(-6.0, 0.12, -7.0), 0.0, Color("2f8f5f"))
+	Props.bin(root, Vector3(-5.0, 0.12, -7.0), 0.0, Color("2f6fb0"))
+	# the truck at the other end of the block
+	Props.truck(root, Vector3(16.0, 0.0, -3.0), PI / 2.0)
+	spots["truck_driver"] = _spot(Vector3(11.2, 0.12, -5.0), Vector3(16.0, 0, -3.0))
+	# stalls: vegetables and flowers by the tonne
+	Props.stall(root, Vector3(-12.0, 0.12, 6.2), 0.0, "veg", 31)
+	spots["vegetable_vendor"] = _spot(Vector3(-12.0, 0.12, 7.1), Vector3(-12.0, 0, 3.0))
+	Props.stall(root, Vector3(-4.0, 0.12, 6.2), 0.0, "flowers", 32)
+	spots["flower_trader"] = _spot(Vector3(-4.0, 0.12, 7.1), Vector3(-4.0, 0, 3.0))
+	for i in 5:
+		Props.sacks(root, Vector3(-18.0 + i * 3.6, 0.12, 5.3), 4, i + 1)
+	Props.crate_stack(root, Vector3(8.0, 0.12, 5.7), 0.0, 6, 4)
+	Props.crate_stack(root, Vector3(12.0, 0.12, 5.7), 0.2, 4, 5)
+	Props.stall(root, Vector3(18.0, 0.12, 6.2), 0.0, "fruit", 33)
+	_bg_vendor(root, Vector3(18.0, 0.12, 7.1), -1.0, 5, refs)
+	# the spill, hidden until the event
+	var spill := Props.scatter(root, Vector3(3.0, 0.0, -3.4), Vector2(2.8, 1.0), 40, 9)
+	spill.visible = false
+	refs["spill"] = spill
+	refs["heap"] = root
+	_walkers(root, refs, 5, 31)
+	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+# ---- SP Road, level 1: black water ----------------------------------------------------------------------------------------
+static func _spr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
+	_gate(root, 25.0, "SP ROAD")
+	var spots: Dictionary = {}
+	var manholes: Array = []
+	manholes.append(Props.manhole(root, Vector3(-6.0, 0.0, 1.2)))
+	manholes.append(Props.manhole(root, Vector3(4.5, 0.0, -1.2)))
+	manholes.append(Props.manhole(root, Vector3(14.0, 0.0, 0.9)))
+	refs["manholes"] = manholes
+	# the manhole that overflows: a dark, glossy pool that grows from it
+	var pool_mat := StandardMaterial3D.new()
+	pool_mat.albedo_color = Color(0.03, 0.03, 0.04, 0.9)
+	pool_mat.roughness = 0.04
+	pool_mat.metallic = 0.3
+	pool_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var pool := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.0
+	cm.height = 0.02
+	cm.radial_segments = 18
+	pool.mesh = cm
+	pool.material_override = pool_mat
+	pool.position = Vector3(4.5, 0.02, -1.2)
+	pool.scale = Vector3(0.05, 1.0, 0.05)
+	pool.visible = false
+	root.add_child(pool)
+	refs["pool"] = pool
+	# Farida: repair counter with laptops
+	Props.stall(root, Vector3(-12.0, 0.12, 6.2), 0.0, "electronics", 41)
+	spots["repair_counter"] = _spot(Vector3(-12.0, 0.12, 7.1), Vector3(-12.0, 0, 3.0))
+	# Gowramma: tea stall with stools
+	Props.stall(root, Vector3(1.0, 0.12, 6.2), 0.0, "tea", 42)
+	Props.stool_set(root, Vector3(1.0, 0.12, 4.9), 0.0)
+	spots["tea_stall"] = _spot(Vector3(1.0, 0.12, 7.1), Vector3(1.0, 0, 3.0))
+	# Manju: handcart with cartons
+	Props.cart(root, Vector3(-3.0, 0.12, -5.7), PI, "cargo", 43)
+	spots["cart_puller"] = _spot(Vector3(-3.0, 0.12, -7.2), Vector3(-3.0, 0, -3.0))
+	# Arjun: wholesaler in front of a stacked shop
+	for i in 5:
+		Props.crate_stack(root, Vector3(9.0 + i * 0.9, 0.12, -7.0), 0.0, 6, i + 1)
+	spots["wholesaler"] = _spot(Vector3(10.0, 0.12, -5.8), Vector3(10.0, 0, -2.0))
+	# more shops and crowds
+	Props.stall(root, Vector3(12.0, 0.12, 6.2), 0.0, "electronics", 44)
+	_bg_vendor(root, Vector3(12.0, 0.12, 7.1), -1.0, 4, refs)
+	Props.stall(root, Vector3(-17.0, 0.12, -6.0), PI, "electronics", 45)
+	_bg_vendor(root, Vector3(-17.0, 0.12, -7.1), 1.0, 1, refs)
+	Props.scooter(root, Vector3(18.0, 0.12, -5.4), 0.2, Color("2563b8"))
+	Props.scooter(root, Vector3(19.0, 0.12, -5.6), -0.1, Color("c0392b"))
+	_walkers(root, refs, 6, 41)
+	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}

@@ -1,0 +1,390 @@
+extends RefCounted
+## Set pieces for the street: stalls, carts, vehicles, lamps, drains, heaps of waste.
+## Every piece is built in local space with its front facing -Z, then placed with `pos` and `yaw`.
+
+const Kit := preload("res://scripts/world/kit.gd")
+
+const WOOD := Color("8a5a35")
+const WOOD_DARK := Color("5e3b22")
+const CANVAS: Array[Color] = [Color("e0574a"), Color("f2b134"), Color("2f9e8f"), Color("e8e2cf"), Color("3d7bd6"), Color("e87aa6")]
+
+static func _node(parent: Node, pos: Vector3, yaw: float) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	n.rotation.y = yaw
+	parent.add_child(n)
+	return n
+
+static func _wheel(parent: Node, pos: Vector3, r: float, w: float) -> void:
+	var tyre := Kit.cyl(parent, pos, r, w, Color("1b1b1d"), -1.0, 12)
+	tyre.rotation.z = PI / 2.0
+	var hub := Kit.cyl(parent, pos + Vector3(signf(pos.x) * w * 0.52, 0, 0), r * 0.5, 0.03, Color("b9bcc4"), -1.0, 10, 0.4)
+	hub.rotation.z = PI / 2.0
+
+# ---- stalls and carts -----------------------------------------------------------------
+static func stall(parent: Node, pos: Vector3, yaw: float, kind: String, seed_i: int = 1) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i * 977
+	# counter
+	Kit.box(n, Vector3(0, 0.45, 0), Vector3(2.6, 0.9, 0.9), WOOD)
+	Kit.box(n, Vector3(0, 0.92, 0), Vector3(2.7, 0.06, 1.0), WOOD_DARK)
+	Kit.collider(n, Vector3(0, 0.6, 0), Vector3(2.7, 1.2, 1.0))
+	# poles and awning
+	for sx in [-1.3, 1.3]:
+		Kit.cyl(n, Vector3(sx, 1.15, -0.5), 0.04, 2.3, WOOD_DARK, -1.0, 6)
+		Kit.cyl(n, Vector3(sx, 1.05, 1.5), 0.04, 2.1, WOOD_DARK, -1.0, 6)
+	var ca: Color = CANVAS[rng.randi() % CANVAS.size()]
+	var cb := Color("f6f0e0")
+	for i in 9:
+		var strip := Kit.box(n, Vector3(-1.4 + i * 0.35, 2.25, 0.5), Vector3(0.35, 0.04, 2.2), ca if i % 2 == 0 else cb)
+		strip.rotation.x = 0.17
+	var valance := Kit.box(n, Vector3(0, 2.07, -0.58), Vector3(3.15, 0.18, 0.04), ca)
+	valance.rotation.x = 0.0
+	match kind:
+		"flowers":
+			_flower_goods(n, rng)
+		"veg", "fruit":
+			_veg_goods(n, rng, kind == "fruit")
+		"tea":
+			_tea_goods(n)
+		"electronics":
+			_laptop_goods(n, rng)
+		"fabric":
+			pass
+	return n
+
+static func _flower_goods(n: Node3D, rng: RandomNumberGenerator) -> void:
+	var cols: Array[Color] = [Color("ff9a1f"), Color("fffaf0"), Color("e8467c"), Color("ffd23f"), Color("c8102e")]
+	for i in 5:
+		var bx := -1.0 + i * 0.5
+		var basket := Kit.cyl(n, Vector3(bx, 1.02, -0.1), 0.2, 0.14, Color("b98b4e"), 0.24, 9)
+		var col: Color = cols[i % cols.size()]
+		for k in 9:
+			Kit.sphere(n, Vector3(bx + rng.randf_range(-0.14, 0.14), 1.12 + rng.randf() * 0.07, -0.1 + rng.randf_range(-0.12, 0.12)), 0.07, col, 0.8, 6, 0.7, 0.25 if col == cols[1] else 0.0)
+		basket.scale = Vector3(1, 1, 1)
+	# hanging garlands along the front of the awning
+	for g in 7:
+		var gx := -1.35 + g * 0.45
+		if absf(gx) < 0.5:
+			continue   # keep the middle clear so the seller can be seen
+		var gc: Color = cols[g % 3]
+		for k in 4:
+			Kit.sphere(n, Vector3(gx + sin(k * 0.8) * 0.03, 2.0 - k * 0.13, -0.55), 0.055, gc, 1.0, 6, 0.7, 0.2)
+	# a bundle of jasmine strings on the counter edge
+	for k in 10:
+		Kit.sphere(n, Vector3(-1.2 + k * 0.05, 0.98, -0.5), 0.03, Color("fffdf5"), 1.0, 6, 0.6, 0.35)
+
+static func _veg_goods(n: Node3D, rng: RandomNumberGenerator, fruit: bool) -> void:
+	var piles: Array = [
+		[Color("d8382b"), 0.075], [Color("7a3b8c"), 0.08], [Color("8fcf55"), 0.11], [Color("f08a24"), 0.07], [Color("5aa84a"), 0.06],
+	]
+	if fruit:
+		piles = [[Color("f5c431"), 0.075], [Color("d8382b"), 0.07], [Color("8fcf55"), 0.075], [Color("f08a24"), 0.08], [Color("e8c7a0"), 0.07]]
+	for i in 5:
+		var bx := -1.0 + i * 0.5
+		Kit.box(n, Vector3(bx, 1.02, -0.05), Vector3(0.42, 0.12, 0.5), Color("9c6b3c"))
+		var p: Array = piles[i]
+		for k in 12:
+			Kit.sphere(n, Vector3(bx + rng.randf_range(-0.15, 0.15), 1.12 + rng.randf() * 0.1, -0.05 + rng.randf_range(-0.17, 0.17)), float(p[1]), p[0], 1.0, 6)
+	# weighing scale
+	Kit.cyl(n, Vector3(1.05, 1.05, 0.3), 0.03, 0.2, Color("444851"), -1.0, 6)
+	Kit.cyl(n, Vector3(1.05, 1.17, 0.3), 0.14, 0.02, Color("b9bcc4"), -1.0, 10, 0.4)
+
+static func _tea_goods(n: Node3D) -> void:
+	Kit.cyl(n, Vector3(-0.7, 1.1, 0.0), 0.2, 0.34, Color("b9bcc4"), 0.16, 10, 0.35)   # kettle
+	Kit.cyl(n, Vector3(0.0, 1.0, 0.0), 0.16, 0.1, Color("30343c"), -1.0, 10)          # stove
+	for i in 8:
+		Kit.cyl(n, Vector3(0.5 + (i % 4) * 0.16, 1.0, -0.15 + (i / 4) * 0.2), 0.04, 0.08, Color("f2efe6"), 0.05, 8)
+	var jar := Kit.cyl(n, Vector3(1.0, 1.12, 0.3), 0.1, 0.3, Color("d8ecf0"), -1.0, 8, 0.2)
+	jar.material_override = Kit.mat(Color(0.8, 0.9, 0.95, 0.55), 0.1)
+	for i in 2:
+		Kit.cyl(n, Vector3(-0.6 + i * 1.2, 0.2, -1.0), 0.18, 0.4, Color("c44a3a"), 0.22, 8)
+
+static func _laptop_goods(n: Node3D, rng: RandomNumberGenerator) -> void:
+	for i in 4:
+		var bx := -0.95 + i * 0.62
+		Kit.box(n, Vector3(bx, 0.99, -0.1), Vector3(0.42, 0.03, 0.3), Color("2a2d34"))
+		var scr := Kit.box(n, Vector3(bx, 1.17, -0.24), Vector3(0.42, 0.28, 0.02), Color("1a1d22"))
+		scr.rotation.x = -0.2
+		Kit.box(n, Vector3(bx, 1.17, -0.235), Vector3(0.38, 0.24, 0.01), Color("6fb5ff"), 0.0, 0.4, 0.5).rotation.x = -0.2
+	for i in 6:
+		Kit.box(n, Vector3(-1.0 + i * 0.4, 0.99, 0.28), Vector3(0.28, 0.04, 0.2), Color("30343c"))
+
+static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", seed_i: int = 3) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i * 313
+	Kit.box(n, Vector3(0, 0.82, 0), Vector3(2.0, 0.1, 1.0), Color("8a5a35"))
+	Kit.box(n, Vector3(0, 0.95, -0.5), Vector3(2.0, 0.16, 0.05), Color("5e3b22"))
+	Kit.box(n, Vector3(0, 0.95, 0.5), Vector3(2.0, 0.16, 0.05), Color("5e3b22"))
+	for sx in [-1.0, 1.0]:
+		var w := Kit.cyl(n, Vector3(sx * 0.95, 0.42, 0.0), 0.42, 0.07, Color("2a2a2e"), -1.0, 14)
+		w.rotation.z = PI / 2.0
+		var hub := Kit.cyl(n, Vector3(sx * 0.95, 0.42, 0.0), 0.1, 0.1, Color("9aa0aa"), -1.0, 8, 0.4)
+		hub.rotation.z = PI / 2.0
+		Kit.box(n, Vector3(sx * 0.9, 0.62, 0.0), Vector3(0.05, 0.4, 0.06), Color("5e3b22"))
+	# handles
+	Kit.box(n, Vector3(-0.3, 0.8, 1.35), Vector3(0.05, 0.05, 1.0), Color("5e3b22"))
+	Kit.box(n, Vector3(0.3, 0.8, 1.35), Vector3(0.05, 0.05, 1.0), Color("5e3b22"))
+	if kind == "veg":
+		var cols: Array[Color] = [Color("d8382b"), Color("8fcf55"), Color("7a3b8c"), Color("f08a24"), Color("5aa84a")]
+		for i in 5:
+			for k in 10:
+				Kit.sphere(n, Vector3(-0.8 + i * 0.4 + rng.randf_range(-0.14, 0.14), 1.08 + rng.randf() * 0.1, rng.randf_range(-0.35, 0.35)), 0.075, cols[i], 1.0, 6)
+		# umbrella
+		Kit.cyl(n, Vector3(0.0, 1.7, 0.2), 0.025, 1.6, Color("e8e2cf"), -1.0, 6)
+		var um := Kit.cyl(n, Vector3(0.0, 2.45, 0.2), 1.35, 0.35, Color("e0574a"), 0.05, 12)
+		um.rotation.x = 0.0
+	elif kind == "cargo":
+		for i in 6:
+			Kit.box(n, Vector3(-0.7 + (i % 3) * 0.7, 1.1 + (i / 3) * 0.3, rng.randf_range(-0.1, 0.1)), Vector3(0.55, 0.28, 0.5), Color("c9a063"))
+	Kit.collider(n, Vector3(0, 0.6, 0.4), Vector3(2.1, 1.2, 1.2))
+	return n
+
+# ---- vehicles -----------------------------------------------------------------------
+static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a")) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.blob_shadow(n, Vector3(0, 0, 0.1), 1.5, 0.5)
+	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), Color("1e2127"))
+	Kit.box(n, Vector3(0, 0.55, -1.0), Vector3(0.7, 0.45, 0.8), body)      # nose
+	var fender := Kit.box(n, Vector3(0, 0.88, -1.2), Vector3(0.74, 0.08, 0.7), body)
+	fender.rotation.x = 0.1
+	Kit.box(n, Vector3(0, 0.92, 0.6), Vector3(1.25, 0.34, 0.9), Color("30343c"))  # seat
+	Kit.box(n, Vector3(0, 1.4, 0.9), Vector3(1.25, 0.9, 0.1), body)               # back panel
+	for sx in [-1.0, 1.0]:
+		Kit.box(n, Vector3(sx * 0.62, 1.2, 0.55), Vector3(0.05, 0.9, 1.2), Color(0.2, 0.2, 0.22, 1.0))  # side posts
+	Kit.box(n, Vector3(0, 1.88, 0.0), Vector3(1.4, 0.07, 2.3), body)              # canopy
+	Kit.box(n, Vector3(0, 1.84, -1.1), Vector3(1.4, 0.07, 0.3), Color("1e2127")).rotation.x = 0.0
+	var screen := Kit.box(n, Vector3(0, 1.35, -0.75), Vector3(1.0, 0.85, 0.03), Color(0.7, 0.85, 0.95, 0.35))
+	screen.rotation.x = -0.12
+	Kit.sphere(n, Vector3(0, 0.78, -1.42), 0.11, Color("fff3c0"), 1.0, 8, 0.3, 0.9)
+	Kit.cyl(n, Vector3(0, 1.1, -0.9), 0.015, 0.5, Color("30343c"), -1.0, 6)
+	_wheel(n, Vector3(0, 0.27, -1.1), 0.27, 0.12)
+	_wheel(n, Vector3(-0.68, 0.27, 0.7), 0.27, 0.14)
+	_wheel(n, Vector3(0.68, 0.27, 0.7), 0.27, 0.14)
+	Kit.collider(n, Vector3(0, 0.9, 0.0), Vector3(1.5, 1.8, 2.8))
+	return n
+
+static func van(parent: Node, pos: Vector3, yaw: float, body: Color = Color("eceff4"), label: String = "") -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.blob_shadow(n, Vector3(0, 0, 0), 2.3, 0.5)
+	Kit.box(n, Vector3(0, 1.2, 0.5), Vector3(2.0, 1.7, 3.1), body)
+	Kit.box(n, Vector3(0, 0.85, -1.55), Vector3(1.9, 1.0, 1.0), body)
+	Kit.box(n, Vector3(0, 1.55, -1.45), Vector3(1.8, 0.7, 0.9), Color("1f2a38"))   # cab glass
+	Kit.box(n, Vector3(0, 0.38, -2.05), Vector3(1.95, 0.2, 0.2), Color("30343c"))  # bumper
+	Kit.box(n, Vector3(0, 0.3, 0.5), Vector3(2.02, 0.12, 3.1), Color("30343c"))
+	for sx in [-0.7, 0.7]:
+		Kit.sphere(n, Vector3(sx, 0.78, -2.07), 0.1, Color("fff3c0"), 1.0, 8, 0.3, 0.8)
+		Kit.sphere(n, Vector3(sx * 1.4, 2.12, 2.05), 0.08, Color("ff8a2b"), 1.0, 6, 0.3, 2.2)  # hazard blinkers
+	if label != "":
+		Kit.label3d(n, Vector3(1.02, 1.3, 0.5), label, 60, Color("1a3a8a"), PI / 2.0, 0.012)
+		Kit.label3d(n, Vector3(-1.02, 1.3, 0.5), label, 60, Color("1a3a8a"), -PI / 2.0, 0.012)
+	for sz in [-1.4, 1.4]:
+		_wheel(n, Vector3(-0.98, 0.4, sz), 0.4, 0.22)
+		_wheel(n, Vector3(0.98, 0.4, sz), 0.4, 0.22)
+	Kit.collider(n, Vector3(0, 1.1, -0.1), Vector3(2.1, 2.2, 4.4))
+	return n
+
+static func truck(parent: Node, pos: Vector3, yaw: float) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.blob_shadow(n, Vector3(0, 0, 0.5), 2.8, 0.5)
+	Kit.box(n, Vector3(0, 1.3, -2.4), Vector3(2.3, 1.7, 1.7), Color("2563b8"))
+	Kit.box(n, Vector3(0, 1.9, -3.1), Vector3(2.0, 0.8, 0.08), Color("1f2a38"))
+	Kit.box(n, Vector3(0, 0.75, 0.9), Vector3(2.4, 0.3, 5.0), Color("30343c"))
+	for sx in [-1.2, 1.2]:
+		Kit.box(n, Vector3(sx, 1.4, 0.9), Vector3(0.1, 1.2, 5.0), Color("e8873a"))
+	Kit.box(n, Vector3(0, 1.4, 3.4), Vector3(2.4, 1.2, 0.1), Color("e8873a"))
+	Kit.box(n, Vector3(0, 1.4, -1.55), Vector3(2.4, 1.2, 0.1), Color("e8873a"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	for i in 14:
+		Kit.sphere(n, Vector3(rng.randf_range(-0.9, 0.9), 1.45 + rng.randf() * 0.5, rng.randf_range(-1.2, 3.1)), rng.randf_range(0.3, 0.45), Color("5aa84a") if i % 3 else Color("a98a52"), 0.8, 7)
+	for sz in [-2.4, 0.4, 2.4]:
+		_wheel(n, Vector3(-1.1, 0.5, sz), 0.5, 0.28)
+		_wheel(n, Vector3(1.1, 0.5, sz), 0.5, 0.28)
+	for sx in [-0.8, 0.8]:
+		Kit.sphere(n, Vector3(sx, 0.95, -3.27), 0.12, Color("fff3c0"), 1.0, 8, 0.3, 0.8)
+	Kit.collider(n, Vector3(0, 1.3, 0.5), Vector3(2.5, 2.6, 7.2))
+	return n
+
+static func tempo(parent: Node, pos: Vector3, yaw: float) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.blob_shadow(n, Vector3(0, 0, 0.3), 1.8, 0.5)
+	Kit.box(n, Vector3(0, 1.0, -1.1), Vector3(1.6, 1.4, 1.2), Color("2f8f6a"))
+	Kit.box(n, Vector3(0, 1.3, -1.72), Vector3(1.4, 0.6, 0.05), Color("1f2a38"))
+	Kit.box(n, Vector3(0, 0.62, 0.9), Vector3(1.7, 0.1, 2.1), Color("30343c"))
+	for sx in [-0.85, 0.85]:
+		Kit.box(n, Vector3(sx, 0.95, 0.9), Vector3(0.06, 0.5, 2.1), Color("2f8f6a"))
+	Kit.box(n, Vector3(0, 0.95, 1.95), Vector3(1.7, 0.5, 0.06), Color("2f8f6a"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for i in 6:
+		Kit.box(n, Vector3(-0.4 + (i % 2) * 0.8, 1.05 + (i / 4) * 0.4, 0.3 + (i / 2 % 2) * 1.0), Vector3(0.6, 0.36, 0.6), Color("c9a063"))
+	_wheel(n, Vector3(-0.8, 0.33, -1.1), 0.33, 0.16)
+	_wheel(n, Vector3(0.8, 0.33, -1.1), 0.33, 0.16)
+	_wheel(n, Vector3(-0.8, 0.33, 1.3), 0.33, 0.16)
+	_wheel(n, Vector3(0.8, 0.33, 1.3), 0.33, 0.16)
+	Kit.collider(n, Vector3(0, 1.0, 0.3), Vector3(1.8, 2.0, 4.2))
+	return n
+
+static func scooter(parent: Node, pos: Vector3, yaw: float, c: Color = Color("c0392b")) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.blob_shadow(n, Vector3.ZERO, 0.9, 0.45)
+	Kit.box(n, Vector3(0, 0.5, 0.15), Vector3(0.38, 0.35, 1.0), c)
+	Kit.box(n, Vector3(0, 0.74, 0.35), Vector3(0.34, 0.1, 0.6), Color("1e2127"))
+	Kit.box(n, Vector3(0, 0.75, -0.45), Vector3(0.12, 0.7, 0.12), c)
+	Kit.box(n, Vector3(0, 1.1, -0.45), Vector3(0.7, 0.05, 0.05), Color("30343c"))
+	var w1 := Kit.cyl(n, Vector3(0, 0.22, -0.55), 0.22, 0.1, Color("1b1b1d"), -1.0, 10)
+	w1.rotation.z = PI / 2.0
+	var w2 := Kit.cyl(n, Vector3(0, 0.22, 0.65), 0.22, 0.12, Color("1b1b1d"), -1.0, 10)
+	w2.rotation.z = PI / 2.0
+	Kit.collider(n, Vector3(0, 0.6, 0.0), Vector3(0.6, 1.2, 1.6))
+	return n
+
+# ---- street furniture ------------------------------------------------------------------
+static func lamp_post(parent: Node, pos: Vector3, with_light: bool, yaw: float = 0.0, tint: Color = Color("ffd9a0")) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.cyl(n, Vector3(0, 2.4, 0), 0.07, 4.8, Color("2e333d"), 0.05, 8)
+	Kit.box(n, Vector3(0, 4.75, -0.5), Vector3(0.1, 0.1, 1.1), Color("2e333d"))
+	Kit.box(n, Vector3(0, 4.68, -1.0), Vector3(0.4, 0.1, 0.3), Color("2e333d"))
+	Kit.sphere(n, Vector3(0, 4.6, -1.0), 0.16, tint, 0.6, 8, 0.3, 2.6)
+	if with_light:
+		var l := OmniLight3D.new()
+		l.position = Vector3(0, 4.3, -1.0)
+		l.light_color = tint
+		l.light_energy = 1.4
+		l.omni_range = 9.0
+		l.omni_attenuation = 1.3
+		l.shadow_enabled = false
+		n.add_child(l)
+	Kit.collider(n, Vector3(0, 1.0, 0), Vector3(0.3, 2.0, 0.3))
+	return n
+
+static func elec_pole(parent: Node, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.cyl(n, Vector3(0, 3.5, 0), 0.11, 7.0, Color("6a6e75"), 0.08, 8)
+	Kit.box(n, Vector3(0, 6.6, 0), Vector3(2.2, 0.1, 0.1), Color("3a3d44"))
+	Kit.box(n, Vector3(0, 5.8, 0), Vector3(1.6, 0.08, 0.08), Color("3a3d44"))
+	Kit.box(n, Vector3(0.0, 4.9, 0.25), Vector3(0.5, 0.7, 0.3), Color("55606b"))
+	for sx in [-1.0, -0.4, 0.4, 1.0]:
+		Kit.cyl(n, Vector3(sx, 6.72, 0), 0.04, 0.16, Color("c9d2dc"), -1.0, 6)
+	Kit.collider(n, Vector3(0, 1.0, 0), Vector3(0.3, 2.0, 0.3))
+	return n
+
+static func wire(parent: Node, a: Vector3, b: Vector3, sag: float, c: Color = Color("1a1c21"), segs: int = 8, thickness: float = 0.02) -> void:
+	var prev := a
+	for i in range(1, segs + 1):
+		var t := float(i) / segs
+		var p := a.lerp(b, t)
+		p.y -= sag * 4.0 * t * (1.0 - t)
+		var mid := (prev + p) * 0.5
+		var m := Kit.cyl(parent, mid, thickness, prev.distance_to(p), c, -1.0, 4)
+		m.look_at_from_position(mid, p, Vector3.UP)
+		m.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+		prev = p
+
+static func string_lights(parent: Node, a: Vector3, b: Vector3, sag: float, count: int, palette: Array[Color]) -> void:
+	wire(parent, a, b, sag, Color("1a1c21"), 10, 0.012)
+	for i in count:
+		var t := (float(i) + 0.5) / count
+		var p := a.lerp(b, t)
+		p.y -= sag * 4.0 * t * (1.0 - t)
+		Kit.sphere(parent, p + Vector3(0, -0.07, 0), 0.07, palette[i % palette.size()], 1.0, 6, 0.3, 3.0)
+
+static func drain_grate(parent: Node, pos: Vector3, length: float, yaw: float = 0.0, clogged: bool = false) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.box(n, Vector3(0, 0.005, 0), Vector3(length, 0.02, 0.55), Color("0c0d10"))
+	var bars := int(length / 0.14)
+	for i in bars:
+		Kit.box(n, Vector3(-length * 0.5 + 0.07 + i * 0.14, 0.03, 0), Vector3(0.04, 0.03, 0.5), Color("4b5059"), 0.0, 0.5)
+	if clogged:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(pos.x * 100.0)
+		for i in 16:
+			var col: Color = [Color("5f8a3a"), Color("7a5a2e"), Color("ece8e0"), Color("3d6fb0"), Color("c0b890")][i % 5]
+			Kit.box(n, Vector3(rng.randf_range(-length * 0.45, length * 0.45), 0.06 + rng.randf() * 0.04, rng.randf_range(-0.2, 0.2)), Vector3(rng.randf_range(0.1, 0.3), 0.04, rng.randf_range(0.08, 0.22)), col, rng.randf() * TAU)
+	return n
+
+static func manhole(parent: Node, pos: Vector3, radius: float = 0.45) -> Node3D:
+	var n := _node(parent, pos, 0.0)
+	Kit.cyl(n, Vector3(0, 0.005, 0), radius + 0.06, 0.02, Color("0b0c0e"), -1.0, 14)
+	var lid := Node3D.new()
+	lid.name = "Lid"
+	n.add_child(lid)
+	Kit.cyl(lid, Vector3(0, 0.025, 0), radius, 0.03, Color("565b64"), -1.0, 14, 0.5)
+	for i in 3:
+		var rib := Kit.box(lid, Vector3(0, 0.045, 0), Vector3(radius * 1.7, 0.015, 0.05), Color("3c4048"))
+		rib.rotation.y = i * PI / 3.0
+	return n
+
+static func bin(parent: Node, pos: Vector3, yaw: float = 0.0, c: Color = Color("2f8f5f")) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.cyl(n, Vector3(0, 0.5, 0), 0.38, 1.0, c, 0.3, 8)
+	Kit.box(n, Vector3(0, 1.02, 0), Vector3(0.7, 0.06, 0.7), c.darkened(0.2))
+	Kit.collider(n, Vector3(0, 0.5, 0), Vector3(0.7, 1.0, 0.7))
+	return n
+
+static func crate_stack(parent: Node, pos: Vector3, yaw: float = 0.0, count: int = 4, seed_i: int = 1) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	for i in count:
+		Kit.box(n, Vector3(rng.randf_range(-0.1, 0.1), 0.2 + (i / 2) * 0.4, (i % 2) * 0.55 - 0.25), Vector3(0.7, 0.38, 0.5), Color("c9a063").darkened(rng.randf() * 0.15), rng.randf_range(-0.1, 0.1))
+	Kit.collider(n, Vector3(0, 0.4, 0), Vector3(0.9, 0.8, 1.2))
+	return n
+
+static func sacks(parent: Node, pos: Vector3, count: int = 4, seed_i: int = 1) -> Node3D:
+	var n := _node(parent, pos, 0.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	for i in count:
+		var s := Kit.sphere(n, Vector3((i % 2) * 0.55, 0.22 + (i / 2) * 0.35, (i / 2) * 0.1), 0.3, Color("d9c79a").darkened(rng.randf() * 0.1), 0.7, 8)
+		s.scale = Vector3(1.0, 0.72, 0.78)
+	Kit.collider(n, Vector3(0.25, 0.3, 0.0), Vector3(1.0, 0.6, 0.7))
+	return n
+
+static func stool_set(parent: Node, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	Kit.box(n, Vector3(0, 0.45, 0), Vector3(1.4, 0.07, 0.32), Color("8a5a35"))
+	for sx in [-0.6, 0.6]:
+		Kit.box(n, Vector3(sx, 0.22, 0), Vector3(0.07, 0.45, 0.28), Color("5e3b22"))
+	return n
+
+## A heap of mixed market waste. Bits are plain boxes and balls in green, brown and plastic colours.
+static func heap(parent: Node, pos: Vector3, radius: float, count: int, seed_i: int = 1) -> Node3D:
+	var n := _node(parent, pos, 0.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i * 41
+	var cols: Array[Color] = [Color("5f8a3a"), Color("7a5a2e"), Color("ece8e0"), Color("3d6fb0"), Color("c0b890"), Color("b8452f"), Color("8fb04a"), Color("d9a63a")]
+	for i in count:
+		var ang := rng.randf() * TAU
+		var d := sqrt(rng.randf()) * radius
+		var h := (1.0 - d / radius) * radius * 0.75
+		var p := Vector3(cos(ang) * d, 0.12 + h * rng.randf_range(0.5, 1.0), sin(ang) * d)
+		var col: Color = cols[rng.randi() % cols.size()]
+		if rng.randf() < 0.45:
+			Kit.sphere(n, p, rng.randf_range(0.1, 0.22), col, 0.8, 6)
+		else:
+			Kit.box(n, p, Vector3(rng.randf_range(0.12, 0.4), rng.randf_range(0.05, 0.14), rng.randf_range(0.1, 0.3)), col, rng.randf() * TAU)
+	return n
+
+## Loose waste scattered over an area, used for the "spill" and for drain clutter.
+static func scatter(parent: Node, centre: Vector3, extent: Vector2, count: int, seed_i: int = 1) -> Node3D:
+	var n := _node(parent, centre, 0.0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i * 17
+	var cols: Array[Color] = [Color("5f8a3a"), Color("7a5a2e"), Color("ece8e0"), Color("3d6fb0"), Color("c0b890"), Color("b8452f")]
+	for i in count:
+		Kit.box(n, Vector3(rng.randf_range(-extent.x, extent.x), 0.05, rng.randf_range(-extent.y, extent.y)), Vector3(rng.randf_range(0.12, 0.36), 0.05, rng.randf_range(0.1, 0.28)), cols[rng.randi() % cols.size()], rng.randf() * TAU)
+	return n
+
+static func bus_stop(parent: Node, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	for sx in [-1.2, 1.2]:
+		Kit.cyl(n, Vector3(sx, 1.2, 0), 0.05, 2.4, Color("2e333d"), -1.0, 6)
+	Kit.box(n, Vector3(0, 2.45, 0.1), Vector3(2.7, 0.08, 1.1), Color("3d7bd6"))
+	Kit.box(n, Vector3(0, 0.5, 0.35), Vector3(2.0, 0.07, 0.45), Color("8a5a35"))
+	Kit.box(n, Vector3(0, 1.2, 0.5), Vector3(2.4, 1.6, 0.04), Color(0.7, 0.85, 0.95, 0.25))
+	Kit.label3d(n, Vector3(0, 2.2, -0.46), "BUS STOP", 40, Color("fff4d9"), 0.0, 0.01)
+	return n

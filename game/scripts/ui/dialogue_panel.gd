@@ -1,0 +1,137 @@
+extends Control
+## Talking to a citizen: a chat log, a few starter questions, and a free-text box.
+## The panel never calls the AI itself. It emits `said` and the level answers it,
+## so the UI stays responsive (it only shows "thinking" while a reply is pending).
+
+signal said(text: String)
+signal closed
+
+const STARTERS: Array[String] = [
+	"Hello! How has your day been?",
+	"What has been bothering you lately?",
+	"Tell me more about that.",
+	"Who else should I talk to?",
+]
+
+var _log: RichTextLabel
+var _input: LineEdit
+var _send: Button
+var _status: Label
+var _chips: HBoxContainer
+var _name := ""
+var _busy := false
+var _dots_t := 0.0
+var _thinking_line := false
+
+func setup(npc_name: String, role_hint: String) -> void:
+	_name = npc_name
+	UI.fill(self)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var wrap := MarginContainer.new()
+	wrap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	wrap.offset_top = -380
+	wrap.add_theme_constant_override("margin_left", 60)
+	wrap.add_theme_constant_override("margin_right", 60)
+	wrap.add_theme_constant_override("margin_bottom", 24)
+	add_child(wrap)
+	var panel := UI.panel(Color(0.07, 0.10, 0.19, 0.95), UI.SAFFRON, 18, 2, 18)
+	wrap.add_child(panel)
+	var v := UI.vbox(10)
+	panel.add_child(v)
+
+	var head := UI.hbox(12)
+	v.add_child(head)
+	head.add_child(UI.label(npc_name, 26, UI.SAFFRON, true))
+	var role := UI.label(role_hint, 15, UI.MIST)
+	role.size_flags_vertical = Control.SIZE_SHRINK_END
+	head.add_child(role)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	_status = UI.label("", 14, UI.MIST)
+	_status.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(_status)
+	var bye := UI.button("Bye (Esc)", "ghost", 15)
+	bye.pressed.connect(func() -> void: request_close())
+	head.add_child(bye)
+
+	_log = RichTextLabel.new()
+	_log.bbcode_enabled = true
+	_log.scroll_following = true
+	_log.custom_minimum_size = Vector2(0, 150)
+	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log.add_theme_font_size_override("normal_font_size", 19)
+	_log.add_theme_font_size_override("bold_font_size", 19)
+	_log.add_theme_font_size_override("italics_font_size", 19)
+	_log.add_theme_stylebox_override("normal", UI.box(Color("0e1527"), Color(0, 0, 0, 0), 10, 0, 12))
+	v.add_child(_log)
+
+	_chips = UI.hbox(8)
+	v.add_child(_chips)
+	for q in STARTERS:
+		var b := UI.button(q, "ghost", 15)
+		b.pressed.connect(func() -> void: _submit(q))
+		_chips.add_child(b)
+
+	var row := UI.hbox(8)
+	v.add_child(row)
+	_input = LineEdit.new()
+	_input.placeholder_text = "Ask anything, in your own words..."
+	_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_input.add_theme_font_size_override("font_size", 19)
+	_input.max_length = 240
+	_input.text_submitted.connect(func(t: String) -> void: _submit(t))
+	row.add_child(_input)
+	_send = UI.button("Send", "primary")
+	_send.pressed.connect(func() -> void: _submit(_input.text))
+	row.add_child(_send)
+	_input.call_deferred("grab_focus")
+	set_status("")
+
+func _process(delta: float) -> void:
+	if _busy:
+		_dots_t += delta
+
+func _submit(text: String) -> void:
+	var t := text.strip_edges()
+	if t == "" or _busy:
+		return
+	_input.text = ""
+	add_player_line(t)
+	Sfx.play("click")
+	said.emit(t)
+
+func add_player_line(text: String) -> void:
+	_log.append_text("[color=#6fb5ff][b]You:[/b][/color] %s\n" % _escape(text))
+
+func add_npc_line(text: String) -> void:
+	_log.append_text("[color=#ffb347][b]%s:[/b][/color] %s\n\n" % [_name, _escape(text)])
+
+func add_note(text: String) -> void:
+	_log.append_text("[color=#aab6d3][i]%s[/i][/color]\n" % _escape(text))
+
+func set_thinking(on: bool) -> void:
+	_busy = on
+	_send.disabled = on
+	_input.editable = not on
+	for c in _chips.get_children():
+		(c as Button).disabled = on
+	if on:
+		_status.text = "%s is thinking..." % _name
+		_dots_t = 0.0
+	else:
+		_input.call_deferred("grab_focus")
+
+## "AI" or "notes": says honestly where the last answer came from.
+func set_status(source: String) -> void:
+	match source:
+		"llm": _status.text = "Answered by the local AI model"
+		"scripted": _status.text = "Speaking from notes"
+		"": _status.text = ""
+		_: _status.text = source
+
+func request_close() -> void:
+	closed.emit()
+
+func _escape(s: String) -> String:
+	return s.replace("[", "(").replace("]", ")")

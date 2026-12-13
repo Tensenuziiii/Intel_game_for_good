@@ -1,0 +1,234 @@
+extends Node3D
+## A low-poly person built from primitives, with idle, walk and talk animation.
+## `spec` keys (all optional): skin, hair, hair_style, top, bottom, shoe, outfit,
+## accessories (Array of String), female, height, stocky.
+##   hair_style: short, bun, long, cap, turban, none, bald
+##   outfit:     shirt, kurta, saree, lungi, vest_tee, jacket
+##   accessories: apron, scarf, glasses, bag, garland, hivis, towel, moustache,
+##                dupatta, headscarf, gloves, lanyard, gajra, notebook, bindi
+
+const Kit := preload("res://scripts/world/kit.gd")
+const Batcher := preload("res://scripts/world/batcher.gd")
+
+var spec: Dictionary = {}
+var walk_amount := 0.0      # 0 idle .. 1 walking
+var talking := false
+var look_at_point: Variant = null   # Vector3 or null
+var _t := 0.0
+var _phase := 0.0
+var _head: Node3D
+var _torso: Node3D
+var _arm_l: Node3D
+var _arm_r: Node3D
+var _leg_l: Node3D
+var _leg_r: Node3D
+var _body_root: Node3D
+var _base_y := 0.0
+
+func build(s: Dictionary) -> Node3D:
+	spec = s
+	_phase = randf() * TAU
+	var skin: Color = s.get("skin", Color("b07850"))
+	var hair: Color = s.get("hair", Color("1e1612"))
+	var top: Color = s.get("top", Color("4f7fb8"))
+	var bottom: Color = s.get("bottom", Color("2c3350"))
+	var shoe: Color = s.get("shoe", Color("1a1612"))
+	var outfit: String = s.get("outfit", "shirt")
+	var acc: Array = s.get("accessories", [])
+	var female: bool = s.get("female", false)
+	var h: float = s.get("height", 1.0)
+	var stocky: float = 1.18 if s.get("stocky", false) else 1.0
+
+	_body_root = Node3D.new()
+	_body_root.scale = Vector3(1.0, h, 1.0)
+	# The model is modelled facing +Z; turn it so the person's front is -Z like every other node.
+	_body_root.rotation.y = PI
+	add_child(_body_root)
+	Kit.blob_shadow(self, Vector3.ZERO, 0.55, 0.5)
+
+	# Legs (pivot at the hip so they can swing)
+	_leg_l = _limb_pivot(Vector3(-0.1, 0.86, 0))
+	_leg_r = _limb_pivot(Vector3(0.1, 0.86, 0))
+	var leg_color: Color = bottom if outfit != "saree" else Color(skin.r * 0.9, skin.g * 0.9, skin.b * 0.9)
+	if outfit == "lungi":
+		leg_color = skin
+	for leg in [_leg_l, _leg_r]:
+		Kit.capsule(leg, Vector3(0, -0.4, 0), 0.075 * stocky, 0.8, leg_color, 8)
+		Kit.box(leg, Vector3(0, -0.82, 0.04), Vector3(0.12, 0.07, 0.24), shoe)
+
+	# Torso
+	_torso = Node3D.new()
+	_torso.position = Vector3(0, 1.13, 0)
+	_body_root.add_child(_torso)
+	var torso_w := (0.2 if female else 0.23) * stocky
+	var t := Kit.capsule(_torso, Vector3.ZERO, torso_w, 0.62, top, 10)
+	t.scale = Vector3(1.0, 1.0, 0.72)
+	# hips / lower garment
+	match outfit:
+		"saree":
+			var skirt := Kit.cyl(_body_root, Vector3(0, 0.55, 0), 0.27, 0.78, bottom, 0.17, 10)
+			skirt.scale = Vector3(1.0, 1.0, 0.85)
+			# the pallu: a drape over one shoulder
+			var pallu := Kit.box(_torso, Vector3(-0.1, 0.0, 0.02), Vector3(0.18, 0.58, 0.3), bottom)
+			pallu.rotation.z = 0.15
+		"lungi":
+			var lg := Kit.cyl(_body_root, Vector3(0, 0.5, 0), 0.24, 0.62, bottom, 0.18, 10)
+			lg.scale = Vector3(1.0, 1.0, 0.8)
+		"kurta":
+			var k := Kit.cyl(_body_root, Vector3(0, 0.74, 0), 0.25, 0.45, top, 0.2, 10)
+			k.scale = Vector3(1.0, 1.0, 0.8)
+		_:
+			Kit.capsule(_body_root, Vector3(0, 0.88, 0), 0.19 * stocky, 0.32, bottom, 10).scale = Vector3(1.0, 1.0, 0.75)
+
+	# Arms (pivot at shoulder)
+	_arm_l = _limb_pivot(Vector3(-torso_w - 0.05, 1.38, 0))
+	_arm_r = _limb_pivot(Vector3(torso_w + 0.05, 1.38, 0))
+	var sleeve: Color = top
+	if outfit == "vest_tee" or "hivis" in acc:
+		sleeve = skin if outfit == "vest_tee" else top
+	for arm in [_arm_l, _arm_r]:
+		Kit.capsule(arm, Vector3(0, -0.22, 0), 0.058 * stocky, 0.5, sleeve, 8)
+		Kit.sphere(arm, Vector3(0, -0.5, 0), 0.055, skin, 1.0, 8)
+		if "gloves" in acc:
+			Kit.sphere(arm, Vector3(0, -0.5, 0), 0.07, Color("e8d24a"), 1.0, 8)
+
+	# Neck + head
+	Kit.cyl(_torso, Vector3(0, 0.36, 0), 0.055, 0.14, skin, -1.0, 8)
+	_head = Node3D.new()
+	_head.position = Vector3(0, 0.52, 0)
+	_torso.add_child(_head)
+	var skull := Kit.sphere(_head, Vector3.ZERO, 0.15, skin, 1.08, 12)
+	skull.scale = Vector3(0.95, 1.08, 1.0)
+	# face: eyes, nose, brows
+	for sx in [-1.0, 1.0]:
+		Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.128), 0.017, Color("14110f"), 1.0, 6)
+		Kit.box(_head, Vector3(0.052 * sx, 0.06, 0.135), Vector3(0.05, 0.008, 0.01), hair)
+	Kit.sphere(_head, Vector3(0, -0.015, 0.15), 0.02, Color(skin.r * 0.92, skin.g * 0.88, skin.b * 0.88), 1.0, 6)
+	Kit.box(_head, Vector3(0, -0.06, 0.135), Vector3(0.05, 0.008, 0.01), Color(0.35, 0.12, 0.1))
+	_hair(_head, s.get("hair_style", "short"), hair, skin)
+
+	# Accessories
+	for a in acc:
+		_accessory(str(a), top, bottom, skin, hair, torso_w)
+	# each moving part becomes one or two draw calls instead of a dozen
+	for part in [_leg_l, _leg_r, _torso, _arm_l, _arm_r, _head]:
+		Batcher.merge_direct(part)
+	return self
+
+func _limb_pivot(p: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = p
+	_body_root.add_child(n)
+	return n
+
+func _hair(head: Node3D, style: String, hair: Color, skin: Color) -> void:
+	# ears
+	for sx in [-1.0, 1.0]:
+		var ear := Kit.sphere(head, Vector3(0.146 * sx, -0.005, 0.0), 0.03, skin, 1.0, 6)
+		ear.scale = Vector3(0.5, 1.0, 0.8)
+	match style:
+		"short":
+			Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
+			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
+		"bun":
+			Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
+			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
+			Kit.sphere(head, Vector3(0, 0.1, -0.14), 0.07, hair, 1.0, 8)
+		"long":
+			Kit.dome(head, Vector3(0, 0.055, -0.01), 0.17, hair)
+			Kit.box(head, Vector3(0, -0.12, -0.105), Vector3(0.31, 0.36, 0.08), hair)
+			Kit.box(head, Vector3(-0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
+			Kit.box(head, Vector3(0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
+		"cap":
+			Kit.dome(head, Vector3(0, 0.06, -0.005), 0.172, Color("d8d2c0"))
+			Kit.box(head, Vector3(0, 0.07, 0.16), Vector3(0.22, 0.015, 0.13), Color("d8d2c0"))
+			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.26, 0.1, 0.06), hair)
+		"turban":
+			Kit.dome(head, Vector3(0, 0.05, -0.005), 0.185, Color("e8e2d0"))
+			var band := Kit.torus(head, Vector3(0, 0.055, 0), 0.03, 0.17, Color("e8e2d0"))
+			band.scale = Vector3(1.0, 1.0, 1.0)
+		"bald":
+			Kit.box(head, Vector3(0, -0.005, -0.105), Vector3(0.22, 0.06, 0.06), hair)
+
+func _accessory(a: String, top: Color, bottom: Color, skin: Color, hair: Color, torso_w: float) -> void:
+	match a:
+		"apron":
+			var ap := Kit.box(_torso, Vector3(0, -0.05, 0.145), Vector3(torso_w * 1.55, 0.6, 0.03), Color("e9e3d2"))
+			ap.rotation.x = 0.03
+		"scarf":
+			var sc := Kit.torus(_torso, Vector3(0, 0.33, 0), 0.07, 0.15, Color("d94f3d"))
+			sc.scale = Vector3(1.0, 1.0, 1.0)
+		"glasses":
+			for sx in [-1.0, 1.0]:
+				var g := Kit.torus(_head, Vector3(0.052 * sx, 0.025, 0.145), 0.018, 0.034, Color("1a1a1a"))
+				g.rotation.x = PI / 2.0
+			Kit.box(_head, Vector3(0, 0.03, 0.15), Vector3(0.04, 0.008, 0.008), Color("1a1a1a"))
+		"bag":
+			Kit.box(_torso, Vector3(0, -0.02, -0.18), Vector3(0.3, 0.42, 0.14), Color("c26a2e"))
+			Kit.box(_torso, Vector3(-0.12, 0.12, 0.02), Vector3(0.03, 0.36, 0.34), Color("8a4a1c"))
+			Kit.box(_torso, Vector3(0.12, 0.12, 0.02), Vector3(0.03, 0.36, 0.34), Color("8a4a1c"))
+		"garland":
+			var g2 := Kit.torus(_torso, Vector3(0, 0.22, 0.02), 0.04, 0.2, Color("ff9a1f"))
+			g2.rotation.x = 0.5
+		"hivis":
+			var v := Kit.capsule(_torso, Vector3.ZERO, torso_w + 0.012, 0.6, Color("f08a1d"), 10)
+			v.scale = Vector3(1.0, 1.0, 0.76)
+			var strip := Kit.cyl(_torso, Vector3(0, -0.02, 0), torso_w + 0.02, 0.05, Color("e8f0c0"), -1.0, 10)
+			strip.scale = Vector3(1.0, 1.0, 0.76)
+		"towel":
+			Kit.box(_torso, Vector3(0.12, 0.3, 0.0), Vector3(0.16, 0.05, 0.3), Color("e8e0cf"))
+			Kit.box(_torso, Vector3(0.18, 0.12, 0.12), Vector3(0.05, 0.3, 0.08), Color("e8e0cf"))
+		"moustache":
+			Kit.box(_head, Vector3(0, -0.04, 0.14), Vector3(0.09, 0.02, 0.02), hair)
+		"dupatta":
+			var d := Kit.box(_torso, Vector3(0, 0.2, 0.0), Vector3(torso_w * 2.25, 0.07, 0.3), Color("e07aa0"))
+			Kit.box(_torso, Vector3(0.12, -0.12, 0.17), Vector3(0.07, 0.6, 0.03), Color("e07aa0"))
+			d.rotation.z = 0.0
+		"headscarf":
+			var hs := Kit.sphere(_head, Vector3(0, 0.03, -0.02), 0.175, Color("2a9d8f"), 0.9, 12)
+			hs.scale = Vector3(1.0, 0.95, 1.05)
+			Kit.box(_head, Vector3(0, -0.14, -0.08), Vector3(0.26, 0.2, 0.1), Color("2a9d8f"))
+		"gloves":
+			pass
+		"lanyard":
+			Kit.box(_torso, Vector3(0, 0.1, 0.15), Vector3(0.03, 0.32, 0.01), Color("2aa6e0"))
+			Kit.box(_torso, Vector3(0, -0.06, 0.155), Vector3(0.07, 0.09, 0.01), Color("ffffff"))
+		"gajra":
+			for i in 6:
+				Kit.sphere(_head, Vector3(-0.08 + i * 0.032, 0.13 - absf(i - 2.5) * 0.012, -0.12), 0.025, Color("fffaf0"), 1.0, 6, 0.6, 0.3)
+		"bindi":
+			Kit.sphere(_head, Vector3(0, 0.06, 0.145), 0.014, Color("c01818"), 1.0, 6)
+		"notebook":
+			var nb := Kit.box(_arm_r, Vector3(0, -0.52, 0.06), Vector3(0.12, 0.16, 0.025), Color("f0c36a"))
+			nb.rotation.x = -0.3
+
+func _process(delta: float) -> void:
+	_t += delta
+	var swing := sin(_t * 9.0 + _phase) * 0.7 * walk_amount
+	if _leg_l:
+		_leg_l.rotation.x = swing
+		_leg_r.rotation.x = -swing
+		_arm_l.rotation.x = -swing * 0.8
+		_arm_r.rotation.x = swing * 0.8
+	var breathe := sin(_t * 1.8 + _phase) * 0.012
+	if _torso:
+		_torso.scale.y = 1.0 + breathe
+	if talking and walk_amount < 0.1:
+		# gesture while talking: nod and a raised hand
+		_head.rotation.x = sin(_t * 5.0) * 0.06
+		_arm_r.rotation.x = -0.9 + sin(_t * 4.0) * 0.35
+		_arm_r.rotation.z = -0.15
+	elif walk_amount < 0.1:
+		_arm_r.rotation.z = 0.0
+		_head.rotation.x = lerpf(_head.rotation.x, 0.0, 0.1)
+		_arm_l.rotation.x = lerpf(_arm_l.rotation.x, 0.0, 0.1)
+		_arm_r.rotation.x = lerpf(_arm_r.rotation.x, 0.0, 0.1)
+	# head follows the look target (the player) a little
+	if look_at_point != null and _head:
+		var p: Vector3 = look_at_point
+		var local := to_local(p)
+		var yaw := clampf(atan2(-local.x, -local.z) , -1.0, 1.0)
+		# our forward is -Z; a point in front has local.z < 0 so yaw ~ 0
+		_head.rotation.y = lerpf(_head.rotation.y, yaw, 0.12)
+	elif _head:
+		_head.rotation.y = lerpf(_head.rotation.y, 0.0, 0.08)
