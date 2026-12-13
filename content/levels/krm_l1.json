@@ -2,70 +2,111 @@
   "id": "krm_l1",
   "society": "markets_general",
   "title": "KR Market after the rain",
-  "intro_text": "You step into KR Market in the evening. It is crowded and loud. Nobody tells you what is wrong. Talk to people. Watch what happens.",
+  "intro_text": "Evening at KR Market. Jasmine, diesel and shouting, all at once. Nobody here is going to tell you what is wrong, so talk to people and keep your eyes open.",
   "hidden_problem": {
-    "root_cause": "The storm drains are choked with market waste, so even light rain floods the road.",
+    "root_cause": "The storm drains along the market street are choked with market waste, so even light rain floods the road.",
     "chain": [
-      "market waste is dumped near the drains",
-      "the drains block up",
-      "light rain floods the road",
-      "traffic jams at the corner",
-      "customers stop coming and stock goes bad"
+      "there are no bins or collection point for leftover produce, so it is pushed near the drains",
+      "the drains block up with vegetable waste, plastic covers and cloth",
+      "even a light drizzle floods the market street within minutes",
+      "autos and vans get stuck at the corner and the evening jam locks up",
+      "customers stop coming and perishable stock goes bad"
     ]
   },
   "npcs": [
     {
       "id": "flower_seller",
       "name": "Lakshmi",
-      "persona": "A tired but warm flower seller in her fifties. Speaks plainly and worries about money.",
+      "persona": "A flower seller in her fifties who has sold jasmine and marigold from the same spot for decades. Warm, tired, practical. Mixes a little Kannada into her English (saar, amma, swalpa). Talks about money, customers and her flowers, never about drains or engineering. She noticed that business dies after rain but does not know why the road floods.",
       "knowledge_shards": [
         {
           "id": "s1",
-          "text": "My flowers rotted. After the rain, customers just stopped coming.",
+          "text": "Yesterday I threw away two baskets of jasmine. After the rain, customers just stopped coming. Flowers don't wait, saar.",
           "reveals_clue": "clue_customers_gone"
+        },
+        {
+          "id": "s2",
+          "text": "On dry days the evening is my best time. Only on rainy days it goes dead."
+        },
+        {
+          "id": "s3",
+          "text": "People say they cannot reach the market. They phone and say 'the road is closed, amma'. I don't go and see, I have to sit here."
         }
       ],
-      "will_not_say": ["why the road floods", "what is wrong with the drains"],
+      "will_not_say": [
+        "why the road floods",
+        "anything about the drains being blocked",
+        "that waste is the cause"
+      ],
       "scripted_lines": [
-        "Buy some jasmine, saar? Business is slow these days.",
-        "I only sell flowers. Ask the others about the road.",
-        "Please, if you are not buying, let the customers through."
+        "Mallige, saar? Fresh jasmine, take one maaru for the house.",
+        "Business is slow. Very slow. Since the rains started.",
+        "I only know flowers, saar. Ask the auto people about the road.",
+        "If it rains today also, all this will go in the dustbin.",
+        "Please stand to the side, let the customers come."
       ]
     },
     {
       "id": "auto_driver",
       "name": "Ravi",
-      "persona": "An impatient auto driver in his thirties. Short sentences. Always in a hurry.",
+      "persona": "An auto driver in his thirties who drops shoppers at KR Market several times a day. Impatient, short sentences, a bit of dry humour. Knows exactly where and when he gets stuck, but has never asked why. Does not talk about drains or waste.",
       "knowledge_shards": [
         {
           "id": "s1",
-          "text": "Every evening I lose one hour at this same corner. Every single evening.",
+          "text": "Same corner. Every evening. One hour gone, just sitting.",
           "reveals_clue": "clue_traffic_corner"
+        },
+        {
+          "id": "s2",
+          "text": "Dry day, it's bad. Rainy day, forget it. Nobody moves."
+        },
+        {
+          "id": "s3",
+          "text": "My passengers get down and walk the last bit. Then they don't come back next time."
         }
       ],
-      "will_not_say": ["why the road floods", "what is wrong with the drains"],
+      "will_not_say": [
+        "why the road floods",
+        "anything about the drains",
+        "who or what causes the water"
+      ],
       "scripted_lines": [
-        "Auto? No time to talk, I have to get through this jam.",
-        "Ask the market people. I only drive.",
-        "This corner. Every evening. Same story."
+        "Auto? Where? Quick, quick, the jam is starting.",
+        "No time, boss. Ask the market people.",
+        "This corner. Every evening. Same drama.",
+        "Meter? Meter plus twenty, rain time.",
+        "You want to go around? There is no around."
       ]
     },
     {
       "id": "vegetable_vendor",
       "name": "Suresh",
-      "persona": "A defensive vegetable vendor in his forties. A little embarrassed. Does not want to be blamed.",
+      "persona": "A vegetable vendor in his forties who sells from a cart by the wall. Hard-working and a little defensive, because he expects to be blamed. Will admit what he does with leftovers only once the player is friendly, and always explains that there is no bin and no pickup near his spot. Never connects the waste to the flooding himself.",
       "knowledge_shards": [
         {
           "id": "s1",
-          "text": "We have nowhere to put the leftover vegetables. We just push it all near the drain by the wall.",
+          "text": "End of the day, what do I do with the rotten tomatoes and leaves? There is no bin here. We all push it to the side, near the drain by the wall.",
           "reveals_clue": "clue_waste_near_drains"
+        },
+        {
+          "id": "s2",
+          "text": "The pickup truck comes at the main gate. My cart is at the back. Who will carry a sack all that way at nine in the night?"
+        },
+        {
+          "id": "s3",
+          "text": "I keep my own spot clean. Look, clean. The rest is not my problem."
         }
       ],
-      "will_not_say": ["that the waste is the cause of the flooding"],
+      "will_not_say": [
+        "that the waste is the cause of the flooding",
+        "that the drains are blocked"
+      ],
       "scripted_lines": [
-        "Fresh tomatoes, very good price.",
-        "I am just doing my work. Do not look at me like that.",
-        "There is no bin here. What can we do?"
+        "Tomato, beans, fresh-fresh. Good price for you.",
+        "I am just doing my work. Why are you looking at me like that?",
+        "There is no bin here. What can we do?",
+        "You are from the corporation? No? Then okay.",
+        "Evening time everything has to go, or it rots by morning."
       ]
     }
   ],
@@ -87,7 +128,8 @@
     "causes": [
       {"id": "blocked_drains", "label": "Drains blocked by market waste", "correct": true},
       {"id": "too_few_police", "label": "Not enough traffic police", "correct": false},
-      {"id": "bad_road_surface", "label": "The road surface is too old", "correct": false}
+      {"id": "bad_road_surface", "label": "The road surface is too old", "correct": false},
+      {"id": "too_much_rain", "label": "This year simply has too much rain", "correct": false}
     ]
   },
   "solution": {
@@ -95,32 +137,32 @@
     "zones": ["market_street", "vendor_area", "junction"],
     "cards": [
       {"id": "clear_drains", "label": "Clear and desilt the storm drains", "cost": 2},
-      {"id": "vendor_waste_plan", "label": "Waste collection plan for vendors", "cost": 2},
-      {"id": "monsoon_plan", "label": "Monsoon readiness plan", "cost": 2},
+      {"id": "vendor_waste_plan", "label": "Bins and an evening pickup for vendors", "cost": 2},
+      {"id": "monsoon_plan", "label": "Monsoon readiness plan (check drains before the rains)", "cost": 2},
       {"id": "widen_road", "label": "Widen the road", "cost": 3, "decoy": true},
       {"id": "more_police", "label": "Station more traffic police", "cost": 2, "decoy": true}
     ],
     "requirements": [
       {
         "id": "r1",
-        "text": "The storm drains are cleared",
+        "text": "The storm drains on the market street are cleared",
         "rule": {"card": "clear_drains", "zone": "market_street"}
       },
       {
         "id": "r2",
-        "text": "Vendors have a waste collection plan",
+        "text": "Vendors have somewhere to put their waste, so the drains stay clear",
         "rule": {"card": "vendor_waste_plan", "zone": "vendor_area"}
       },
       {
         "id": "r3",
-        "text": "The area is ready for the monsoon",
+        "text": "The street is checked and ready before the monsoon arrives",
         "rule": {"card": "monsoon_plan", "zone": "market_street"}
       }
     ]
   },
   "scoring": {"x": 100, "y": 150, "z": 250, "unlock_next_at": 400},
   "real_world_card": {
-    "text": "TODO (Hitesh): add one verified real fact about Bengaluru drains and flooding, with its source.",
-    "source": "TODO"
+    "text": "In 2011, IISc researchers surveyed flood spots across Bengaluru during the rains and found solid waste, mostly plastic and cloth, choking the drains at almost 9 in 10 of them. KR Market alone produces about 70 tonnes of waste a day.",
+    "source": "Shwetmala, H.N. Chanakya & T.V. Ramachandra (IISc), 'Assessment of solid wastes choking open sewers and vulnerability to urban flooding', ICONSWM 2011, https://wgbis.ces.iisc.ac.in/energy/paper/iconswm_urban_flooding/ufsw.pdf ; Deccan Herald, 22 Jun 2025, https://www.deccanherald.com/india/karnataka/bengaluru/install-cctv-cameras-at-kr-market-bbmp-zone-commissioner-2-3597059"
   }
 }
