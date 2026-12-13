@@ -1,0 +1,161 @@
+extends RefCounted
+## Tiny helpers for building low-poly, flat-colour scenery from primitives.
+## Materials are cached by colour so the whole street shares a handful of them.
+
+static var _mats: Dictionary = {}
+static var _blob_tex: GradientTexture2D = null
+
+static func mat(c: Color, rough: float = 0.9, emit: float = 0.0, unshaded: bool = false) -> StandardMaterial3D:
+	var key := "%s|%.2f|%.2f|%s" % [c.to_html(true), rough, emit, str(unshaded)]
+	if _mats.has(key):
+		return _mats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic_specular = 0.25
+	if emit > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = emit
+	if c.a < 0.999:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	if unshaded:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_mats[key] = m
+	return m
+
+static func _inst(parent: Node, mesh: Mesh, pos: Vector3, c: Color, rough: float, emit: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat(c, rough, emit)
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+static func box(parent: Node, pos: Vector3, size: Vector3, c: Color, rot_y: float = 0.0, rough: float = 0.9, emit: float = 0.0) -> MeshInstance3D:
+	var m := BoxMesh.new()
+	m.size = size
+	var mi := _inst(parent, m, pos, c, rough, emit)
+	mi.rotation.y = rot_y
+	return mi
+
+static func cyl(parent: Node, pos: Vector3, radius: float, height: float, c: Color, top_radius: float = -1.0, seg: int = 10, rough: float = 0.9, emit: float = 0.0) -> MeshInstance3D:
+	var m := CylinderMesh.new()
+	m.bottom_radius = radius
+	m.top_radius = radius if top_radius < 0.0 else top_radius
+	m.height = height
+	m.radial_segments = seg
+	m.rings = 1
+	return _inst(parent, m, pos, c, rough, emit)
+
+static func sphere(parent: Node, pos: Vector3, radius: float, c: Color, squash_y: float = 1.0, seg: int = 10, rough: float = 0.9, emit: float = 0.0) -> MeshInstance3D:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	m.radial_segments = seg
+	m.rings = maxi(4, seg / 2)
+	var mi := _inst(parent, m, pos, c, rough, emit)
+	mi.scale.y = squash_y
+	return mi
+
+## A dome (top half of a sphere) sitting on y = pos.y. Used for hair, caps and umbrellas.
+static func dome(parent: Node, pos: Vector3, radius: float, c: Color, seg: int = 12, rough: float = 0.9) -> MeshInstance3D:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius
+	m.is_hemisphere = true
+	m.radial_segments = seg
+	m.rings = 5
+	return _inst(parent, m, pos, c, rough, 0.0)
+
+static func capsule(parent: Node, pos: Vector3, radius: float, height: float, c: Color, seg: int = 10, rough: float = 0.9) -> MeshInstance3D:
+	var m := CapsuleMesh.new()
+	m.radius = radius
+	m.height = maxf(height, radius * 2.0 + 0.01)
+	m.radial_segments = seg
+	m.rings = 4
+	return _inst(parent, m, pos, c, rough, 0.0)
+
+static func torus(parent: Node, pos: Vector3, inner: float, outer: float, c: Color, rough: float = 0.8) -> MeshInstance3D:
+	var m := TorusMesh.new()
+	m.inner_radius = inner
+	m.outer_radius = outer
+	m.rings = 14
+	m.ring_segments = 6
+	return _inst(parent, m, pos, c, rough, 0.0)
+
+static func prism(parent: Node, pos: Vector3, size: Vector3, c: Color, rot_y: float = 0.0) -> MeshInstance3D:
+	var m := PrismMesh.new()
+	m.size = size
+	var mi := _inst(parent, m, pos, c, 0.9, 0.0)
+	mi.rotation.y = rot_y
+	return mi
+
+## An invisible solid box so the player cannot walk through things.
+static func collider(parent: Node, pos: Vector3, size: Vector3) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.position = pos
+	var shape := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	shape.shape = bs
+	body.add_child(shape)
+	parent.add_child(body)
+	return body
+
+static func label3d(parent: Node, pos: Vector3, text: String, font_size: int, c: Color, rot_y: float = 0.0, pixel: float = 0.01) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = font_size
+	l.pixel_size = pixel
+	l.modulate = c
+	l.outline_size = 6
+	l.outline_modulate = Color(0, 0, 0, 0.85)
+	l.position = pos
+	l.rotation.y = rot_y
+	l.double_sided = false
+	l.shaded = false
+	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(l)
+	return l
+
+## Soft dark disc under people and vehicles: cheap stand-in for real-time shadows.
+static func blob_shadow(parent: Node, pos: Vector3, radius: float, alpha: float = 0.45) -> MeshInstance3D:
+	if _blob_tex == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0, 0, 0, 1), Color(0, 0, 0, 0)])
+		g.offsets = PackedFloat32Array([0.0, 1.0])
+		_blob_tex = GradientTexture2D.new()
+		_blob_tex.gradient = g
+		_blob_tex.fill = GradientTexture2D.FILL_RADIAL
+		_blob_tex.fill_from = Vector2(0.5, 0.5)
+		_blob_tex.fill_to = Vector2(1.0, 0.5)
+		_blob_tex.width = 64
+		_blob_tex.height = 64
+	var q := QuadMesh.new()
+	q.size = Vector2(radius * 2.0, radius * 2.0)
+	q.orientation = PlaneMesh.FACE_Y
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	var key := "blob|%.2f" % alpha
+	var m: StandardMaterial3D
+	if _mats.has(key):
+		m = _mats[key]
+	else:
+		m = StandardMaterial3D.new()
+		m.albedo_texture = _blob_tex
+		m.albedo_color = Color(0, 0, 0, alpha)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats[key] = m
+	mi.material_override = m
+	mi.position = pos + Vector3(0, 0.02, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+## Yaw (rotation about Y) that makes a node's forward (-Z) point along (dx, dz).
+static func yaw_to(dx: float, dz: float) -> float:
+	return atan2(-dx, -dz)

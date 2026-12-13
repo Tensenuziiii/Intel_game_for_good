@@ -1,0 +1,169 @@
+extends SceneTree
+## Automated playthrough of one level, driven through the level scene's own methods.
+## Run: xvfb-run ... godot --path game -s res://tests/flow_test.gd -- <level_id> <shots_dir> [perfect|partial]
+## Prints PASS / FAIL lines and exits non-zero if anything failed.
+
+var _fails := 0
+var _shots := ""
+
+func _check(cond: bool, what: String) -> void:
+	if cond:
+		print("PASS  ", what)
+	else:
+		print("FAIL  ", what)
+		_fails += 1
+
+func _shot(name: String) -> void:
+	if _shots == "":
+		return
+	await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_shots, name])
+
+func _wait(frames: int) -> void:
+	for i in frames:
+		await process_frame
+
+func _initialize() -> void:
+	await process_frame   # let the autoloads finish _ready()
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	var level_id: String = args[0] if args.size() > 0 else "krm_l1"
+	_shots = args[1] if args.size() > 1 else ""
+	var mode: String = args[2] if args.size() > 2 else "perfect"
+	var gs: Node = root.get_node("GameState")
+	var cdb: Node = root.get_node("ContentDB")
+	var ai: Node = root.get_node("AiClient")
+	var settings: Node = root.get_node("Settings")
+	settings.tutorial_done = true
+	gs.unlocked_levels.assign(["krm_l1"])
+	gs.best_scores.clear()
+	await ai.check_health()
+	print("AI service up: ", ai.service_up)
+	var level: Dictionary = cdb.get_level(level_id)
+	_check(not level.is_empty(), "level %s loads from ContentDB" % level_id)
+	gs.start_level(level_id)
+	var scene: Node = load("res://scenes/level_scene.tscn").instantiate()
+	root.add_child(scene)
+	await _wait(30)
+	scene._intro.queue_free()
+	_check(scene.npcs.size() == level["npcs"].size(), "all %d citizens spawned" % level["npcs"].size())
+	await _shot("01_street")
+
+	# --- talk to everyone, as a player would ---------------------------------------------
+	var first := true
+	for npc in level["npcs"]:
+		var id: String = npc["id"]
+		var pos: Vector3 = scene.npcs[id]["node"].global_position
+		scene.player.global_position = pos + Vector3(0, 0, 2.6 if pos.z < 0.0 else -2.6)
+		await _wait(3)
+		scene._update_npcs(0.1)
+		_check(scene._near_npc == id, "%s is in talking range" % id)
+		scene._open_dialogue(id)
+		await _wait(3)
+		_check(scene.mode == scene.Mode.TALK, "dialogue opens for %s" % id)
+		await scene._ask(id, "Hello!")
+		for k in 3:
+			await scene._ask(id, "What has been bothering you lately?")
+		if first:
+			await _shot("02_dialogue")
+			first = false
+		scene._close_panel()
+		await _wait(2)
+	print("clues after talking: ", gs.clues_found)
+
+	# --- the rain ------------------------------------------------------------------------------
+	var n_events: int = scene.events.size()
+	for i in n_events:
+		scene.debug_skip_event()
+		await _wait(4)
+	_check(scene.events.all(func(e: Dictionary) -> bool: return e["fired"]), "all %d timer events fired" % n_events)
+	await create_timer(9.0).timeout
+	await _shot("03_event")
+	for c in level["diagnosis"]["required_clues"]:
+		_check(c in gs.clues_found, "clue %s found" % c)
+
+	# --- notebook and diagnosis ------------------------------------------------------------------
+	scene.player.global_position = Vector3(-18, 0.2, 0)
+	scene._open_notebook()
+	await _wait(5)
+	await _shot("04_notebook")
+	_check(scene._all_required(), "notebook allows naming the cause")
+	scene._close_panel()
+	scene._on_diagnose_requested()
+	await _wait(5)
+	await _shot("05_diagnosis")
+	var wrong_id := ""
+	var right_id := ""
+	for c in level["diagnosis"]["causes"]:
+		if c["correct"]:
+			right_id = c["id"]
+		elif wrong_id == "":
+			wrong_id = c["id"]
+	var dp: Control = scene._panel
+	dp._select(wrong_id)
+	dp.chosen.emit(wrong_id)
+	await _wait(3)
+	_check(not scene.diagnosed, "a wrong cause is not accepted")
+	await _shot("06_wrong")
+	dp._select(right_id)
+	dp.chosen.emit(right_id)
+	await create_timer(1.8).timeout
+	_check(scene.diagnosed, "the right cause is accepted")
+	_check(scene.mode == scene.Mode.PLAN, "planning board opens")
+	await _wait(3)
+	await _shot("07_board_empty")
+
+	# --- planning ---------------------------------------------------------------------------------
+	var board: Control = scene._panel
+	var sol: Dictionary = level["solution"]
+	var reqs: Array = sol["requirements"]
+	var decoy_card := ""
+	for c in sol["cards"]:
+		if c.get("decoy", false):
+			decoy_card = c["id"]
+	# over-budget attempt must be refused
+	var spent_before: int = board.spent()
+	for c in sol["cards"]:
+		board.place(c["id"], sol["zones"][0])
+	_check(board.spent() <= sol["budget"], "budget is never exceeded (spent %d of %d)" % [board.spent(), sol["budget"]])
+	for c in sol["cards"]:
+		board.remove(c["id"])
+	var plan_n := 3 if mode == "perfect" else 2
+	for i in plan_n:
+		var rule: Dictionary = reqs[i]["rule"]
+		board.place(rule["card"], rule["zone"])
+	if mode == "partial" and decoy_card != "":
+		board.place(decoy_card, sol["zones"][0])
+	await _wait(3)
+	await _shot("08_board_filled")
+	board.submit()
+	await create_timer(1.0).timeout
+	_check(scene.mode == scene.Mode.RESULTS, "results screen opens")
+	await create_timer(4.5).timeout
+	await _shot("09_results")
+	var expected := 0
+	var sc: Dictionary = level["scoring"]
+	if plan_n == 3:
+		expected = sc["x"] + sc["y"] + sc["z"]
+	else:
+		expected = sc["x"] + sc["y"]
+	_check(gs.best_score(level_id) == expected, "score recorded: %d (expected %d)" % [gs.best_score(level_id), expected])
+	var targets: Array = []
+	for t in gs.UNLOCK_AFTER.keys():
+		if gs.UNLOCK_AFTER[t] == level_id:
+			targets.append(t)
+	if targets.is_empty():
+		print("note: %s is the last level of its chain, nothing to unlock" % level_id)
+	elif plan_n == 3 and expected >= sc["unlock_next_at"]:
+		var unlocked := false
+		for t in targets:
+			unlocked = unlocked or gs.is_unlocked(t)
+		_check(unlocked, "next level unlocked after passing the threshold")
+	elif plan_n < 3:
+		var locked := true
+		for t in targets:
+			locked = locked and not gs.is_unlocked(t)
+		_check(locked, "a partial plan does not unlock the next level")
+	print("RESULT fails=", _fails)
+	quit(_fails)
