@@ -1,0 +1,7 @@
+# Downloading models and the before/after benchmark. Not bundled in the installer.
+# On Windows, plain "pip install torch" gives the CPU build, which is what we want.
+-r requirements.txt
+torch>=2.4
+optimum-intel[openvino]==2.4.0   # 2.4 is needed with openvino 2026.5 (older ones don't see it)
+huggingface_hub>=0.24
+psutil>=5.9

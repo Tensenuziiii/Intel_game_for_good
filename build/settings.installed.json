@@ -1,0 +1,7 @@
+{
+  "device": "CPU",
+  "threads": 4,
+  "core_type": "ANY_CORE",
+  "chat_timeout_s": 6.0,
+  "feedback_timeout_s": 2.2
+}

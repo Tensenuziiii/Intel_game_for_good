@@ -15,6 +15,21 @@ ROOT = Path(__file__).resolve().parent.parent
 LEVEL_DIR = ROOT / "content" / "levels"
 SCHEMA = ROOT / "contracts" / "level.schema.json"
 
+# The AI service's keyword checks (standard library only), so the validator flags the
+# same will_not_say problems the service would reject at run time.
+sys.path.insert(0, str(ROOT / "ai"))
+try:
+    from cityai import textcheck
+except ImportError:  # the ai/ folder isn't there; skip those checks
+    textcheck = None
+
+
+def duplicates(items):
+    seen, dup = set(), set()
+    for x in items:
+        (dup if x in seen else seen).add(x)
+    return sorted(dup)
+
 
 def check_schema(level, errors):
     try:
@@ -57,6 +72,21 @@ def check_level(path):
                 revealed.add(s["reveals_clue"])
         if len(npc["scripted_lines"]) < 3:
             warnings.append(f"npc '{npc['id']}': fewer than 3 scripted_lines (they repeat quickly)")
+        if textcheck:
+            # A citizen's own lines must not break their own will_not_say list: the AI
+            # service would reject the model saying it, and the scripted fallback says
+            # these lines word for word.
+            for topic in npc["will_not_say"]:
+                for s in npc["knowledge_shards"]:
+                    if textcheck.mentions_topic(s["text"], topic):
+                        warnings.append(f"npc '{npc['id']}': shard '{s['id']}' touches its own will_not_say "
+                                        f"topic '{topic}'")
+                for line in npc["scripted_lines"]:
+                    if textcheck.mentions_topic(line, topic):
+                        warnings.append(f"npc '{npc['id']}': scripted line touches its own will_not_say "
+                                        f"topic '{topic}': \"{line}\"")
+    for ev_id in duplicates(ev["id"] for ev in level["events"]):
+        errors.append(f"duplicate event id '{ev_id}'")
     for ev in level["events"]:
         if ev.get("reveals_clue"):
             revealed.add(ev["reveals_clue"])
@@ -75,6 +105,12 @@ def check_level(path):
     if len(cards) != len(sol["cards"]):
         errors.append("duplicate card ids")
     zones = set(sol["zones"])
+    for z in duplicates(sol["zones"]):
+        errors.append(f"duplicate zone '{z}'")
+    for r_id in duplicates(r["id"] for r in sol["requirements"]):
+        errors.append(f"duplicate requirement id '{r_id}'")
+    for rule in duplicates((r["rule"]["card"], r["rule"]["zone"]) for r in sol["requirements"]):
+        errors.append(f"two requirements share the rule {rule[0]} -> {rule[1]}: one card would score twice")
     needed_cost = 0
     seen_needed = set()
     for r in sol["requirements"]:
