@@ -1,0 +1,6 @@
+# The AI service: exactly what the installer bundles. Python 3.11 or 3.12.
+# Versions are the ones tested together (Dec 2026); Windows wheels exist for all of them.
+# openvino and openvino-tokenizers are pulled in by openvino-genai at matching versions.
+openvino-genai==2026.5.1.0
+fastapi==0.168.0
+uvicorn==0.56.0

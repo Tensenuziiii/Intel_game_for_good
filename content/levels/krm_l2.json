@@ -1,0 +1,203 @@
+{
+  "id": "krm_l2",
+  "society": "markets_general",
+  "title": "KR Market: the jam that stayed",
+  "intro_text": "A few weeks later, back at KR Market. The street looks cleaner and people nod at you. But at six in the evening the horns start again, right on time.",
+  "hidden_problem": {
+    "root_cause": "The road is eaten up at rush hour: goods vehicles have no loading bay or unloading window, so they stop in the lane to unload during the evening peak, and with the market's parking shut, two-wheelers park along the road too.",
+    "chain": [
+      "the market's parking facility is closed for renovation",
+      "shoppers and vendors park two-wheelers along the road edge",
+      "goods vehicles have no loading bay, so they stop in the traffic lane to unload",
+      "unloading happens in the evening rush, the same hours shoppers arrive",
+      "a two-lane road shrinks to one lane and the junction locks up",
+      "rain makes it worse, but it jams on dry days too"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "auto_driver",
+      "name": "Ravi",
+      "persona": "The same auto driver from before, in his thirties. Short sentences, dry humour. He is pleased the water drains away now and a bit puzzled that the jam did not go with it. Talks about timing and where he gets stuck, not about causes.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Water goes in ten minutes now. Super. But the jam? Same. Even on dry days. Today no rain, still one hour.",
+          "reveals_clue": "clue_jam_when_dry"
+        },
+        {
+          "id": "s2",
+          "text": "Morning it's okay. Afternoon okay. Six o'clock, boom."
+        },
+        {
+          "id": "s3",
+          "text": "Always I'm stuck behind some big vehicle. Can't see what's in front."
+        }
+      ],
+      "will_not_say": [
+        "that vehicles are unloading in the lane",
+        "anything about parking or loading bays",
+        "what the real cause is"
+      ],
+      "scripted_lines": [
+        "You again! Drains are good now. Traffic, not good.",
+        "Six o'clock. You wait and see.",
+        "No rain today and still I'm stuck. Explain that.",
+        "I take the long way now. Costs me petrol.",
+        "Get in or move, boss, people are honking."
+      ]
+    },
+    {
+      "id": "tempo_driver",
+      "name": "Manjunath",
+      "persona": "A goods-tempo driver in his late twenties who brings tomatoes and greens from farms outside the city. Friendly, honest, a little stressed about time. He knows he blocks the road while unloading and says so plainly, but he sees no other option. Never suggests a fix himself.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Where should I stop? There is no place for vehicles like mine. I stop on the road, the boys unload, twenty minutes, then I go.",
+          "reveals_clue": "clue_no_loading_bay"
+        },
+        {
+          "id": "s2",
+          "text": "The load is ready at the farm only by afternoon. By the time I reach here it is evening. Everyone like me comes at the same time.",
+          "reveals_clue": "clue_unload_at_peak"
+        },
+        {
+          "id": "s3",
+          "text": "If I come late, the shop closes and my tomatoes sit in the van all night. That's money gone."
+        }
+      ],
+      "will_not_say": [
+        "that the jam is caused by unloading",
+        "that a loading bay or fixed timing would fix it"
+      ],
+      "scripted_lines": [
+        "Two minutes, two minutes, just unloading!",
+        "Kolar tomatoes, first quality. You want a crate?",
+        "I also don't like the jam. I'm stuck in it too.",
+        "Police say move. Shop says wait. What to do?",
+        "I have three more drops after this."
+      ]
+    },
+    {
+      "id": "student_shopper",
+      "name": "Kavya",
+      "persona": "A college student in her early twenties who comes to KR Market on her scooter to buy flowers for her family's shop. Quick, chatty, observant, a bit sarcastic. Notices parking and crowds, not causes.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "The parking? Closed for repairs, na. So everyone just parks on the road. Including me, sorry.",
+          "reveals_clue": "clue_parking_closed"
+        },
+        {
+          "id": "s2",
+          "text": "And when it opens they say the rates will go up a lot. So people will still park outside, I think."
+        },
+        {
+          "id": "s3",
+          "text": "I come at five-thirty because that's when I finish class. Same as everyone."
+        }
+      ],
+      "will_not_say": [
+        "that road parking is a cause of the jam",
+        "what the solution should be"
+      ],
+      "scripted_lines": [
+        "Sorry, sorry, I'm just parking for five minutes.",
+        "Where else will I park? You tell me.",
+        "I need marigold and mango leaves, quick, before the rush.",
+        "Every evening this place is a video game.",
+        "My scooter is the small one. The trucks are the problem. Joking. Maybe."
+      ]
+    },
+    {
+      "id": "flower_seller",
+      "name": "Lakshmi",
+      "persona": "The flower seller from before, in her fifties. Grateful that the street no longer floods, but still worried, because customers complain they can't reach her in the evening. Warm, plain, mixes in a little Kannada. Knows nothing about traffic causes.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "No water now, saar, thank you. But customers still phone and say 'I couldn't reach, the road was full'. Full of what, I don't know."
+        },
+        {
+          "id": "s2",
+          "text": "The flowers come in the early morning lorry. That one never causes trouble. Road is empty then."
+        }
+      ],
+      "will_not_say": [
+        "why the road is blocked",
+        "anything about parking or unloading"
+      ],
+      "scripted_lines": [
+        "Saar, you came back! Take some jasmine, free for you today.",
+        "No flooding this month. Business is a little better.",
+        "Evening is still difficult. People can't reach.",
+        "Morning lorry comes at four, by six everything is unloaded."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "van_unloads_in_lane",
+      "trigger": {"type": "timer", "seconds": 75},
+      "effect": "lane_blocked_by_unloading",
+      "reveals_clue": "clue_lane_blocked"
+    },
+    {
+      "id": "drizzle_drains_fast",
+      "trigger": {"type": "timer", "seconds": 160},
+      "effect": "rain_drains_quickly",
+      "reveals_clue": "clue_drains_working"
+    }
+  ],
+  "diagnosis": {
+    "required_clues": [
+      "clue_jam_when_dry",
+      "clue_no_loading_bay",
+      "clue_unload_at_peak",
+      "clue_parking_closed",
+      "clue_lane_blocked"
+    ],
+    "causes": [
+      {"id": "road_space_lost", "label": "Unloading and parking eat up the road at rush hour", "correct": true},
+      {"id": "drains_blocked_again", "label": "The drains are blocked again", "correct": false},
+      {"id": "too_many_shoppers", "label": "Too many shoppers for one market", "correct": false},
+      {"id": "signal_timing", "label": "The traffic signal timing is wrong", "correct": false}
+    ]
+  },
+  "solution": {
+    "budget": 8,
+    "zones": ["main_road", "service_lane", "basement_parking", "junction"],
+    "cards": [
+      {"id": "loading_bay", "label": "Mark an off-road loading bay for goods vehicles", "cost": 2},
+      {"id": "unloading_window", "label": "Fixed unloading hours outside the evening rush", "cost": 2},
+      {"id": "reopen_parking", "label": "Reopen the market parking, fairly priced and signposted", "cost": 3},
+      {"id": "clear_drains", "label": "Clear and desilt the storm drains", "cost": 2, "decoy": true},
+      {"id": "ban_goods_vehicles", "label": "Ban all goods vehicles from the market area", "cost": 1, "decoy": true},
+      {"id": "widen_road", "label": "Widen the road", "cost": 4, "decoy": true},
+      {"id": "more_police", "label": "Station more traffic police", "cost": 2, "decoy": true}
+    ],
+    "requirements": [
+      {
+        "id": "r1",
+        "text": "Goods vehicles have somewhere to unload that is off the road",
+        "rule": {"card": "loading_bay", "zone": "service_lane"}
+      },
+      {
+        "id": "r2",
+        "text": "Unloading no longer happens during the evening rush",
+        "rule": {"card": "unloading_window", "zone": "main_road"}
+      },
+      {
+        "id": "r3",
+        "text": "Shoppers have somewhere to park that is not the road",
+        "rule": {"card": "reopen_parking", "zone": "basement_parking"}
+      }
+    ]
+  },
+  "scoring": {"x": 100, "y": 175, "z": 275, "unlock_next_at": 450},
+  "real_world_card": {
+    "text": "Shopkeepers and lorry drivers at KR Market have described roadside parking and unloading narrowing the roads into jams. When the market's parking was shut for renovation before Dasara, traders said the lack of parking hurt business. And when Bengaluru banned heavy goods vehicles from 6 am to 10 pm in 2015, wholesale traders said vegetable supply was badly hit, which is why a blanket ban is not a free fix.",
+    "source": "The Soft Copy, 'Haphazard parking blocks KR Market roads', https://thesoftcopy.in/?p=36654 ; Deccan Herald, 'KR Market parking shut for renovation hits Dasara trade', https://www.deccanherald.com/india/karnataka/bengaluru/kr-market-parking-shut-for-renovation-hits-dasara-trade-3736631 ; Deccan Herald, 12 Jan 2015, https://www.deccanherald.com/content/452976/ban-heavy-goods-vehicles-hitting.html"
+  }
+}
