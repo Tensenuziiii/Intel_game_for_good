@@ -1,0 +1,126 @@
+{
+  "id": "krm_l1",
+  "society": "markets_general",
+  "title": "KR Market after the rain",
+  "intro_text": "You step into KR Market in the evening. It is crowded and loud. Nobody tells you what is wrong. Talk to people. Watch what happens.",
+  "hidden_problem": {
+    "root_cause": "The storm drains are choked with market waste, so even light rain floods the road.",
+    "chain": [
+      "market waste is dumped near the drains",
+      "the drains block up",
+      "light rain floods the road",
+      "traffic jams at the corner",
+      "customers stop coming and stock goes bad"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "flower_seller",
+      "name": "Lakshmi",
+      "persona": "A tired but warm flower seller in her fifties. Speaks plainly and worries about money.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "My flowers rotted. After the rain, customers just stopped coming.",
+          "reveals_clue": "clue_customers_gone"
+        }
+      ],
+      "will_not_say": ["why the road floods", "what is wrong with the drains"],
+      "scripted_lines": [
+        "Buy some jasmine, saar? Business is slow these days.",
+        "I only sell flowers. Ask the others about the road.",
+        "Please, if you are not buying, let the customers through."
+      ]
+    },
+    {
+      "id": "auto_driver",
+      "name": "Ravi",
+      "persona": "An impatient auto driver in his thirties. Short sentences. Always in a hurry.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Every evening I lose one hour at this same corner. Every single evening.",
+          "reveals_clue": "clue_traffic_corner"
+        }
+      ],
+      "will_not_say": ["why the road floods", "what is wrong with the drains"],
+      "scripted_lines": [
+        "Auto? No time to talk, I have to get through this jam.",
+        "Ask the market people. I only drive.",
+        "This corner. Every evening. Same story."
+      ]
+    },
+    {
+      "id": "vegetable_vendor",
+      "name": "Suresh",
+      "persona": "A defensive vegetable vendor in his forties. A little embarrassed. Does not want to be blamed.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "We have nowhere to put the leftover vegetables. We just push it all near the drain by the wall.",
+          "reveals_clue": "clue_waste_near_drains"
+        }
+      ],
+      "will_not_say": ["that the waste is the cause of the flooding"],
+      "scripted_lines": [
+        "Fresh tomatoes, very good price.",
+        "I am just doing my work. Do not look at me like that.",
+        "There is no bin here. What can we do?"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "drizzle",
+      "trigger": {"type": "timer", "seconds": 120},
+      "effect": "road_floods",
+      "reveals_clue": "clue_road_floods"
+    }
+  ],
+  "diagnosis": {
+    "required_clues": [
+      "clue_customers_gone",
+      "clue_traffic_corner",
+      "clue_road_floods",
+      "clue_waste_near_drains"
+    ],
+    "causes": [
+      {"id": "blocked_drains", "label": "Drains blocked by market waste", "correct": true},
+      {"id": "too_few_police", "label": "Not enough traffic police", "correct": false},
+      {"id": "bad_road_surface", "label": "The road surface is too old", "correct": false}
+    ]
+  },
+  "solution": {
+    "budget": 6,
+    "zones": ["market_street", "vendor_area", "junction"],
+    "cards": [
+      {"id": "clear_drains", "label": "Clear and desilt the storm drains", "cost": 2},
+      {"id": "vendor_waste_plan", "label": "Waste collection plan for vendors", "cost": 2},
+      {"id": "monsoon_plan", "label": "Monsoon readiness plan", "cost": 2},
+      {"id": "widen_road", "label": "Widen the road", "cost": 3, "decoy": true},
+      {"id": "more_police", "label": "Station more traffic police", "cost": 2, "decoy": true}
+    ],
+    "requirements": [
+      {
+        "id": "r1",
+        "text": "The storm drains are cleared",
+        "rule": {"card": "clear_drains", "zone": "market_street"}
+      },
+      {
+        "id": "r2",
+        "text": "Vendors have a waste collection plan",
+        "rule": {"card": "vendor_waste_plan", "zone": "vendor_area"}
+      },
+      {
+        "id": "r3",
+        "text": "The area is ready for the monsoon",
+        "rule": {"card": "monsoon_plan", "zone": "market_street"}
+      }
+    ]
+  },
+  "scoring": {"x": 100, "y": 150, "z": 250, "unlock_next_at": 400},
+  "real_world_card": {
+    "text": "TODO (Hitesh): add one verified real fact about Bengaluru drains and flooding, with its source.",
+    "source": "TODO"
+  }
+}

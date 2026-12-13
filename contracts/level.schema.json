@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "City game level",
+  "description": "One level file in content/levels/. Owned by Hitesh. Read by the game (Vignesh) and the AI service (Anirudh). Changing this file needs all three people to agree.",
+  "type": "object",
+  "required": ["id", "society", "title", "intro_text", "hidden_problem", "npcs", "events", "diagnosis", "solution", "scoring"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+    "society": {"enum": ["general", "it", "markets_general", "markets_specialised"]},
+    "title": {"type": "string", "minLength": 1},
+    "intro_text": {"type": "string", "minLength": 1},
+    "hidden_problem": {
+      "type": "object",
+      "required": ["root_cause", "chain"],
+      "properties": {
+        "root_cause": {"type": "string", "minLength": 1},
+        "chain": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+      }
+    },
+    "npcs": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/npc"}},
+    "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "diagnosis": {
+      "type": "object",
+      "required": ["required_clues", "causes"],
+      "properties": {
+        "required_clues": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "causes": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "correct"],
+            "properties": {
+              "id": {"type": "string"},
+              "label": {"type": "string"},
+              "correct": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "solution": {
+      "type": "object",
+      "required": ["budget", "zones", "cards", "requirements"],
+      "properties": {
+        "budget": {"type": "integer", "minimum": 1},
+        "zones": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "cards": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "cost"],
+            "properties": {
+              "id": {"type": "string"},
+              "label": {"type": "string"},
+              "cost": {"type": "integer", "minimum": 0},
+              "decoy": {"type": "boolean"}
+            }
+          }
+        },
+        "requirements": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": ["id", "text", "rule"],
+            "properties": {
+              "id": {"type": "string"},
+              "text": {"type": "string"},
+              "rule": {
+                "type": "object",
+                "required": ["card", "zone"],
+                "properties": {
+                  "card": {"type": "string"},
+                  "zone": {"type": "string"}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "scoring": {
+      "type": "object",
+      "required": ["x", "y", "z", "unlock_next_at"],
+      "properties": {
+        "x": {"type": "integer", "minimum": 1},
+        "y": {"type": "integer", "minimum": 1},
+        "z": {"type": "integer", "minimum": 1},
+        "unlock_next_at": {"type": "integer", "minimum": 1}
+      }
+    },
+    "real_world_card": {
+      "type": "object",
+      "required": ["text", "source"],
+      "properties": {
+        "text": {"type": "string"},
+        "source": {"type": "string"}
+      }
+    }
+  },
+  "$defs": {
+    "npc": {
+      "type": "object",
+      "required": ["id", "name", "persona", "knowledge_shards", "will_not_say", "scripted_lines"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+        "name": {"type": "string"},
+        "persona": {"type": "string"},
+        "knowledge_shards": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["id", "text"],
+            "properties": {
+              "id": {"type": "string"},
+              "text": {"type": "string"},
+              "reveals_clue": {"type": "string"}
+            }
+          }
+        },
+        "will_not_say": {"type": "array", "items": {"type": "string"}},
+        "scripted_lines": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["id", "trigger", "effect"],
+      "properties": {
+        "id": {"type": "string"},
+        "trigger": {
+          "type": "object",
+          "required": ["type", "seconds"],
+          "properties": {
+            "type": {"const": "timer"},
+            "seconds": {"type": "integer", "minimum": 1}
+          }
+        },
+        "effect": {"type": "string"},
+        "reveals_clue": {"type": "string"}
+      }
+    }
+  }
+}

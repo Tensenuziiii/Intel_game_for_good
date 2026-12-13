@@ -1,0 +1,103 @@
+# AI service API (contract v1)
+
+Owned by **Anirudh** (builds it) and **Vignesh** (calls it). Changing this file needs **all three people** to agree.
+
+- Base URL: `http://127.0.0.1:8765` (loopback only, never exposed to the network)
+- All bodies are JSON (`Content-Type: application/json`).
+- **The game must keep working if this service is down or slow.** The client treats any timeout (suggested: 8 s for chat, 3 s for the others) or connection error as "use scripted lines and the local rules".
+- IDs (`level_id`, `npc_id`, card ids, zone ids, clue ids) are the strings used in `content/levels/<level_id>.json`.
+- `mock_server.py` (standard library only) implements everything below with canned behaviour. Anirudh's real service replaces it without changing any field.
+
+## GET /health
+
+```json
+{"status": "ok", "device": "CPU", "model": "name-of-model-or-mock", "mode": "llm"}
+```
+`device` is one of `CPU`, `GPU`, `NPU`, `SCRIPTED`. It must be **the device that really ran the model**. `mode` is `llm` or `mock` or `scripted`.
+
+## POST /npc/chat
+
+Request:
+```json
+{
+  "level_id": "krm_l1",
+  "npc_id": "flower_seller",
+  "player_text": "Why are you not selling much today?",
+  "history": [{"role": "player", "text": "Hello"}, {"role": "npc", "text": "Buy some jasmine."}],
+  "clues_found": ["clue_road_floods"]
+}
+```
+`history` is the last few turns only (the client sends at most 6). `clues_found` is every clue the player already has.
+
+Response:
+```json
+{
+  "reply": "My flowers rotted. After the rain, customers just stopped coming.",
+  "reveals_clues": ["clue_customers_gone"],
+  "latency_ms": 1800,
+  "source": "llm"
+}
+```
+- `reply` is 1 to 2 short sentences, in character.
+- `reveals_clues` lists clue ids the reply gave away (can be empty).
+- `source` is `llm` or `scripted`.
+- An unknown `level_id` or `npc_id` returns HTTP 404 `{"error": "..."}`.
+
+## POST /solution/evaluate
+
+Request:
+```json
+{
+  "level_id": "krm_l1",
+  "placements": [
+    {"card": "clear_drains", "zone": "market_street"},
+    {"card": "vendor_waste_plan", "zone": "vendor_area"}
+  ],
+  "rationale": "Clear the drains first, then stop the dumping."
+}
+```
+`rationale` is optional free text.
+
+Response:
+```json
+{
+  "valid": true,
+  "problems": [],
+  "requirements": [
+    {"id": "r1", "text": "The storm drains are cleared", "met": true,  "why": "Drains are cleared in the market street."},
+    {"id": "r2", "text": "Vendors have a waste collection plan", "met": true, "why": "..."},
+    {"id": "r3", "text": "The area is ready for the monsoon", "met": false, "why": "..."}
+  ],
+  "met_count": 2,
+  "points": 250,
+  "feedback": "You cleared the drains and gave vendors a plan, but nothing prepares the street for heavy rain.",
+  "latency_ms": 40,
+  "source": "template"
+}
+```
+- **Points come from plain code, never from a language model.** 0 met = 0, 1 met = `x`, 2 met = `x + y`, 3 met = `x + y + z` (values from the level's `scoring`).
+- `valid` is false (and `points` is 0) if the plan is over budget or uses an unknown card or zone. `problems` says why.
+- `feedback` is friendly text. It is written by the model when available, or a template. It must not reveal which exact card/zone is missing beyond a gentle hint.
+- `source` is `llm` or `template`.
+
+## POST /scenario/seed
+
+Request: `{"level_id": "krm_l1", "seed": 12345}`
+
+Response:
+```json
+{"seed": 12345, "event_seconds": {"drizzle": 105}}
+```
+The same seed always gives the same result. `event_seconds` overrides a timer event's seconds.
+
+## GET /telemetry
+
+```json
+{"device": "CPU", "model": "name", "last_latency_ms": 1800, "tokens_per_sec": 12.4, "offline": true}
+```
+`offline` is true when the service made no network calls. Numbers are 0 when nothing has been measured yet. Only report numbers that were measured.
+
+## Rules for everyone
+1. Don't add or rename a field without all three people agreeing, and update this file in the same pull request.
+2. New optional fields are fine as long as old clients ignore them.
+3. Keep the response shape the same for `llm`, `template` and `scripted`, so the game never has to care.
