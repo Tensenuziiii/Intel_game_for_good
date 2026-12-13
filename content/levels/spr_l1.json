@@ -1,0 +1,183 @@
+{
+  "id": "spr_l1",
+  "society": "markets_specialised",
+  "title": "SP Road: black water",
+  "intro_text": "SP Road, a few minutes' walk from KR Market. Shop after shop of laptops, cables, CCTV cameras and spare parts, all stacked to the ceiling. The shopkeepers are friendly, busy and slightly nervous about the sky.",
+  "hidden_problem": {
+    "root_cause": "SP Road has no proper roadside (shoulder) drains, so rainwater runs into the sewer line, which was built only for sewage. The choked sewer overflows through the manholes and sewage-mixed water floods the shops.",
+    "chain": [
+      "the road has no working shoulder drains for rainwater",
+      "rainwater pours into the sewer manholes in the middle of the road",
+      "the sewer line is too small for rain plus sewage, and cloth and plastic choke it",
+      "manholes overflow with sewage-mixed water",
+      "the water enters shops and ruins electronics",
+      "customers avoid the street on rainy days, and any repair dig empties it for months"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "repair_counter",
+      "name": "Farida",
+      "persona": "Runs a small laptop and phone repair counter on SP Road, in her thirties. Precise, technical, a little angry about losses, uses words like 'motherboard' and 'short circuit' naturally. Knows where the water came from, not why.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Last rain I lost three customers' laptops. The water didn't come from the sky, it came up from that manhole. Black water. You can't dry that out of a motherboard.",
+          "reveals_clue": "clue_water_from_manhole"
+        },
+        {
+          "id": "s2",
+          "text": "Now when clouds come I lift everything to the top shelf. Takes half an hour. Customers think I'm closing."
+        }
+      ],
+      "will_not_say": [
+        "why the manhole overflows",
+        "that there are no shoulder drains",
+        "that rainwater is going into the sewer"
+      ],
+      "scripted_lines": [
+        "Screen replacement, battery, keyboard, everything done here.",
+        "Don't put your phone on that counter, it's still drying from last week.",
+        "If it rains today, I'm shutting early.",
+        "Water and electronics. You know how that ends.",
+        "Come back tomorrow, your laptop will be ready. If it doesn't rain."
+      ]
+    },
+    {
+      "id": "cart_puller",
+      "name": "Manju",
+      "persona": "A handcart puller in his forties who moves boxes between shops and godowns on SP Road all day. Knows every inch of the road surface from pushing heavy carts. Easy-going, observant, speaks in short practical sentences.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "This side there's no gutter, nothing. When it rains, the water has nowhere to go. It all runs to the middle, to those round lids.",
+          "reveals_clue": "clue_no_side_drain"
+        },
+        {
+          "id": "s2",
+          "text": "My cart wheels know. Every dip in this road fills with water first."
+        }
+      ],
+      "will_not_say": [
+        "that the sewer is overflowing because of rainwater",
+        "what should be built"
+      ],
+      "scripted_lines": [
+        "Side, side! Heavy load coming.",
+        "Twenty boxes of cable, third floor. Every day.",
+        "Rain day, I don't push. Too slippery, too dirty.",
+        "Ask the shop people, I only carry."
+      ]
+    },
+    {
+      "id": "tea_stall",
+      "name": "Gowramma",
+      "persona": "Has run a tea stall at the corner of SP Road for about thirty years, in her sixties. Talkative, motherly, remembers everything that has happened on the street. Notices smells and workers, not engineering.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Even on dry days there's a smell near that lid. Last month men came and opened it, pulled out cloth, plastic, all sorts. Two days later, same smell.",
+          "reveals_clue": "clue_sewer_choked"
+        },
+        {
+          "id": "s2",
+          "text": "Thirty years I'm here. Earlier the water used to just run off. Now more buildings, more concrete, more water on the road."
+        }
+      ],
+      "will_not_say": [
+        "that rainwater is entering the sewer",
+        "what the fix should be"
+      ],
+      "scripted_lines": [
+        "Tea? Coffee? Sit, sit, you look tired.",
+        "Ten rupees only. Biscuit free for new faces.",
+        "Thirty years on this corner, I've seen everything.",
+        "When it rains I move my stove inside. Last time water came up to here.",
+        "Everybody is in a hurry on this road."
+      ]
+    },
+    {
+      "id": "wholesaler",
+      "name": "Arjun",
+      "persona": "An electronics wholesaler in his fifties with a big shop and many staff. Practical and cautious. He wants the problem fixed but is scared of the cure, because the last road dig emptied his shop. Talks about customers, deliveries and money.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Last time they dug this road it went on for months. Delivery vans couldn't come in, customers stopped coming. I had fifty customers a day, then hardly fifteen. If you dig, dig fast.",
+          "reveals_clue": "clue_works_hurt_trade"
+        },
+        {
+          "id": "s2",
+          "text": "Night work is fine with us. Shops are closed at night anyway."
+        }
+      ],
+      "will_not_say": [
+        "why the road floods",
+        "what should be built"
+      ],
+      "scripted_lines": [
+        "Wholesale only. Minimum ten pieces.",
+        "My staff will help you. I'm on a call.",
+        "Rain is bad for business. Digging is worse.",
+        "We are open till nine. Come in the evening."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "drizzle_manhole",
+      "trigger": {"type": "timer", "seconds": 100},
+      "effect": "manhole_overflows",
+      "reveals_clue": "clue_overflow_in_rain"
+    }
+  ],
+  "diagnosis": {
+    "required_clues": [
+      "clue_water_from_manhole",
+      "clue_no_side_drain",
+      "clue_sewer_choked",
+      "clue_overflow_in_rain"
+    ],
+    "causes": [
+      {"id": "rain_in_sewer", "label": "With no roadside drains, rainwater floods the sewer and it overflows", "correct": true},
+      {"id": "storm_drains_waste", "label": "Storm drains choked with shop waste", "correct": false},
+      {"id": "e_waste_dumping", "label": "E-waste dumped on the street", "correct": false},
+      {"id": "road_too_low", "label": "The road is simply too low", "correct": false}
+    ]
+  },
+  "solution": {
+    "budget": 8,
+    "zones": ["main_road", "manholes", "side_lanes", "shop_fronts"],
+    "cards": [
+      {"id": "shoulder_drains", "label": "Build roadside drains to carry rainwater", "cost": 3},
+      {"id": "separate_sewer", "label": "Keep sewage in its own line and stop rain getting into it", "cost": 3},
+      {"id": "night_phased_works", "label": "Do the works at night, one stretch at a time", "cost": 1},
+      {"id": "pump_trucks", "label": "Send pump trucks whenever it floods", "cost": 2, "decoy": true},
+      {"id": "raise_shop_steps", "label": "Raise the shop entrance steps", "cost": 2, "decoy": true},
+      {"id": "e_waste_drive", "label": "Run an e-waste collection drive", "cost": 1, "decoy": true},
+      {"id": "widen_road", "label": "Widen the road", "cost": 4, "decoy": true}
+    ],
+    "requirements": [
+      {
+        "id": "r1",
+        "text": "Rainwater has its own way off the road",
+        "rule": {"card": "shoulder_drains", "zone": "main_road"}
+      },
+      {
+        "id": "r2",
+        "text": "Sewage and rainwater no longer share the same pipe",
+        "rule": {"card": "separate_sewer", "zone": "manholes"}
+      },
+      {
+        "id": "r3",
+        "text": "Shops can keep trading while the work is done",
+        "rule": {"card": "night_phased_works", "zone": "shop_fronts"}
+      }
+    ]
+  },
+  "scoring": {"x": 100, "y": 175, "z": 275, "unlock_next_at": 450},
+  "real_world_card": {
+    "text": "In 2023 a Bengaluru water-board (BWSSB) official explained that underground drains are built for domestic sewage only; where roadside drains are missing, as in parts of Chickpet, rainwater gets in and manholes overflow. In late 2024 the city began relaying a 350-metre stretch of SP Road with stormwater pipes on both sides and a separate sanitary line, and traders said customers fell sharply during the works.",
+    "source": "Deccan Herald, 31 May 2023, https://www.deccanherald.com/india/karnataka/bengaluru/rain-brings-bengaluru-to-its-kneesonce-again-1223488.html ; Deccan Herald, 28 Dec 2024, https://www.deccanherald.com/india/karnataka/bengaluru/slow-civic-work-turns-bengalurus-sp-road-into-a-dust-bowl-3334405"
+  }
+}
