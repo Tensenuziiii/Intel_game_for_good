@@ -1,0 +1,192 @@
+{
+  "id": "krm_l3",
+  "society": "markets_general",
+  "title": "KR Market: seventy tonnes a day",
+  "intro_text": "Early morning at KR Market, before the city wakes up. Lorries, sacks, flowers by the tonne. By the time the sun is up, the market has already made a mountain of something.",
+  "hidden_problem": {
+    "root_cause": "Market waste is mixed at the stall, so the wet vegetable and flower waste that could be composted or turned into biogas becomes plain garbage: it piles up at the collection point between pickups, spills back onto the road and drains, and is trucked far away.",
+    "chain": [
+      "stalls have one bin or none, so wet and dry waste go in together",
+      "mixed waste cannot be sent to a compost or biogas unit",
+      "the biggest heap forms right after the early-morning wholesale rush, hours before a pickup",
+      "the heap spills onto the road and towards the drains",
+      "trucks haul mixed waste far out of the city, again and again"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "pourakarmika",
+      "name": "Shanthamma",
+      "persona": "A municipal sanitation worker (pourakarmika) in her forties who has swept and collected waste at KR Market for years. Proud of her work, direct, tired of being blamed for a system she doesn't control. Knows the rhythm of the waste better than anyone. Speaks simply, sometimes in Kannada words.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "The worst time is after the morning rush. Lorries finish by seven, and by eight there's a mountain. Our next pickup is much later.",
+          "reveals_clue": "clue_heap_after_rush"
+        },
+        {
+          "id": "s2",
+          "text": "Last month a load came back from the processing place. They said it's all mixed, plastic and vegetables together, they can't use it.",
+          "reveals_clue": "clue_mixed_rejected"
+        },
+        {
+          "id": "s3",
+          "text": "We sweep three times a day. Sweeping is not the problem. Where it goes after is the problem."
+        }
+      ],
+      "will_not_say": [
+        "that waste should be separated at the stalls",
+        "that a wet-waste unit or a new pickup time would fix it"
+      ],
+      "scripted_lines": [
+        "Move a little, I'm sweeping here.",
+        "Three times a day, every day. Festival days, more.",
+        "People think we are the reason it's dirty. Come at six and see.",
+        "Wear chappals, there's broken glass in that heap.",
+        "After Dasara it was double. We worked till night."
+      ]
+    },
+    {
+      "id": "vegetable_vendor",
+      "name": "Suresh",
+      "persona": "The vegetable vendor from Level 1, in his forties. Much friendlier now and proud that he has a bin. Slightly defensive if anyone suggests he's doing it wrong. Describes what goes into his bin honestly without seeing the problem.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "See, now I have a bin! One bin. Cabbage leaves, the plastic covers, the strings, everything goes in. Full by eight.",
+          "reveals_clue": "clue_one_bin"
+        },
+        {
+          "id": "s2",
+          "text": "Most of what I throw is leaves and rotten vegetables. Plastic is only a little."
+        }
+      ],
+      "will_not_say": [
+        "that mixing the waste is the problem",
+        "what the solution is"
+      ],
+      "scripted_lines": [
+        "My friend! See my bin? Corporation gave.",
+        "Beans are good today, very fresh.",
+        "Bin is full, what to do, I put it next to the bin.",
+        "You are asking too many questions. Buy something also."
+      ]
+    },
+    {
+      "id": "flower_trader",
+      "name": "Fathima",
+      "persona": "A wholesale flower trader in her thirties, sharp and businesslike, who handles huge volumes of marigold and chrysanthemum before dawn. Remembers that leftover flowers used to have a use. Talks about money and waste as a lost opportunity, not about systems.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "After a festival we throw sacks and sacks of flowers. Some years back, a man used to take them for making compost. Now nobody comes, so it all goes in the heap.",
+          "reveals_clue": "clue_wet_waste_useful"
+        },
+        {
+          "id": "s2",
+          "text": "Flowers, banana leaves, vegetable tops. It's all from plants. It's not like it's plastic."
+        }
+      ],
+      "will_not_say": [
+        "that the waste should be processed on site",
+        "that separating waste would fix the problem"
+      ],
+      "scripted_lines": [
+        "Marigold, chrysanthemum, by the kilo or by the sack.",
+        "Festival week I don't sleep. Come then and see the crowd.",
+        "Price is down today. Tomorrow, who knows.",
+        "Don't stand there, the porters will run you over."
+      ]
+    },
+    {
+      "id": "truck_driver",
+      "name": "Prakash",
+      "persona": "The driver of the garbage compactor truck that serves KR Market, in his fifties. Calm, factual, a little weary. Knows routes and timings; does not speculate about solutions.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "We take it far outside the city. One trip takes hours with traffic. More waste, more trips, same truck.",
+          "reveals_clue": "clue_long_haul"
+        },
+        {
+          "id": "s2",
+          "text": "My timings are fixed by the office. I come when the route says, not when the heap is big."
+        }
+      ],
+      "will_not_say": [
+        "that the pickup timing should change",
+        "that the waste should be separated or processed here"
+      ],
+      "scripted_lines": [
+        "Stand back, the compactor is starting.",
+        "Next trip after the other markets.",
+        "I only drive. Ask the office for timings.",
+        "Diesel, traffic, waste. Every day the same."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "heap_spills",
+      "trigger": {"type": "timer", "seconds": 90},
+      "effect": "waste_heap_spills_onto_road",
+      "reveals_clue": "clue_heap_spills"
+    },
+    {
+      "id": "drizzle_at_heap",
+      "trigger": {"type": "timer", "seconds": 200},
+      "effect": "water_pools_at_heap",
+      "reveals_clue": "clue_heap_near_drain"
+    }
+  ],
+  "diagnosis": {
+    "required_clues": [
+      "clue_heap_after_rush",
+      "clue_mixed_rejected",
+      "clue_one_bin",
+      "clue_wet_waste_useful",
+      "clue_heap_spills"
+    ],
+    "causes": [
+      {"id": "mixed_at_source", "label": "Waste is mixed at the stall, so it can only be dumped, not processed", "correct": true},
+      {"id": "not_enough_trucks", "label": "There aren't enough garbage trucks", "correct": false},
+      {"id": "vendors_careless", "label": "Vendors are careless and litter", "correct": false},
+      {"id": "too_many_vendors", "label": "There are too many vendors in the market", "correct": false}
+    ]
+  },
+  "solution": {
+    "budget": 9,
+    "zones": ["stalls", "collection_point", "back_yard", "main_road"],
+    "cards": [
+      {"id": "two_bin_system", "label": "Two bins at every stall: wet and dry", "cost": 2},
+      {"id": "onsite_wet_processing", "label": "Wet-waste unit on site (compost or biogas)", "cost": 4},
+      {"id": "pickup_after_rush", "label": "Move a pickup to right after the morning rush", "cost": 2},
+      {"id": "more_trucks", "label": "More trucks to haul waste to landfill", "cost": 3, "decoy": true},
+      {"id": "fine_vendors", "label": "CCTV and fines for littering", "cost": 1, "decoy": true},
+      {"id": "burn_waste", "label": "Burn the waste in the back yard", "cost": 2, "decoy": true},
+      {"id": "extra_sweepers", "label": "Hire more sweepers", "cost": 2, "decoy": true}
+    ],
+    "requirements": [
+      {
+        "id": "r1",
+        "text": "Wet and dry waste are kept apart from the start",
+        "rule": {"card": "two_bin_system", "zone": "stalls"}
+      },
+      {
+        "id": "r2",
+        "text": "Wet waste is processed at the market instead of trucked away",
+        "rule": {"card": "onsite_wet_processing", "zone": "back_yard"}
+      },
+      {
+        "id": "r3",
+        "text": "Collection matches when the waste is actually made",
+        "rule": {"card": "pickup_after_rush", "zone": "collection_point"}
+      }
+    ]
+  },
+  "scoring": {"x": 100, "y": 200, "z": 300, "unlock_next_at": 500},
+  "real_world_card": {
+    "text": "KR Market generates about 70 tonnes of waste a day, mostly vegetable waste. Back in 2013 the civic body approved a 10-tonne biogas unit inside the market. In 2026 Bengaluru's minister said bulk waste generators must segregate waste on their premises and, where required, compost or process it at source.",
+    "source": "Deccan Herald, 16 Feb 2013, https://www.deccanherald.com/india/karnataka/bengaluru/kr-market-close-last-tuesdays-2242874 ; Deccan Herald, 22 Jun 2025, https://www.deccanherald.com/india/karnataka/bengaluru/install-cctv-cameras-at-kr-market-bbmp-zone-commissioner-2-3597059 ; PTI via ThePrint, 24 Sep 2026, https://theprint.in/india/bengaluru-waste-overhaul-to-boost-collection-capacity-ensure-citizen-participation/3052492/"
+  }
+}
