@@ -1,5 +1,7 @@
 # Style target: warm, realistic Indian street market
 
+> **Similar, not the same.** The references set the mood, materials, light and colour. Do not rebuild any image. Do not reuse real shop names, brand logos, crate branding or readable sign text from them. Invent our own signs, layouts and props.
+
 Studied from 14 reference images (not stored in the repo). "Ref N" = the image's place when the zip files are sorted by name; Ref 14 repeats Ref 5.
 Colours are read by eye and from sampled pixels, so they are approximate.
 
