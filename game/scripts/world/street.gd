@@ -77,6 +77,8 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	_ground(root, refs, rng)
 	var shops := _buildings(root, rng, prefix)
 	_backdrop(root, rng)
+	if prefix == "krm":
+		_flyover(root)
 	_overhead(root, rng, mood)
 	_lamps(root)
 	_environment(root, refs, mood)
@@ -222,6 +224,48 @@ static func _backdrop(root: Node3D, rng: RandomNumberGenerator) -> void:
 	# the street ends: cross-buildings far away at both ends
 	Kit.box(root, Vector3(-44, 8, 0), Vector3(8, 16, 40), Color("39425c"))
 	Kit.box(root, Vector3(46, 10, 0), Vector3(8, 20, 40), Color("39425c"))
+
+# ---- flyover landmark -----------------------------------------------------------------------------------
+## A concrete flyover crossing the far end of the market street beyond the gate (x = +36), seen above the
+## arch from the junction. It is outside the invisible walls, so it has no collision. Low: deck and 4 piers.
+## Medium: 6 piers, parapets, lamps. High: 8 piers, rain stains, tall vehicles with lights on top.
+static func _flyover(root: Node3D) -> void:
+	var q := Settings.quality
+	var fx := 36.0
+	var top := 8.45          # road surface on the deck
+	var concrete := Color("8b8a86")
+	Kit.box(root, Vector3(fx, top - 0.45, 0), Vector3(9.0, 0.9, 64.0), concrete)
+	var pier_z: Array = [-24.0, -8.0, 8.0, 24.0]
+	if q == 1:
+		pier_z = [-25.0, -15.0, -5.0, 5.0, 15.0, 25.0]
+	elif q > 1:
+		pier_z = [-28.0, -20.0, -12.0, -4.0, 4.0, 12.0, 20.0, 28.0]
+	for pz in pier_z:
+		Kit.box(root, Vector3(fx, 0.2, pz), Vector3(2.0, 0.4, 2.0), Color("6a6965"))
+		Kit.box(root, Vector3(fx, 3.45, pz), Vector3(1.6, 6.9, 1.6), Color("7d7c78"))
+		Kit.box(root, Vector3(fx, 7.1, pz), Vector3(6.5, 0.9, 2.0), concrete.darkened(0.08))   # T cap beam
+		if q > 1:
+			for k in 2:
+				var sh := 2.5 + (k * 1.7 + absf(pz) * 0.37) - floorf(k * 1.7 + absf(pz) * 0.37)
+				Kit.box(root, Vector3(fx - 0.81, 6.4 - sh * 0.5, pz - 0.5 + k * 0.9), Vector3(0.02, sh, 0.14), Color("4a4946"))
+	if q > 0:
+		for sx in [-4.3, 4.3]:
+			Kit.box(root, Vector3(fx + sx, top + 0.55, 0), Vector3(0.4, 1.1, 64.0), Color("a09e98"))
+			Kit.box(root, Vector3(fx + sx, top + 1.16, 0), Vector3(0.6, 0.12, 64.0), Color("b4b2ac"))
+			for i in 8:
+				var lz := -28.0 + i * 8.0
+				Kit.cyl(root, Vector3(fx + sx * 0.85, top + 1.6, lz), 0.05, 0.9, Color("2e333d"), -1.0, 6)
+				Kit.sphere(root, Vector3(fx + sx * 0.85, top + 2.15, lz), 0.14, Color("ffd9a0"), 0.7, 6, 0.3, 2.4)
+	if q > 1:
+		# a few tall vehicles crossing: their roofs and lights show over the parapet from the street
+		var vr := RandomNumberGenerator.new()
+		vr.seed = 36
+		var tints: Array[Color] = [Color("5a6f8a"), Color("a8442f"), Color("7a8a5a")]
+		for i in 4:
+			var vz := -26.0 + i * 15.0 + vr.randf_range(-3.0, 3.0)
+			var lane := -1.8 if i % 2 == 0 else 1.8
+			Kit.box(root, Vector3(fx + lane, top + 1.6, vz), Vector3(2.3, 3.0, 8.5), tints[i % tints.size()])
+			Kit.box(root, Vector3(fx + lane, top + 0.9, vz + (4.26 if i % 2 == 0 else -4.26)), Vector3(1.8, 0.25, 0.06), Color("ffcf7a"), 0.0, 0.5, 1.8)
 
 # ---- wires, bunting, string lights ---------------------------------------------------------------
 static func _overhead(root: Node3D, rng: RandomNumberGenerator, mood: Dictionary) -> void:
