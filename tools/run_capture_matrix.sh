@@ -19,7 +19,7 @@ run() {
   fi
 }
 for r in $renderers; do
-  for tier in low medium high; do
+  for tier in ${TIERS:-low medium high}; do
     # mobile is only measured at medium unless MOBILE_ALL=1 (it is the "is Mobile faster?" check)
     if [ "$r" = mobile ] && [ "$tier" != medium ] && [ "${MOBILE_ALL:-0}" != 1 ]; then continue; fi
     for weather in dry rain; do
