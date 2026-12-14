@@ -67,6 +67,9 @@ const SHOP_NAMES := {
 	"spr": ["LAPTOP ZONE", "CCTV AND SECURITY", "CABLE HOUSE", "NEW MOBILE CARE", "PC PARTS", "RAM AND SSD", "COMPUTER SPARES", "POWER BANK HUB", "SERVICE CENTRE"],
 }
 
+## Kannada for the KR Market boards, in the same order as SHOP_NAMES["krm"]. Plain trade words.
+const SHOP_NAMES_KN := ["ಮಲ್ಲಿಗೆ ಅಂಗಡಿ", "ಶ್ರೀ ಲಕ್ಷ್ಮಿ ಹೂವಿನ ಅಂಗಡಿ", "ತಾಜಾ ತರಕಾರಿ", "ಬೆಂಗಳೂರು ಟ್ರೇಡರ್ಸ್", "ನ್ಯೂ ಅಂಬಿಕಾ ಸ್ಟೋರ್ಸ್", "ಹಣ್ಣಿನ ಕೇಂದ್ರ", "ಚೆಂಡು ಹೂವು ಟ್ರೇಡರ್ಸ್", "ರಾಜು ದಿನಸಿ ಅಂಗಡಿ", "ಸಾಯಿ ಟೀ ಸೆಂಟರ್", "ವಿನಾಯಕ ಸ್ಟೋರ್ಸ್"]
+
 ## Builds the shared street into `root` and returns references the level needs.
 static func build(level_id: String, root: Node3D) -> Dictionary:
 	var refs: Dictionary = {}
@@ -165,14 +168,18 @@ static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String)
 			holder.position = Vector3(x + w * 0.5, 0, side * 8.0)
 			holder.rotation.y = 0.0 if side > 0 else PI
 			root.add_child(holder)
-			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[(idx + (0 if side > 0 else 3)) % names.size()]))
+			var ni := (idx + (0 if side > 0 else 3)) % names.size()
+			var kn := ""
+			if prefix == "krm" and Settings.quality > 0 and Kit.kn_font() != null:
+				kn = SHOP_NAMES_KN[ni % SHOP_NAMES_KN.size()]
+			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[ni]), kn)
 			shops.append({"x": x + w * 0.5, "side": side, "w": w - 1.2, "bw": w, "h": h})
 			x += w + 0.1
 			idx += 1
 	return shops
 
 ## One building, facing -Z in local space (its front face is the plane z = 0).
-static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator, col: Color, shop_name: String) -> void:
+static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator, col: Color, shop_name: String, kn_name: String = "") -> void:
 	var depth := 9.0
 	Kit.box(n, Vector3(0, h * 0.5, depth * 0.5), Vector3(w, h, depth), col)
 	Kit.collider(n, Vector3(0, h * 0.5, depth * 0.5 - 0.5), Vector3(w, h, depth - 1.0))
@@ -188,8 +195,14 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	for i in 3:
 		Kit.box(n, Vector3(-open_w * 0.4 + i * open_w * 0.4, 0.7 + i * 0.1, -0.2), Vector3(open_w * 0.3, 0.5 + i * 0.1, 0.25), [Color("d9a441"), Color("c44a3a"), Color("5aa84a")][i], 0.0, 0.9)
 	# sign board
-	Kit.box(n, Vector3(0, 3.35, -0.18), Vector3(w - 0.5, 0.62, 0.12), Color("1f2430"))
-	Kit.label3d(n, Vector3(0, 3.35, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
+	if kn_name == "":
+		Kit.box(n, Vector3(0, 3.35, -0.18), Vector3(w - 0.5, 0.62, 0.12), Color("1f2430"))
+		Kit.label3d(n, Vector3(0, 3.35, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
+	else:
+		# bilingual board: Kannada on top, English beneath
+		Kit.box(n, Vector3(0, 3.45, -0.18), Vector3(w - 0.5, 0.9, 0.12), Color("1f2430"))
+		Kit.label3d(n, Vector3(0, 3.65, -0.26), kn_name, 34, Color("ffe6a8"), PI, 0.011, Kit.kn_font())
+		Kit.label3d(n, Vector3(0, 3.22, -0.26), shop_name, 26, Color("ffe6a8"), PI, 0.011)
 	# upper floors: windows, balconies, a few AC boxes
 	var floors := int((h - 4.2) / 3.0)
 	var cols := maxi(2, int((w - 1.0) / 1.7))

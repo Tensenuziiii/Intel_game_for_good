@@ -64,8 +64,13 @@ static func _gate(root: Node3D, x: float, text: String) -> void:
 		Kit.collider(root, Vector3(x, 3.0, sz), Vector3(1.4, 6.0, 1.4))
 	Kit.box(root, Vector3(x, 6.0, 0), Vector3(1.0, 1.5, 15.0), Color("a8442f"))
 	Kit.box(root, Vector3(x, 6.85, 0), Vector3(1.2, 0.3, 15.4), Color("f2b134"))
+	var kn_gate := Settings.quality > 1 and text == "KR MARKET" and Kit.kn_font() != null   # High: bilingual gate
 	for sgn in [-1.0, 1.0]:
-		Kit.label3d(root, Vector3(x + sgn * 0.55, 6.05, 0), text, 120, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012)
+		if kn_gate:
+			Kit.label3d(root, Vector3(x + sgn * 0.55, 6.32, 0), text, 72, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012)
+			Kit.label3d(root, Vector3(x + sgn * 0.55, 5.62, 0), "ಕೆ.ಆರ್. ಮಾರುಕಟ್ಟೆ", 72, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012, Kit.kn_font())
+		else:
+			Kit.label3d(root, Vector3(x + sgn * 0.55, 6.05, 0), text, 120, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012)
 	# marigold bunting on the arch
 	for i in 24:
 		var z := -7.0 + i * 0.6

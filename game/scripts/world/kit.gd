@@ -104,8 +104,23 @@ static func collider(parent: Node, pos: Vector3, size: Vector3) -> StaticBody3D:
 	parent.add_child(body)
 	return body
 
-static func label3d(parent: Node, pos: Vector3, text: String, font_size: int, c: Color, rot_y: float = 0.0, pixel: float = 0.01) -> Label3D:
+const KN_FONT_PATH := "res://assets/fonts/NotoSansKannada-Regular.ttf"
+static var _kn_font: Font = null
+static var _kn_checked := false
+
+## The bundled Kannada font (Noto Sans Kannada, SIL OFL: see assets/fonts/OFL.txt), or null if it has not
+## been imported yet, in which case callers keep the English-only sign instead of drawing empty boxes.
+static func kn_font() -> Font:
+	if not _kn_checked:
+		_kn_checked = true
+		if ResourceLoader.exists(KN_FONT_PATH):
+			_kn_font = load(KN_FONT_PATH) as Font
+	return _kn_font
+
+static func label3d(parent: Node, pos: Vector3, text: String, font_size: int, c: Color, rot_y: float = 0.0, pixel: float = 0.01, font: Font = null) -> Label3D:
 	var l := Label3D.new()
+	if font != null:
+		l.font = font
 	l.text = text
 	l.font_size = font_size
 	l.pixel_size = pixel
