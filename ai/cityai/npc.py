@@ -8,6 +8,11 @@ so a forgotten or wrong tag can't hand out a clue the reply didn't contain.
 
 Every reply passes post-checks (length, will_not_say topics, the level's answer,
 role leaks). Any failure, timeout or missing model gives a scripted reply instead.
+
+Cross-examination: the player can show a clue from their notebook (`presented_clue_id`).
+If the citizen has a `clue_reaction` for that clue, the model puts the fact in the citizen's
+own words, and the link clue (if any) is handed out by code, never by the model. A clue the
+citizen has no reaction to gets a fixed in-character non-answer and no model call.
 """
 import re
 
@@ -132,7 +137,8 @@ def check_reply(reply, npc, level, revealed_shard=None):
     cause = correct_cause(level)
     if cause:
         own = set()
-        for line in [s["text"] for s in npc["knowledge_shards"]] + npc.get("scripted_lines", []):
+        reaction_lines = [r["says"] for r in npc.get("clue_reactions", [])]
+        for line in [s["text"] for s in npc["knowledge_shards"]] + npc.get("scripted_lines", []) + reaction_lines:
             own |= tc.content_stems(line)
         answer_words = tc.content_stems(cause["label"]) - own
         if len(answer_words) >= 3 and len(answer_words & tc.content_stems(reply)) >= 3:
@@ -181,3 +187,73 @@ def scripted_reply(npc, clues_found, history, player_text=""):
     if tc.is_small_talk(player_text) and not history:
         return lines[0], []   # the first "hi" gets the citizen's opening line
     return lines[len(history or []) % len(lines)], []
+
+
+# ---- cross-examination: the player shows a clue ---------------------------------------
+NO_REACTION_LINES = (
+    "I don't see what that has to do with me. Ask me about what I know.",
+    "Hmm. That is not something I can say much about. What else do you want to ask?",
+    "I cannot tell you anything about that. Ask me about my own day.",
+)
+
+
+def find_reaction(npc, presented_clue_id):
+    """The citizen's clue_reaction to this clue, or None."""
+    if not presented_clue_id:
+        return None
+    for r in npc.get("clue_reactions", []):
+        if r["when_presented"] == presented_clue_id:
+            return r
+    return None
+
+
+def reaction_reveals(reaction, clues_found):
+    """The link clue this reaction hands out. Decided here, in code: the model never decides it."""
+    link = reaction.get("reveals_clue")
+    return [link] if link and link not in set(clues_found or []) else []
+
+
+def build_reaction_messages(level, npc, reaction, player_text, history):
+    name = npc["name"]
+    lines = [
+        f"You are {name}, a real person in Bengaluru, at the place called \"{level['title']}\". "
+        "A visitor has walked up and is talking to you.",
+        f"About you: {npc['persona']}",
+        "",
+        "The visitor has just shown you something they found out:",
+        f"  {reaction['shown']}",
+        "Seeing it makes you think, and you now admit this, in your own words:",
+        f"  {reaction['says']}",
+        "",
+        "How to answer:",
+        f"- Stay in character as {name}. Speak in the first person, like a real person talking.",
+        "- Reply in 1 or 2 short sentences. No lists, no actions in brackets, no narration.",
+        "- Say what you admit above, in your own words. Do not add new facts or advice.",
+    ]
+    messages = [{"role": "system", "content": "\n".join(lines)}]
+    for turn in (history or [])[-HISTORY_TURNS:]:
+        if not isinstance(turn, dict) or not isinstance(turn.get("text"), str):
+            continue
+        messages.append({"role": "assistant" if turn.get("role") == "npc" else "user",
+                         "content": turn["text"][:400]})
+    messages.append({"role": "user", "content": player_text[:400] or "What do you make of this?"})
+    return messages
+
+
+def process_reaction_reply(raw, npc, level, reaction):
+    """The citizen's reaction in the model's words, or raise Rejected.
+
+    The reply goes through the same checks as any reply, with the reaction's own text as the
+    one thing that may touch a will_not_say topic. It must also actually carry that fact."""
+    text, _tags = clean_reply(raw, npc["name"])
+    reply = limit_sentences(text)
+    check_reply(reply, npc, level, {"text": reaction["says"]})
+    shared, share = tc.overlap(reply, reaction["says"])
+    if shared < 2 and share < 0.2:
+        raise Rejected("reply does not carry the reaction's fact")
+    return reply
+
+
+def scripted_no_reaction(npc, history):
+    """A fixed in-character non-answer for a clue the citizen has nothing to say about."""
+    return NO_REACTION_LINES[(len(history or []) // 2) % len(NO_REACTION_LINES)]

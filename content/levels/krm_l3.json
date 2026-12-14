@@ -44,6 +44,20 @@
         "People think we are the reason it's dirty. Come at six and see.",
         "Wear chappals, there's broken glass in that heap.",
         "After Dasara it was double. We worked till night."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_one_bin",
+          "shown": "Suresh puts cabbage leaves, plastic covers and string into one bin.",
+          "says": "One bin for everything? Then that is why they sent the load back. We cannot pick it apart with bare hands at eight in the morning.",
+          "reveals_clue": "link_one_bin_mixed_load"
+        },
+        {
+          "when_presented": "clue_long_haul",
+          "shown": "Prakash drives the waste far outside the city, trip after trip.",
+          "says": "So the same heap just goes somewhere else, again and again. Nobody takes it apart anywhere.",
+          "reveals_clue": "link_heap_just_travels"
+        }
       ]
     },
     {
@@ -70,6 +84,20 @@
         "Beans are good today, very fresh.",
         "Bin is full, what to do, I put it next to the bin.",
         "You are asking too many questions. Buy something also."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_mixed_rejected",
+          "shown": "A whole load came back from the processing place because it was mixed.",
+          "says": "The whole load was sent back because it was mixed? Then my one bin is part of that. I only wanted fewer places to walk to.",
+          "reveals_clue": "link_my_bin_my_mix"
+        },
+        {
+          "when_presented": "clue_heap_after_rush",
+          "shown": "The heap is biggest right after the morning rush, hours before a pickup.",
+          "says": "A mountain by eight? That is when I empty my bin for the day. Nobody comes for it until later.",
+          "reveals_clue": "link_when_i_throw"
+        }
       ]
     },
     {
@@ -96,6 +124,20 @@
         "Festival week I don't sleep. Come then and see the crowd.",
         "Price is down today. Tomorrow, who knows.",
         "Don't stand there, the porters will run you over."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_mixed_rejected",
+          "shown": "The processing place rejected a load because plastic and vegetables were together.",
+          "says": "Kept apart, flowers and leaves are useful. Mixed with plastic they are just rubbish.",
+          "reveals_clue": "link_flowers_fit_for_compost"
+        },
+        {
+          "when_presented": "tag_spill_path",
+          "shown": "You tagged the heap spilling forward onto the road.",
+          "says": "That spill is mostly flowers and leaves, I can see from here. Useful stuff, going to waste on the road.",
+          "reveals_clue": "link_useful_waste_on_road"
+        }
       ]
     },
     {
@@ -122,19 +164,39 @@
         "Next trip after the other markets.",
         "I only drive. Ask the office for timings.",
         "Diesel, traffic, waste. Every day the same."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_one_bin",
+          "shown": "Suresh says everything goes into one bin at the stalls.",
+          "says": "If it is all mixed from the start, of course the processing place says no. Then I carry it far and it still comes back as a problem.",
+          "reveals_clue": "link_mixed_from_the_start"
+        },
+        {
+          "when_presented": "clue_heap_after_rush",
+          "shown": "The heap is biggest hours before the truck arrives.",
+          "says": "Big heap at eight and my route says I come later? Then it sits there for hours. My timings are fixed by the office.",
+          "reveals_clue": "link_heap_waits_for_my_truck"
+        }
       ]
     }
   ],
   "events": [
     {
       "id": "heap_spills",
-      "trigger": {"type": "timer", "seconds": 90},
+      "trigger": {
+        "type": "timer",
+        "seconds": 90
+      },
       "effect": "waste_heap_spills_onto_road",
       "reveals_clue": "clue_heap_spills"
     },
     {
       "id": "drizzle_at_heap",
-      "trigger": {"type": "timer", "seconds": 200},
+      "trigger": {
+        "type": "timer",
+        "seconds": 200
+      },
       "effect": "water_pools_at_heap",
       "reveals_clue": "clue_heap_near_drain"
     }
@@ -148,45 +210,307 @@
       "clue_heap_spills"
     ],
     "causes": [
-      {"id": "mixed_at_source", "label": "Waste is mixed at the stall, so it can only be dumped, not processed", "correct": true},
-      {"id": "not_enough_trucks", "label": "There aren't enough garbage trucks", "correct": false},
-      {"id": "vendors_careless", "label": "Vendors are careless and litter", "correct": false},
-      {"id": "too_many_vendors", "label": "There are too many vendors in the market", "correct": false}
+      {
+        "id": "mixed_at_source",
+        "label": "Waste is mixed at the stall, so it can only be dumped, not processed",
+        "correct": true
+      },
+      {
+        "id": "not_enough_trucks",
+        "label": "There aren't enough garbage trucks",
+        "correct": false
+      },
+      {
+        "id": "vendors_careless",
+        "label": "Vendors are careless and litter",
+        "correct": false
+      },
+      {
+        "id": "too_many_vendors",
+        "label": "There are too many vendors in the market",
+        "correct": false
+      }
     ]
   },
   "solution": {
     "budget": 9,
-    "zones": ["stalls", "collection_point", "back_yard", "main_road"],
+    "zones": [
+      "stalls",
+      "collection_point",
+      "back_yard",
+      "main_road"
+    ],
     "cards": [
-      {"id": "two_bin_system", "label": "Two bins at every stall: wet and dry", "cost": 2},
-      {"id": "onsite_wet_processing", "label": "Wet-waste unit on site (compost or biogas)", "cost": 4},
-      {"id": "pickup_after_rush", "label": "Move a pickup to right after the morning rush", "cost": 2},
-      {"id": "more_trucks", "label": "More trucks to haul waste to landfill", "cost": 3, "decoy": true},
-      {"id": "fine_vendors", "label": "CCTV and fines for littering", "cost": 1, "decoy": true},
-      {"id": "burn_waste", "label": "Burn the waste in the back yard", "cost": 2, "decoy": true},
-      {"id": "extra_sweepers", "label": "Hire more sweepers", "cost": 2, "decoy": true}
+      {
+        "id": "two_bin_system",
+        "label": "Two bins at every stall: wet and dry",
+        "cost": 2
+      },
+      {
+        "id": "onsite_wet_processing",
+        "label": "Wet-waste unit on site (compost or biogas)",
+        "cost": 4
+      },
+      {
+        "id": "pickup_after_rush",
+        "label": "Move a pickup to right after the morning rush",
+        "cost": 2
+      },
+      {
+        "id": "more_trucks",
+        "label": "More trucks to haul waste to landfill",
+        "cost": 3,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The heap is gone by noon.",
+          "evening_peak": "The trucks still carry mixed waste, each trip is long, and tomorrow's rush makes the same heap by eight.",
+          "relief": 0.5,
+          "relief_until": 12,
+          "rebound": 0.3
+        }
+      },
+      {
+        "id": "fine_vendors",
+        "label": "CCTV and fines for littering",
+        "cost": 1,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Vendors tidy up while the camera is watching.",
+          "evening_peak": "Fines do not give anyone a second bin or a pickup. Black spots in Bengaluru are cleared and fined and still fill again.",
+          "relief": 0.25,
+          "relief_until": 12,
+          "rebound": 0.25
+        }
+      },
+      {
+        "id": "burn_waste",
+        "label": "Burn the waste in the back yard",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The heap disappears by evening.",
+          "evening_peak": "Smoke and plastic fumes hang over the lane at night, open burning is against the waste rules, and the next morning's waste arrives anyway.",
+          "relief": 0.55,
+          "relief_until": 14,
+          "rebound": 0.4
+        }
+      },
+      {
+        "id": "extra_sweepers",
+        "label": "Hire more sweepers",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The road looks clean for an hour after each sweep.",
+          "evening_peak": "The sweepers only move mixed waste from one place to another. Sweeping was never the problem.",
+          "relief": 0.3,
+          "relief_until": 12,
+          "rebound": 0.2
+        }
+      }
     ],
     "requirements": [
       {
         "id": "r1",
         "text": "Wet and dry waste are kept apart from the start",
-        "rule": {"card": "two_bin_system", "zone": "stalls"}
+        "rule": {
+          "card": "two_bin_system",
+          "zone": "stalls"
+        }
       },
       {
         "id": "r2",
         "text": "Wet waste is processed at the market instead of trucked away",
-        "rule": {"card": "onsite_wet_processing", "zone": "back_yard"}
+        "rule": {
+          "card": "onsite_wet_processing",
+          "zone": "back_yard"
+        }
       },
       {
         "id": "r3",
         "text": "Collection matches when the waste is actually made",
-        "rule": {"card": "pickup_after_rush", "zone": "collection_point"}
+        "rule": {
+          "card": "pickup_after_rush",
+          "zone": "collection_point"
+        }
       }
-    ]
+    ],
+    "ripple": {
+      "zone_stress": {
+        "stalls": {
+          "peaks": [
+            [
+              7,
+              60
+            ],
+            [
+              17,
+              45
+            ]
+          ]
+        },
+        "collection_point": {
+          "peaks": [
+            [
+              8,
+              85
+            ],
+            [
+              18,
+              50
+            ]
+          ]
+        },
+        "back_yard": {
+          "peaks": [
+            [
+              10,
+              55
+            ]
+          ]
+        },
+        "main_road": {
+          "peaks": [
+            [
+              9,
+              70
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "stalls",
+          "to": "collection_point",
+          "weight": 0.7,
+          "lag_hours": 1,
+          "why": "Mixed waste from the stalls piles up at the collection point."
+        },
+        {
+          "from": "stalls",
+          "to": "back_yard",
+          "weight": 0.5,
+          "lag_hours": 1,
+          "why": "Mixed waste cannot go into a compost or biogas unit."
+        },
+        {
+          "from": "collection_point",
+          "to": "main_road",
+          "weight": 0.6,
+          "lag_hours": 1,
+          "why": "A big heap spills onto the road."
+        }
+      ]
+    }
   },
-  "scoring": {"x": 100, "y": 200, "z": 300, "unlock_next_at": 100},
+  "scoring": {
+    "x": 100,
+    "y": 200,
+    "z": 300,
+    "unlock_next_at": 100
+  },
   "real_world_card": {
     "text": "KR Market generates about 70 tonnes of waste a day, mostly vegetable waste. Back in 2013 the civic body approved a 10-tonne biogas unit inside the market. In 2026 Bengaluru's minister said bulk waste generators must segregate waste on their premises and, where required, compost or process it at source.",
     "source": "Deccan Herald, 16 Feb 2013, https://www.deccanherald.com/india/karnataka/bengaluru/kr-market-close-last-tuesdays-2242874 ; Deccan Herald, 22 Jun 2025, https://www.deccanherald.com/india/karnataka/bengaluru/install-cctv-cameras-at-kr-market-bbmp-zone-commissioner-2-3597059 ; PTI via ThePrint, 24 Sep 2026, https://theprint.in/india/bengaluru-waste-overhaul-to-boost-collection-capacity-ensure-citizen-participation/3052492/"
-  }
+  },
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "two_bin_system",
+      "zone": "stalls",
+      "hide_props": [],
+      "show_props": [
+        "wet_dry_bin_pairs"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "murmur_up",
+      "caption": "Every stall has a wet bin and a dry bin, so the waste is kept apart from the start.",
+      "focus": [
+        -6.0,
+        4.5
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "onsite_wet_processing",
+      "zone": "back_yard",
+      "hide_props": [
+        "mixed_waste_heap"
+      ],
+      "show_props": [
+        "wet_waste_unit"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "The wet waste is processed in the market instead of being trucked away mixed.",
+      "focus": [
+        3.5,
+        -5.0
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "pickup_after_rush",
+      "zone": "collection_point",
+      "hide_props": [
+        "road_spill"
+      ],
+      "show_props": [
+        "post_rush_pickup_truck"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "horns_off",
+      "caption": "The pickup comes right after the morning rush, so no heap waits to spill onto the road.",
+      "focus": [
+        3.0,
+        -2.0
+      ]
+    }
+  ],
+  "lens": [
+    {
+      "id": "spill_path",
+      "event": "heap_spills",
+      "kind": "congestion",
+      "path": [
+        [
+          3.0,
+          -5.5
+        ],
+        [
+          3.0,
+          -3.4
+        ],
+        [
+          3.0,
+          -1.5
+        ]
+      ],
+      "label": "Waste spilling onto the road",
+      "note": "The heap spilled forward onto the road, towards the drain.",
+      "reveals_tag": "tag_spill_path"
+    },
+    {
+      "id": "heap_water",
+      "event": "drizzle_at_heap",
+      "kind": "backflow",
+      "path": [
+        [
+          1.0,
+          -3.0
+        ],
+        [
+          4.0,
+          -4.5
+        ],
+        [
+          6.5,
+          -6.6
+        ]
+      ],
+      "label": "Water pooling around the heap",
+      "note": "In the drizzle, water pooled around the heap and carried scraps along the kerb.",
+      "reveals_tag": "tag_heap_water"
+    }
+  ]
 }

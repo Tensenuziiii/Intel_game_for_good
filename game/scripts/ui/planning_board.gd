@@ -9,6 +9,7 @@ signal rationale_focused
 
 const CardChip := preload("res://scripts/ui/card_chip.gd")
 const ZonePanel := preload("res://scripts/ui/zone_panel.gd")
+const RipplePanel := preload("res://scripts/ui/ripple_panel.gd")
 
 const ZONE_HINTS: Dictionary = {
 	"market_street": "The main street through the market.",
@@ -45,6 +46,7 @@ var _submit: Button
 var _toast: Label
 var _rationale: TextEdit
 var _placed_once := false
+var _ripple: PanelContainer
 
 func setup(level_data: Dictionary) -> void:
 	level = level_data
@@ -128,6 +130,10 @@ func setup(level_data: Dictionary) -> void:
 		zp.clicked.connect(_on_zone_clicked)
 		grid.add_child(zp)
 		_zones[zid] = zp
+	if level.get("solution", {}).has("ripple"):
+		_ripple = RipplePanel.new()
+		_ripple.setup(level)
+		right.add_child(_ripple)
 
 	# footer
 	_rationale = TextEdit.new()
@@ -231,6 +237,8 @@ func _rebuild() -> void:
 	_spent_label.add_theme_color_override("font_color", UI.JASMINE if s <= budget else UI.BRICK)
 	_coins.queue_redraw()
 	_submit.disabled = placements.is_empty()
+	if _ripple != null:
+		_ripple.refresh(placements)
 
 func _draw_coins() -> void:
 	var s := spent()

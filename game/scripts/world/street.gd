@@ -73,6 +73,7 @@ const FACADES: Array[Color] = [Color("d4a373"), Color("c07a63"), Color("8fb0a2")
 const SHOP_NAMES := {
 	"krm": ["JASMINE STORES", "SRI LAKSHMI FLOWERS", "FRESH VEGETABLES", "BANGALORE TRADERS", "NEW AMBIKA STORES", "FRUIT CENTRE", "MARIGOLD TRADERS", "RAJU PROVISIONS", "SAI TEA CENTRE", "VINAYAKA STORES"],
 	"cmr": ["XEROX AND PRINTS", "JUICE CORNER", "STATIONERY MART", "TEA POINT", "BAKERY AND SWEETS", "MOBILE ACCESSORIES", "MEDICAL STORE", "BOOK CENTRE", "DARSHINI CAFE", "PG FOR STUDENTS"],
+	"cmh": ["ACADEMIC BLOCK A", "ACADEMIC BLOCK B", "CENTRAL LIBRARY", "DIGITAL LIBRARY", "MAKERSPACE", "COMPUTER LAB", "PROJECT LAB", "CAFETERIA", "FOOD COURT", "ADMIN BLOCK"],
 	"cmc": ["CANTEEN", "CENTRAL LIBRARY", "HOSTEL BLOCK B", "ACADEMIC BLOCK A", "MAKERSPACE", "PLACEMENT CELL", "HOSTEL BLOCK A", "ACADEMIC BLOCK B", "CAFETERIA", "SPORTS ROOM"],
 	"spr": ["LAPTOP ZONE", "CCTV AND SECURITY", "CABLE HOUSE", "NEW MOBILE CARE", "PC PARTS", "RAM AND SSD", "COMPUTER SPARES", "POWER BANK HUB", "SERVICE CENTRE"],
 }
@@ -90,10 +91,12 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	var prefix := level_id.substr(0, 3)
 	if level_id == "cmr_l2":
 		prefix = "cmc"   # inside the campus: blocks on both sides, no college wall and gate
+	elif level_id == "cmr_l1":
+		prefix = "cmh"   # the campus hub: four zones along one walkway
 	var mood: Dictionary = MOODS.get(level_id, MOODS["krm_l1"])
 	if prefix == "cmr":
 		mood = CMR_MOOD
-	elif prefix == "cmc":
+	elif prefix == "cmc" or prefix == "cmh":
 		mood = CMC_MOOD
 	refs["mood"] = mood
 	_ground(root, refs, rng)
@@ -320,7 +323,7 @@ static func _street_ends(root: Node3D, rng: RandomNumberGenerator, prefix: Strin
 			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[idx % names.size()]))
 			z += w + 0.1
 			idx += 1
-		_barricade(root, sx * (HALF_LEN + 0.15), sx, "NO ENTRY" if prefix == "cmc" else "ROAD CLOSED")
+		_barricade(root, sx * (HALF_LEN + 0.15), sx, "AREA CLOSED\nCLASSES IN SESSION" if prefix == "cmh" else ("NO ENTRY" if prefix == "cmc" else "ROAD CLOSED"))
 
 static func _barricade(root: Node3D, x: float, facing: float, sign_text: String = "ROAD CLOSED") -> void:
 	var yellow := Color("f2c230")
@@ -335,7 +338,8 @@ static func _barricade(root: Node3D, x: float, facing: float, sign_text: String 
 			for s in 4:
 				Kit.box(root, Vector3(x - facing * 0.035, y0 + board_y, zc - 0.78 + s * 0.52), Vector3(0.01, 0.22, 0.24), black)
 	var sign_x := x - facing * 0.06
-	Kit.box(root, Vector3(x, 1.6, 0.0), Vector3(0.06, 0.62, 3.6), Color("c0392b"))
+	var sign_h := 1.0 if sign_text.contains("\n") else 0.62
+	Kit.box(root, Vector3(x, 1.6, 0.0), Vector3(0.06, sign_h, 3.8), Color("c0392b"))
 	Kit.label3d(root, Vector3(sign_x - facing * 0.01, 1.6, 0.0), sign_text, 40, Color("fff4d9"), -facing * PI / 2.0, 0.011)
 
 # ---- distant skyline ------------------------------------------------------------------------
@@ -398,10 +402,12 @@ static func _flyover(root: Node3D) -> void:
 static func _overhead(root: Node3D, rng: RandomNumberGenerator, mood: Dictionary, prefix: String = "krm") -> void:
 	var palette: Array[Color] = [Color("ffd27a"), Color("ff9a4a"), Color("fff0c0"), Color("ff7a5a")]
 	for i in 5:
-		if prefix == "cmr" or prefix == "cmc":
+		if prefix == "cmr" or prefix == "cmc" or prefix == "cmh":
 			break   # no festival lights across a college road
 		var x := -20.0 + i * 10.0
 		Props.string_lights(root, Vector3(x, 6.2, -7.6), Vector3(x + 1.5, 6.2, 7.6), 0.9, 16, palette)
+	if prefix == "cmh":
+		return   # inside the campus: no street wires or poles over the walkway
 	for i in 6:
 		var x2 := -23.0 + i * 9.0
 		Props.wire(root, Vector3(x2, 8.2, -7.8), Vector3(x2 + rng.randf_range(-2, 2), 8.6, 7.8), 0.6)

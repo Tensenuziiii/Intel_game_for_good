@@ -1,139 +1,235 @@
 {
   "id": "cmr_l1",
   "society": "it",
-  "title": "Nine o'clock at the gate",
-  "intro_text": "A weekday morning on ITPL Main Road, outside CMR Institute of Technology. Classes start at nine. Students, buses and office traffic all arrive at the same time. Nobody will tell you what is wrong, so talk to people and keep your eyes open.",
+  "title": "Period change at the campus hub",
+  "intro_text": "A weekday morning inside CMR Institute of Technology. The bell is about to ring, the library is quiet, the labs are busy and the cafeteria is getting ready. Nobody will tell you what is wrong, so talk to people, inspect the notice board, the library terminal and the lab bench (press E), and keep your eyes open.",
   "hidden_problem": {
-    "root_cause": "There is no safe way to walk to the college gate at class time. The footpath is broken and blocked by parked two-wheelers, there is no crossing at the gate, and buses stop in the traffic lane because there is no bus bay. So every morning students walk and cross between moving vehicles, and the road jams.",
+    "root_cause": "Every block and every lab runs on the same bell schedule, so all classes change over in the same few minutes. That sends hundreds of students up one staircase, onto the same Wi-Fi and portal, and into one cafeteria counter at once. Nothing is staggered and nothing has room for the peak.",
     "chain": [
-      "the footpath from the bus stop to the gate is broken and blocked by parked two-wheelers",
-      "students walk on the road instead, next to buses and cars",
-      "there is no zebra crossing or signal at the gate, so they cross wherever traffic slows",
-      "with no bus bay, city and college buses stop in the lane at the same time, just before nine",
-      "the road narrows to one lane, traffic jams, and near misses happen every morning",
-      "students reach class late and stressed, and the jam spreads down the main road"
+      "all blocks and labs use one bell schedule, so every class ends at the same minute",
+      "hundreds of students take the one staircase between the labs and Block A at once, and the corridor jams",
+      "everyone logs in to the portal and library Wi-Fi in the minutes after the bell, and the network slows down",
+      "lab submissions and lunch also land in the same short window, so the lab power and the one open food counter are overloaded",
+      "students arrive late and stressed, and the cafeteria bins and tables overflow"
     ]
   },
   "npcs": [
     {
-      "id": "student_commuter",
-      "name": "Divya",
-      "persona": "A second-year engineering student, about nineteen, who comes by metro and bus every morning and walks the last stretch. Friendly, quick and a little stressed about attendance. Talks about her commute in plain, practical words. Never says what the city should build, and never blames other students.",
+      "id": "faculty_advisor",
+      "name": "Mr. Suresh",
+      "persona": "A faculty advisor in his forties who has taught at the college for years. Dry sense of humour, always carrying a laptop bag. Describes what he sees in the academic corridor in plain words. Never says what should be changed and never blames students.",
       "knowledge_shards": [
         {
           "id": "s1",
-          "text": "From the bus stop I should walk on the footpath. But half of it is broken, and the rest has bikes parked on it. So I walk on the road, with buses right behind me.",
-          "reveals_clue": "clue_footpath_blocked"
+          "text": "Every block rings the same bell. Period three ends at ten fifty for everyone, and then all of them come out at once.",
+          "reveals_clue": "clue_same_bell_all_blocks"
         },
         {
           "id": "s2",
-          "text": "First class is at nine. Five minutes late and I'm marked absent, so everyone runs."
+          "text": "The timetable was made years ago when we had far fewer classes. We only add rooms to it, we never move the timings."
         },
         {
           "id": "s3",
-          "text": "My parents call me every morning to ask if I reached safely. Every single morning."
+          "text": "Check the notice board by the stairs if you want to see what the students see every day."
         }
       ],
       "will_not_say": [
-        "what should be built to fix it",
-        "anything about zebra crossings or signals",
-        "that the buses cause the jam"
+        "what should be done to fix it",
+        "anything about staggering or changing the timetable",
+        "that the timetable is the real cause"
       ],
       "scripted_lines": [
-        "Sorry, sorry, I'm late for class!",
-        "Do you know if the nine o'clock lab is cancelled? No? Okay.",
-        "Every morning it's the same rush here.",
-        "The metro is fast. It's the last bit that takes forever.",
-        "Are you new here? The canteen dosa is the best thing on campus."
+        "Hello. Mind the stairs. The notice board is worth a look.",
+        "Please walk, don't run. The bell is about to ring.",
+        "Morning. Period change is when you see this corridor properly.",
+        "Ask me after the bell, if you can find me.",
+        "Every class thinks it is the one that matters."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_portal_jam_after_bell",
+          "shown": "The portal log shows a jam right after each bell.",
+          "says": "Slow right when the bell rings? That is the same minute all my blocks empty out. One bell, everything at once.",
+          "reveals_clue": "link_one_bell_everything"
+        },
+        {
+          "when_presented": "clue_one_counter_open",
+          "shown": "Pooja says only one of three food counters is open at lunch.",
+          "says": "One counter for the whole break, and the bell sends everyone there together. I never saw those as one problem.",
+          "reveals_clue": "link_bell_to_counter"
+        }
       ]
     },
     {
-      "id": "gate_guard",
-      "name": "Nagaraj",
-      "persona": "A security guard in his fifties who has watched the college gate for years. Calm, fatherly and proud of the students, a bit tired of the morning chaos. Speaks simply. Describes what he sees at the gate every morning, but never says what should be built or changed.",
+      "id": "librarian",
+      "name": "Mrs. Sandhya",
+      "persona": "The head librarian, calm and a little tired of noise. Speaks softly. Talks about how the digital library and the study hall are used, and never says what the college should build or change.",
       "knowledge_shards": [
         {
           "id": "s1",
-          "text": "At ten to nine, everybody comes at once. There's no zebra crossing here, no signal, nothing. They just cross wherever the cars slow down.",
-          "reveals_clue": "clue_no_crossing"
+          "text": "For most of the hour the library is silent. Then the bell goes, and everyone logs in on the terminals and their phones at the same time.",
+          "reveals_clue": "clue_library_silent_then_packed"
         },
         {
           "id": "s2",
-          "text": "I blow my whistle, but I'm one man and this is a main road."
+          "text": "The reading tables are never the problem. It is the network that falls over when the bell rings."
         },
         {
           "id": "s3",
-          "text": "In the evening it's calmer. Everyone leaves at different times."
+          "text": "The digital library terminal near the shelves keeps a log of logins, if you want to look."
         }
       ],
       "will_not_say": [
-        "what should be built to fix it",
-        "that the footpath is the cause",
-        "that the buses cause the jam"
+        "what should be bought or installed",
+        "anything about access points",
+        "that the Wi-Fi is the real cause"
       ],
       "scripted_lines": [
-        "Good morning! ID card, please. Okay, okay, go.",
-        "Slowly, slowly! The class won't run away.",
-        "I have been at this gate for many years.",
-        "Morning time is the hardest. After ten, peaceful.",
-        "You are a visitor? Sign the register, please."
+        "Hello. Quietly, please. The terminal near the shelves has a log you might find interesting.",
+        "Shh. Good morning.",
+        "Welcome to the library. Please do not leave bags on the tables.",
+        "It is quiet now. Wait for the bell.",
+        "The study hall is full only at certain times."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_bell_crush",
+          "shown": "A crowd packed the one staircase right after the bell.",
+          "says": "The same crowd that fills the stairs fills my library in the next minute. It is one crowd, just moving.",
+          "reveals_clue": "link_crowd_moves_to_library"
+        },
+        {
+          "when_presented": "clue_same_bell_all_blocks",
+          "shown": "Mr. Suresh says every block rings the same bell.",
+          "says": "One bell for every block? Then of course my silent hour turns into a packed hour.",
+          "reveals_clue": "link_silent_then_packed_bell"
+        }
       ]
     },
     {
-      "id": "bus_driver",
-      "name": "Ramesh",
-      "persona": "A city bus driver in his forties who drives this route every morning. Practical and a little defensive, because people honk at him all day. Explains how the stop works from the driver's seat. Never blames students and never says what should be built.",
+      "id": "lab_assistant",
+      "name": "Imran",
+      "persona": "The makerspace lab assistant, in his twenties, friendly and busy, with a screwdriver in his pocket. Talks about benches, PCs and project deadlines. Never says what the college should change or buy.",
       "knowledge_shards": [
         {
           "id": "s1",
-          "text": "There's no bus bay at this stop, so I stop in the lane. Everyone behind me has to wait or squeeze past.",
-          "reveals_clue": "clue_bus_stops_in_lane"
+          "text": "When project submissions open, every bench plugs in at the same time. The extension strips behind the benches get really hot."
         },
         {
           "id": "s2",
-          "text": "The college buses come at the same time and stop right at the gate. Three buses, one lane."
+          "text": "Everyone uploads their files in the same ten minutes, and then the portal crawls."
         },
         {
           "id": "s3",
-          "text": "I have a timetable. If I wait for every student to get across, I'm late at the next stop."
+          "text": "We have a lot of old strips in the e-waste bin. People keep swapping them around."
         }
       ],
       "will_not_say": [
-        "what should be built to fix it",
-        "anything about the footpath",
-        "anything about zebra crossings or signals"
+        "what should be bought or installed",
+        "anything about generators",
+        "that the lab is the real cause"
       ],
       "scripted_lines": [
-        "Move inside, move inside! Plenty of space at the back.",
-        "This route? Kundalahalli, ITPL, Whitefield side.",
-        "Ticket? Use the app, or give exact change, please.",
-        "Honking won't make the road wider, sir.",
-        "Two minutes' break, then I'm off again."
+        "Hi! Careful with the benches. The strips behind them get warm, you can have a look.",
+        "Hello. Submissions open soon, so it is calm now.",
+        "Watch your step. Cables everywhere.",
+        "Project deadlines make everything busy at once.",
+        "Don't touch the 3D printer, please."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_same_bell_all_blocks",
+          "shown": "Every block rings the same bell, and all classes end together.",
+          "says": "If every class ends together, every bench submits together. That is why the strips get hot.",
+          "reveals_clue": "link_submit_with_the_bell"
+        },
+        {
+          "when_presented": "clue_lunch_overflow",
+          "shown": "At lunch the courtyard bins and tables overflowed.",
+          "says": "Submissions and lunch in the same short window? Then it is the same ten minutes for everything.",
+          "reveals_clue": "link_same_ten_minutes"
+        }
+      ]
+    },
+    {
+      "id": "student_coordinator",
+      "name": "Pooja",
+      "persona": "A third-year student coordinator who runs the cafeteria feedback desk. Quick, practical and a little stressed about lunch breaks. Describes what happens in the courtyard in plain words. Never says what should be changed and never blames other students.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Lunch is twenty minutes for everyone. We have three counters, but only one is open, so the queue goes round the courtyard.",
+          "reveals_clue": "clue_one_counter_open"
+        },
+        {
+          "id": "s2",
+          "text": "The bins fill up within minutes of the break, and by the afternoon the whole courtyard smells."
+        },
+        {
+          "id": "s3",
+          "text": "The seating fills in the first five minutes. After that people eat standing."
+        }
+      ],
+      "will_not_say": [
+        "what should be done to fix it",
+        "how to fix lunch",
+        "that the timing is the real cause"
+      ],
+      "scripted_lines": [
+        "Hey! If you want to see lunch, come back in a couple of minutes.",
+        "Hi. The cafeteria is calm now. It won't be.",
+        "Hello! Please don't leave your tray on the steps.",
+        "Lunch is the loudest part of my day.",
+        "The queue board is the best place to see how it goes."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_bell_crush",
+          "shown": "A crowd squeezed into the one staircase after the bell.",
+          "says": "Then that is why the queue is already long when I get there. Those students walk straight to the counter.",
+          "reveals_clue": "link_staircase_to_queue"
+        },
+        {
+          "when_presented": "tag_stair_pulse",
+          "shown": "You tagged the crowd pulse moving from the corridor to the staircase.",
+          "says": "That pulse is the same crowd that fills my queue ten minutes later.",
+          "reveals_clue": "link_pulse_to_queue"
+        }
       ]
     }
   ],
   "events": [
     {
-      "id": "nine_oclock_rush",
+      "id": "period_bell",
       "trigger": {
         "type": "timer",
-        "seconds": 100
+        "seconds": 75
       },
-      "effect": "class_rush_at_gate",
-      "reveals_clue": "clue_rush_at_class_time"
+      "effect": "period_bell_crush",
+      "reveals_clue": "clue_bell_crush"
+    },
+    {
+      "id": "lunch_rush",
+      "trigger": {
+        "type": "timer",
+        "seconds": 150
+      },
+      "effect": "lunch_rush_overflow",
+      "reveals_clue": "clue_lunch_overflow"
     }
   ],
   "diagnosis": {
     "required_clues": [
-      "clue_footpath_blocked",
-      "clue_no_crossing",
-      "clue_bus_stops_in_lane",
-      "clue_rush_at_class_time"
+      "clue_one_staircase",
+      "clue_portal_jam_after_bell",
+      "clue_same_bell_all_blocks",
+      "clue_bell_crush",
+      "clue_lunch_overflow"
     ],
     "causes": [
       {
-        "id": "unsafe_walk",
-        "label": "No safe way to walk to the gate: a blocked footpath, no crossing, and buses stopping in the lane",
+        "id": "one_schedule",
+        "label": "Every block and lab changes over at the same time, so one staircase, one network and one counter get everyone at once",
         "correct": true
       },
       {
@@ -142,13 +238,13 @@
         "correct": false
       },
       {
-        "id": "narrow_road",
-        "label": "The road is too narrow for the traffic",
+        "id": "slow_internet_plan",
+        "label": "The college bought too little internet bandwidth",
         "correct": false
       },
       {
-        "id": "careless_students",
-        "label": "Students don't follow the traffic rules",
+        "id": "slow_students",
+        "label": "Students are too slow to get to class and lunch",
         "correct": false
       }
     ]
@@ -156,72 +252,168 @@
   "solution": {
     "budget": 8,
     "zones": [
-      "footpath",
-      "gate_crossing",
-      "bus_stop",
-      "main_road"
+      "academic_corridor",
+      "central_library",
+      "makerspace_lab",
+      "cafeteria_courtyard"
     ],
     "cards": [
       {
-        "id": "fix_footpath",
-        "label": "Repair the footpath and add bollards to keep bikes off",
+        "id": "stagger_timetable",
+        "label": "Stagger the bells by block, with a gap between each",
         "cost": 2
       },
       {
-        "id": "zebra_crossing",
-        "label": "Raised zebra crossing with a pedestrian signal",
-        "cost": 2
-      },
-      {
-        "id": "bus_bay",
-        "label": "Build a bus bay so buses stop off the road",
+        "id": "campus_access_points",
+        "label": "Add access points and spread the logins in the library and labs",
         "cost": 3
       },
       {
-        "id": "widen_road",
-        "label": "Widen the road",
-        "cost": 4,
-        "decoy": true
+        "id": "second_food_counter",
+        "label": "Open a second food counter with sorting bins",
+        "cost": 2
       },
       {
-        "id": "more_police",
-        "label": "More traffic police at nine",
-        "cost": 2,
-        "decoy": true
-      },
-      {
-        "id": "fine_students",
-        "label": "Fine students for jaywalking",
+        "id": "ban_laptops_cafeteria",
+        "label": "Ban laptops in the cafeteria",
         "cost": 1,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "A few more seats are free in the first minutes of lunch.",
+          "evening_peak": "The queue and the bins are the same by the next bell, and the laptops simply move to the library, which is already full.",
+          "relief": 0.3,
+          "relief_until": 13,
+          "rebound": 0.15
+        }
+      },
+      {
+        "id": "corridor_fines",
+        "label": "Fine students who run in the corridor",
+        "cost": 1,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Students walk more carefully for a day while a warden stands on the stairs.",
+          "evening_peak": "Without a warden the same crowd packs the same staircase at the next bell. A fine does not give them another way down.",
+          "relief": 0.25,
+          "relief_until": 12,
+          "rebound": 0.2
+        }
+      },
+      {
+        "id": "diesel_generators",
+        "label": "Buy extra diesel generators for the labs",
+        "cost": 3,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The lab strips stop tripping for the hour.",
+          "evening_peak": "The network is still slow after the bell and every bench still submits in the same ten minutes. The generators only burn diesel through it.",
+          "relief": 0.4,
+          "relief_until": 14,
+          "rebound": 0.25
+        }
       }
     ],
     "requirements": [
       {
         "id": "r1",
-        "text": "Students can walk from the bus stop to the gate on a proper footpath",
+        "text": "Class changes are spread out, so the corridor and the stairs are not crowded all at once",
         "rule": {
-          "card": "fix_footpath",
-          "zone": "footpath"
+          "card": "stagger_timetable",
+          "zone": "academic_corridor"
         }
       },
       {
         "id": "r2",
-        "text": "Students can cross the road safely at the gate",
+        "text": "The library and lab network can take a busy hour without slowing down",
         "rule": {
-          "card": "zebra_crossing",
-          "zone": "gate_crossing"
+          "card": "campus_access_points",
+          "zone": "central_library"
         }
       },
       {
         "id": "r3",
-        "text": "Buses can stop without blocking the traffic lane",
+        "text": "Lunch can be served without the courtyard overflowing",
         "rule": {
-          "card": "bus_bay",
-          "zone": "bus_stop"
+          "card": "second_food_counter",
+          "zone": "cafeteria_courtyard"
         }
       }
-    ]
+    ],
+    "ripple": {
+      "zone_stress": {
+        "academic_corridor": {
+          "peaks": [
+            [
+              11,
+              80
+            ],
+            [
+              13,
+              55
+            ],
+            [
+              15,
+              60
+            ]
+          ]
+        },
+        "central_library": {
+          "peaks": [
+            [
+              11,
+              70
+            ],
+            [
+              14,
+              55
+            ]
+          ]
+        },
+        "makerspace_lab": {
+          "peaks": [
+            [
+              11,
+              65
+            ],
+            [
+              15,
+              80
+            ]
+          ]
+        },
+        "cafeteria_courtyard": {
+          "peaks": [
+            [
+              13,
+              90
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "academic_corridor",
+          "to": "central_library",
+          "weight": 0.6,
+          "lag_hours": 0,
+          "why": "Everyone logs in right after the bell."
+        },
+        {
+          "from": "academic_corridor",
+          "to": "makerspace_lab",
+          "weight": 0.4,
+          "lag_hours": 0,
+          "why": "Labs change over at the same minute."
+        },
+        {
+          "from": "makerspace_lab",
+          "to": "cafeteria_courtyard",
+          "weight": 0.5,
+          "lag_hours": 1,
+          "why": "Submissions and lunch land in the same short window."
+        }
+      ]
+    }
   },
   "scoring": {
     "x": 100,
@@ -230,7 +422,134 @@
     "unlock_next_at": 100
   },
   "real_world_card": {
-    "text": "People on ITPL Main Road have fought for their footpaths before. In 2015, about 200 tech workers formed a human chain there to ask for encroached footpaths to be cleared, because people were being forced to walk on the road. In January 2026, a 320-foot skywalk opened at Pattandur Agrahara metro station in Whitefield, so people can reach the ITPB tech park without crossing the road.",
-    "source": "Deccan Herald, 'Techies form human chain to reclaim footpaths', 28 Nov 2015, https://www.deccanherald.com/content/514427/techies-form-human-chain-reclaim.html ; India TV News, 'Bengaluru inaugurates ITPB Metro Skywalk', Jan 2026, https://www.indiatvnews.com/karnataka/bengaluru-inaugurates-itpb-metro-skywalk-connecting-purple-line-to-itpl-and-park-square-mall-2026-01-16-1026188"
-  }
+    "text": "Real campuses face this too. In 2025 Princeton lengthened the time between classes to at least 15 minutes, and sometimes 20, to ease crowding as the campus grew. At the University of Houston, IT found its busiest Wi-Fi hours were Tuesday and Thursday from 10 to 2, and said the class schedule explained it.",
+    "source": "Princeton Alumni Weekly, 'Passing Time Between Classes Extended to 15-20 Minutes', https://paw.princeton.edu/article/passing-time-between-classes-extended-15-20-minutes ; Campus Technology, '802.11ac: Future-Proofing the Wireless Campus', 5 Sep 2013, https://campustechnology.com/articles/2013/09/05/80211ac-future-proofing-the-wireless-campus.aspx"
+  },
+  "stations": [
+    {
+      "id": "timetable_board",
+      "name": "Timetable board",
+      "prompt": "Read the timetable board",
+      "text": "Period 3 ends at 10:50 for Blocks A, B and C, and for every lab. Under it, in pen: 'All blocks use the one staircase beside this board.' Between 10:50 and 10:55 there is nothing else listed.",
+      "reveals_clue": "clue_one_staircase"
+    },
+    {
+      "id": "library_terminal",
+      "name": "Library terminal",
+      "prompt": "Check the library log",
+      "text": "Campus portal and Wi-Fi log: 40 logins a minute at 10:00. 620 logins a minute at 10:52, two minutes after the bell. 590 at 12:50. Almost all of them come within five minutes of a bell.",
+      "reveals_clue": "clue_portal_jam_after_bell"
+    },
+    {
+      "id": "lab_power_strip",
+      "name": "Lab bench",
+      "prompt": "Look behind the bench",
+      "text": "Eight lab PCs and two 3D printers run off a single extension strip behind the bench. A warning in marker: 'Do not run printers while submissions are open.' The e-waste bin beside it is full of old strips.",
+      "reveals_clue": "clue_lab_power_overload"
+    }
+  ],
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "stagger_timetable",
+      "zone": "academic_corridor",
+      "hide_props": [
+        "period_crowd"
+      ],
+      "show_props": [
+        "staggered_timetable_lamp"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "murmur_up",
+      "caption": "The bells are spread out by block, so the staircase is not crowded all at once.",
+      "focus": [
+        -12.0,
+        -3.0
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "campus_access_points",
+      "zone": "central_library",
+      "hide_props": [
+        "net_warnings"
+      ],
+      "show_props": [
+        "campus_access_points"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "More access points share the logins, so the library network keeps up after the bell.",
+      "focus": [
+        -3.0,
+        -3.0
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "second_food_counter",
+      "zone": "cafeteria_courtyard",
+      "hide_props": [
+        "overflow_trash",
+        "lunch_queue"
+      ],
+      "show_props": [
+        "second_food_counter",
+        "sorting_bins"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "murmur_up",
+      "caption": "A second counter and sorting bins let lunch be served without the courtyard overflowing.",
+      "focus": [
+        18.0,
+        -4.0
+      ]
+    }
+  ],
+  "lens": [
+    {
+      "id": "stair_pulse",
+      "event": "period_bell",
+      "kind": "congestion",
+      "path": [
+        [
+          -20.0,
+          2.0
+        ],
+        [
+          -16.0,
+          -1.0
+        ],
+        [
+          -13.0,
+          -3.8
+        ]
+      ],
+      "label": "Crowd pulse to the staircase",
+      "note": "Right after the bell a crowd pulse moved from the corridor to the one staircase.",
+      "reveals_tag": "tag_stair_pulse"
+    },
+    {
+      "id": "lunch_flow",
+      "event": "lunch_rush",
+      "kind": "congestion",
+      "path": [
+        [
+          12.0,
+          1.0
+        ],
+        [
+          16.0,
+          -2.5
+        ],
+        [
+          19.0,
+          -5.0
+        ]
+      ],
+      "label": "Crowd pulse to the counter",
+      "note": "At lunch the crowd pulse reached the one open counter and the queue wrapped round the courtyard.",
+      "reveals_tag": "tag_lunch_flow"
+    }
+  ]
 }

@@ -72,6 +72,19 @@ func _initialize() -> void:
 		for shard in npc["knowledge_shards"]:
 			if shard.get("reveals_clue", "") != "" and not (shard["reveals_clue"] in gs.clues_found):
 				gs.clues_found.append(shard["reveals_clue"])
+	# stations come before events: with a station still uninspected, the hint says to inspect it
+	var stn_missing := false
+	for st in level.get("stations", []):
+		if str(st["reveals_clue"]) in level["diagnosis"]["required_clues"] and not (str(st["reveals_clue"]) in gs.clues_found):
+			stn_missing = true
+	if stn_missing:
+		h = String(scene.show_hint())
+		print("  hint: ", h)
+		_check(h.find("press E") != -1, "then it tells you to inspect a board or screen")
+		_check(_no_spoilers(h, level), "hint gives nothing away")
+		for st in level.get("stations", []):
+			if not (str(st["reveals_clue"]) in gs.clues_found):
+				gs.clues_found.append(str(st["reveals_clue"]))
 	var waiting := false
 	for ev in scene.events:
 		if str(ev["clue"]) != "" and not (str(ev["clue"]) in gs.clues_found):

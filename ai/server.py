@@ -103,6 +103,15 @@ class Service:
         if not isinstance(player_text, str) or not isinstance(history, list) or not isinstance(clues, list):
             return 400, {"error": "player_text must be a string; history and clues_found lists"}, None, None
         clues = [c for c in clues if isinstance(c, str)]
+        presented = body.get("presented_clue_id")
+        if presented is not None and not isinstance(presented, str):
+            return 400, {"error": "presented_clue_id must be a string"}, None, None
+        if presented and presented not in clues:
+            log.info("%s/%s: presented clue %r is not in clues_found; ignored", level["id"], npc["id"], presented)
+            presented = None   # you cannot show what you have not found
+
+        if presented:
+            return self._chat_presented(body, level, npc, presented, player_text, history, clues)
 
         gen, note = None, None
         if self.engine.ready and player_text.strip():
@@ -127,6 +136,41 @@ class Service:
         reply, reveals = npc_mod.scripted_reply(npc, clues, history, player_text)
         self._log_chat(body, npc, reply, reveals, "scripted", gen, note)
         return 200, {"reply": reply, "reveals_clues": reveals, "source": "scripted"}, gen, note
+
+    def _chat_presented(self, body, level, npc, presented, player_text, history, clues):
+        """The player showed the citizen a clue. A reaction is a fact plus (maybe) a link clue,
+        both fixed in the level file; only the wording comes from the model."""
+        reaction = npc_mod.find_reaction(npc, presented)
+        if reaction is None:
+            reply = npc_mod.scripted_no_reaction(npc, history)
+            self._log_chat(body, npc, reply, [], "scripted", None, "no reaction to presented clue")
+            return 200, {"reply": reply, "reveals_clues": [], "source": "scripted",
+                         "presented_matched": False}, None, None
+        reveals = npc_mod.reaction_reveals(reaction, clues)
+        gen, note = None, None
+        if self.engine.ready:
+            try:
+                messages = npc_mod.build_reaction_messages(level, npc, reaction, player_text, history)
+                gen = self.engine.generate(messages, self.settings.chat_max_new_tokens,
+                                           self.settings.chat_timeout_s,
+                                           stop_strings={"\nVisitor:", "\nUser:", "\nPlayer:"})
+                if gen is None:
+                    note = "model unavailable, busy or too slow"
+                else:
+                    reply = npc_mod.process_reaction_reply(gen.text, npc, level, reaction)
+                    self._log_chat(body, npc, reply, reveals, "llm", gen, None)
+                    return 200, {"reply": reply, "reveals_clues": reveals, "source": "llm",
+                                 "presented_matched": True}, gen, None
+            except npc_mod.Rejected as e:
+                note = f"rejected: {e}"
+                log.info("%s/%s reaction rejected (%s): %r", level["id"], npc["id"], e, gen.text if gen else "")
+            except Exception:
+                note = "error in model path"
+                log.exception("reaction model path failed; using the written reaction")
+        reply = reaction["says"]
+        self._log_chat(body, npc, reply, reveals, "scripted", gen, note)
+        return 200, {"reply": reply, "reveals_clues": reveals, "source": "scripted",
+                     "presented_matched": True}, gen, note
 
     def _log_chat(self, body, npc, reply, reveals, source, gen, note):
         self.playlog.write("chat", level_id=body.get("level_id"), npc_id=npc["id"],

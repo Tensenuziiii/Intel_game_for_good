@@ -116,6 +116,23 @@ func build(s: Dictionary) -> Node3D:
 		Batcher.merge_direct(part)
 	return self
 
+## For someone who has stopped for good (a student standing in a queue): rest the limbs, bake the whole
+## person into one or two meshes and stop animating. Cuts ~7 draw calls per person. Not for citizens
+## you talk to, who keep their gestures.
+func freeze() -> void:
+	set_process(false)
+	walk_amount = 0.0
+	talking = false
+	if pose == "":
+		for limb in [_leg_l, _leg_r, _arm_l, _arm_r]:
+			if limb != null:
+				limb.rotation = Vector3.ZERO
+		if _head != null:
+			_head.rotation = Vector3.ZERO
+		if _torso != null:
+			_torso.scale = Vector3.ONE
+	Batcher.merge_frozen(self)
+
 func _limb_pivot(p: Vector3) -> Node3D:
 	var n := Node3D.new()
 	n.position = p

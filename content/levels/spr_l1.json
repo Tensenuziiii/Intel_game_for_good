@@ -41,6 +41,20 @@
         "If it rains today, I'm shutting early.",
         "Water and electronics. You know how that ends.",
         "Come back tomorrow, your laptop will be ready. If it doesn't rain."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_sewer_choked",
+          "shown": "Gowramma saw cloth and plastic pulled out of that manhole, and it smells even on dry days.",
+          "says": "Cloth and plastic in that same pipe? Then it was half full before the rain came. That is why it comes up at my shop.",
+          "reveals_clue": "link_pipe_half_full"
+        },
+        {
+          "when_presented": "clue_no_side_drain",
+          "shown": "Manju says there is no gutter on this side, so rainwater runs to the middle.",
+          "says": "No gutter, so the water goes to the middle, to that manhole. Of course it comes up at my door.",
+          "reveals_clue": "link_water_to_the_middle"
+        }
       ]
     },
     {
@@ -67,6 +81,20 @@
         "Twenty boxes of cable, third floor. Every day.",
         "Rain day, I don't push. Too slippery, too dirty.",
         "Ask the shop people, I only carry."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_water_from_manhole",
+          "shown": "Farida says the water that ruined her laptops came up from the manhole.",
+          "says": "From the manhole? Then all the road water I roll through goes down that same lid. I only thought the road was bad.",
+          "reveals_clue": "link_road_water_into_the_lid"
+        },
+        {
+          "when_presented": "tag_runoff_to_middle",
+          "shown": "You tagged rain from both kerbs running to the middle manhole.",
+          "says": "That is the dip my wheels already know. Everything runs to it.",
+          "reveals_clue": "link_the_dip_is_the_lid"
+        }
       ]
     },
     {
@@ -94,6 +122,20 @@
         "Thirty years on this corner, I've seen everything.",
         "When it rains I move my stove inside. Last time water came up to here.",
         "Everybody is in a hurry on this road."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_no_side_drain",
+          "shown": "Manju says there is no gutter on this side.",
+          "says": "No gutter? Then the rain has only one place to go, the middle. And the middle is the pipe with cloth in it.",
+          "reveals_clue": "link_no_gutter_no_choice"
+        },
+        {
+          "when_presented": "clue_works_hurt_trade",
+          "shown": "Arjun says the last digging went on for months and customers stopped coming.",
+          "says": "They dug for months last time and my tea sales fell too. Shops are not the only ones who lose.",
+          "reveals_clue": "link_digging_hurts_everyone"
+        }
       ]
     },
     {
@@ -120,13 +162,30 @@
         "My staff will help you. I'm on a call.",
         "Rain is bad for business. Digging is worse.",
         "We are open till nine. Come in the evening."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_water_from_manhole",
+          "shown": "Farida's laptops were ruined by water that came up from the manhole.",
+          "says": "Water from the manhole means it is coming out of the sewer line, not only from the sky. So it is not just rain that ruins my stock.",
+          "reveals_clue": "link_not_just_rain"
+        },
+        {
+          "when_presented": "clue_sewer_choked",
+          "shown": "Cloth and plastic were pulled out of the manhole, and it smells on dry days.",
+          "says": "Cloth in the pipe? Then even a small rain makes it worse. And digging to clean it means they close my road again.",
+          "reveals_clue": "link_cleaning_means_digging"
+        }
       ]
     }
   ],
   "events": [
     {
       "id": "drizzle_manhole",
-      "trigger": {"type": "timer", "seconds": 100},
+      "trigger": {
+        "type": "timer",
+        "seconds": 100
+      },
       "effect": "manhole_overflows",
       "reveals_clue": "clue_overflow_in_rain"
     }
@@ -139,45 +198,300 @@
       "clue_overflow_in_rain"
     ],
     "causes": [
-      {"id": "rain_in_sewer", "label": "With no roadside drains, rainwater floods the sewer and it overflows", "correct": true},
-      {"id": "storm_drains_waste", "label": "Storm drains choked with shop waste", "correct": false},
-      {"id": "e_waste_dumping", "label": "E-waste dumped on the street", "correct": false},
-      {"id": "road_too_low", "label": "The road is simply too low", "correct": false}
+      {
+        "id": "rain_in_sewer",
+        "label": "With no roadside drains, rainwater floods the sewer and it overflows",
+        "correct": true
+      },
+      {
+        "id": "storm_drains_waste",
+        "label": "Storm drains choked with shop waste",
+        "correct": false
+      },
+      {
+        "id": "e_waste_dumping",
+        "label": "E-waste dumped on the street",
+        "correct": false
+      },
+      {
+        "id": "road_too_low",
+        "label": "The road is simply too low",
+        "correct": false
+      }
     ]
   },
   "solution": {
     "budget": 8,
-    "zones": ["main_road", "manholes", "side_lanes", "shop_fronts"],
+    "zones": [
+      "main_road",
+      "manholes",
+      "side_lanes",
+      "shop_fronts"
+    ],
     "cards": [
-      {"id": "shoulder_drains", "label": "Build roadside drains to carry rainwater", "cost": 3},
-      {"id": "separate_sewer", "label": "Keep sewage in its own line and stop rain getting into it", "cost": 3},
-      {"id": "night_phased_works", "label": "Do the works at night, one stretch at a time", "cost": 1},
-      {"id": "pump_trucks", "label": "Send pump trucks whenever it floods", "cost": 2, "decoy": true},
-      {"id": "raise_shop_steps", "label": "Raise the shop entrance steps", "cost": 2, "decoy": true},
-      {"id": "e_waste_drive", "label": "Run an e-waste collection drive", "cost": 1, "decoy": true},
-      {"id": "widen_road", "label": "Widen the road", "cost": 4, "decoy": true}
+      {
+        "id": "shoulder_drains",
+        "label": "Build roadside drains to carry rainwater",
+        "cost": 3
+      },
+      {
+        "id": "separate_sewer",
+        "label": "Keep sewage in its own line and stop rain getting into it",
+        "cost": 3
+      },
+      {
+        "id": "night_phased_works",
+        "label": "Do the works at night, one stretch at a time",
+        "cost": 1
+      },
+      {
+        "id": "pump_trucks",
+        "label": "Send pump trucks whenever it floods",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The water is pumped out within hours.",
+          "evening_peak": "The sewer is still choked and the road still has no drain, so the next shower brings the water back. Machines clear a blockage, not the missing capacity.",
+          "relief": 0.45,
+          "relief_until": 14,
+          "rebound": 0.3
+        }
+      },
+      {
+        "id": "raise_shop_steps",
+        "label": "Raise the shop entrance steps",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Shops stay dry when there is only a little water.",
+          "evening_peak": "Sewage-mixed water rises higher than the steps, and customers still avoid the street on rainy days.",
+          "relief": 0.3,
+          "relief_until": 15,
+          "rebound": 0.25
+        }
+      },
+      {
+        "id": "e_waste_drive",
+        "label": "Run an e-waste collection drive",
+        "cost": 1,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Some broken stock leaves the shops.",
+          "evening_peak": "The next shower still brings sewage up the manhole, and the new stock is just as exposed.",
+          "relief": 0.1,
+          "relief_until": 12,
+          "rebound": 0.1
+        }
+      },
+      {
+        "id": "widen_road",
+        "label": "Widen the road",
+        "cost": 4,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "A wider road looks like progress.",
+          "evening_peak": "Digging for the widening closes the stretch again, as the last works did, and the rain still has no drain.",
+          "relief": 0.2,
+          "relief_until": 13,
+          "rebound": 0.3
+        }
+      }
     ],
     "requirements": [
       {
         "id": "r1",
         "text": "Rainwater has its own way off the road",
-        "rule": {"card": "shoulder_drains", "zone": "main_road"}
+        "rule": {
+          "card": "shoulder_drains",
+          "zone": "main_road"
+        }
       },
       {
         "id": "r2",
         "text": "Sewage and rainwater no longer share the same pipe",
-        "rule": {"card": "separate_sewer", "zone": "manholes"}
+        "rule": {
+          "card": "separate_sewer",
+          "zone": "manholes"
+        }
       },
       {
         "id": "r3",
         "text": "Shops can keep trading while the work is done",
-        "rule": {"card": "night_phased_works", "zone": "shop_fronts"}
+        "rule": {
+          "card": "night_phased_works",
+          "zone": "shop_fronts"
+        }
       }
-    ]
+    ],
+    "ripple": {
+      "zone_stress": {
+        "main_road": {
+          "peaks": [
+            [
+              17,
+              75
+            ]
+          ]
+        },
+        "manholes": {
+          "peaks": [
+            [
+              17,
+              90
+            ]
+          ]
+        },
+        "side_lanes": {
+          "peaks": [
+            [
+              17,
+              60
+            ]
+          ]
+        },
+        "shop_fronts": {
+          "peaks": [
+            [
+              18,
+              85
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "main_road",
+          "to": "manholes",
+          "weight": 0.8,
+          "lag_hours": 0,
+          "why": "With no roadside drain, rainwater runs into the manholes."
+        },
+        {
+          "from": "side_lanes",
+          "to": "main_road",
+          "weight": 0.4,
+          "lag_hours": 0,
+          "why": "Lane runoff adds to the road."
+        },
+        {
+          "from": "manholes",
+          "to": "shop_fronts",
+          "weight": 0.8,
+          "lag_hours": 1,
+          "why": "Overflowing manholes put dark water into the shops."
+        }
+      ]
+    }
   },
-  "scoring": {"x": 100, "y": 175, "z": 275, "unlock_next_at": 450},
+  "scoring": {
+    "x": 100,
+    "y": 175,
+    "z": 275,
+    "unlock_next_at": 450
+  },
   "real_world_card": {
     "text": "In 2023 a Bengaluru water-board (BWSSB) official explained that underground drains are built for domestic sewage only; where roadside drains are missing, as in parts of Chickpet, rainwater gets in and manholes overflow. In late 2024 the city began relaying a 350-metre stretch of SP Road with stormwater pipes on both sides and a separate sanitary line, and traders said customers fell sharply during the works.",
     "source": "Deccan Herald, 31 May 2023, https://www.deccanherald.com/india/karnataka/bengaluru/rain-brings-bengaluru-to-its-kneesonce-again-1223488.html ; Deccan Herald, 28 Dec 2024, https://www.deccanherald.com/india/karnataka/bengaluru/slow-civic-work-turns-bengalurus-sp-road-into-a-dust-bowl-3334405"
-  }
+  },
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "shoulder_drains",
+      "zone": "main_road",
+      "hide_props": [
+        "manhole_pool"
+      ],
+      "show_props": [
+        "shoulder_drain_grates"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "rain_off",
+      "caption": "Roadside drains carry the rainwater away, so it no longer pours into the middle of the road.",
+      "focus": [
+        -2.0,
+        1.5
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "separate_sewer",
+      "zone": "manholes",
+      "hide_props": [
+        "manhole_pool"
+      ],
+      "show_props": [
+        "sealed_sewer_covers"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "The sewer has its own sealed line, so rain and sewage no longer share one pipe.",
+      "focus": [
+        4.5,
+        -1.2
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "night_phased_works",
+      "zone": "shop_fronts",
+      "hide_props": [],
+      "show_props": [
+        "night_works_barriers",
+        "shop_open_signs"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "murmur_up",
+      "caption": "The works happen at night, one stretch at a time, so the shops keep trading.",
+      "focus": [
+        5.0,
+        5.0
+      ]
+    }
+  ],
+  "lens": [
+    {
+      "id": "manhole_backflow",
+      "event": "drizzle_manhole",
+      "kind": "backflow",
+      "path": [
+        [
+          4.5,
+          -1.2
+        ],
+        [
+          3.5,
+          2.5
+        ],
+        [
+          1.0,
+          5.2
+        ]
+      ],
+      "label": "Dark water coming up",
+      "note": "Dark water came up out of the middle manhole and spread towards the shops.",
+      "reveals_tag": "tag_manhole_backflow"
+    },
+    {
+      "id": "runoff_to_middle",
+      "event": "drizzle_manhole",
+      "kind": "runoff",
+      "path": [
+        [
+          -8.0,
+          -4.5
+        ],
+        [
+          -3.0,
+          -2.5
+        ],
+        [
+          4.5,
+          -1.2
+        ]
+      ],
+      "label": "Rain running to the middle",
+      "note": "Rain from both kerbs ran to the middle of the road, into the same manhole.",
+      "reveals_tag": "tag_runoff_to_middle"
+    }
+  ]
 }

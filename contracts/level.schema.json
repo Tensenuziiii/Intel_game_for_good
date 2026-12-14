@@ -3,37 +3,137 @@
   "title": "City game level",
   "description": "One level file in content/levels/. Owned by Hitesh. Read by the game (Vignesh) and the AI service (Anirudh). Changing this file needs all three people to agree.",
   "type": "object",
-  "required": ["id", "society", "title", "intro_text", "hidden_problem", "npcs", "events", "diagnosis", "solution", "scoring"],
+  "required": [
+    "id",
+    "society",
+    "title",
+    "intro_text",
+    "hidden_problem",
+    "npcs",
+    "events",
+    "diagnosis",
+    "solution",
+    "scoring"
+  ],
   "properties": {
-    "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
-    "society": {"enum": ["general", "it", "markets_general", "markets_specialised"]},
-    "title": {"type": "string", "minLength": 1},
-    "intro_text": {"type": "string", "minLength": 1},
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "society": {
+      "enum": [
+        "general",
+        "it",
+        "markets_general",
+        "markets_specialised"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "intro_text": {
+      "type": "string",
+      "minLength": 1
+    },
     "hidden_problem": {
       "type": "object",
-      "required": ["root_cause", "chain"],
+      "required": [
+        "root_cause",
+        "chain"
+      ],
       "properties": {
-        "root_cause": {"type": "string", "minLength": 1},
-        "chain": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+        "root_cause": {
+          "type": "string",
+          "minLength": 1
+        },
+        "chain": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        }
       }
     },
-    "npcs": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/npc"}},
-    "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "npcs": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "$ref": "#/$defs/npc"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    },
+    "stations": {
+      "type": "array",
+      "description": "Optional. Things the player inspects with the E key; each reveals one clue.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "prompt",
+          "text",
+          "reveals_clue"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "reveals_clue": {
+            "type": "string"
+          }
+        }
+      }
+    },
     "diagnosis": {
       "type": "object",
-      "required": ["required_clues", "causes"],
+      "required": [
+        "required_clues",
+        "causes"
+      ],
       "properties": {
-        "required_clues": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "required_clues": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "causes": {
           "type": "array",
           "minItems": 2,
           "items": {
             "type": "object",
-            "required": ["id", "label", "correct"],
+            "required": [
+              "id",
+              "label",
+              "correct"
+            ],
             "properties": {
-              "id": {"type": "string"},
-              "label": {"type": "string"},
-              "correct": {"type": "boolean"}
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "correct": {
+                "type": "boolean"
+              }
             }
           }
         }
@@ -41,21 +141,88 @@
     },
     "solution": {
       "type": "object",
-      "required": ["budget", "zones", "cards", "requirements"],
+      "required": [
+        "budget",
+        "zones",
+        "cards",
+        "requirements"
+      ],
       "properties": {
-        "budget": {"type": "integer", "minimum": 1},
-        "zones": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+        "budget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "zones": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "cards": {
           "type": "array",
           "minItems": 3,
           "items": {
             "type": "object",
-            "required": ["id", "label", "cost"],
+            "required": [
+              "id",
+              "label",
+              "cost"
+            ],
             "properties": {
-              "id": {"type": "string"},
-              "label": {"type": "string"},
-              "cost": {"type": "integer", "minimum": 0},
-              "decoy": {"type": "boolean"}
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "cost": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "decoy": {
+                "type": "boolean"
+              },
+              "decoy_behavior": {
+                "type": "object",
+                "description": "Only on decoy cards: what the card does in the short term and at the evening peak.",
+                "required": [
+                  "short_term",
+                  "evening_peak",
+                  "relief",
+                  "relief_until",
+                  "rebound"
+                ],
+                "properties": {
+                  "short_term": {
+                    "type": "string"
+                  },
+                  "evening_peak": {
+                    "type": "string"
+                  },
+                  "relief": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "relief_until": {
+                    "type": "integer",
+                    "minimum": 6,
+                    "maximum": 22
+                  },
+                  "rebound": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              },
+              "ripple_cut": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Optional. How much a non-decoy card cuts the stress of the zone it is placed in (default 0.55)."
+              }
             }
           }
         },
@@ -65,16 +232,98 @@
           "maxItems": 3,
           "items": {
             "type": "object",
-            "required": ["id", "text", "rule"],
+            "required": [
+              "id",
+              "text",
+              "rule"
+            ],
             "properties": {
-              "id": {"type": "string"},
-              "text": {"type": "string"},
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
               "rule": {
                 "type": "object",
-                "required": ["card", "zone"],
+                "required": [
+                  "card",
+                  "zone"
+                ],
                 "properties": {
-                  "card": {"type": "string"},
-                  "zone": {"type": "string"}
+                  "card": {
+                    "type": "string"
+                  },
+                  "zone": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "ripple": {
+          "type": "object",
+          "description": "Inputs of the 24-hour ripple preview on the planning board (6 AM to 10 PM).",
+          "required": [
+            "zone_stress",
+            "zone_links"
+          ],
+          "properties": {
+            "zone_stress": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": [
+                  "peaks"
+                ],
+                "properties": {
+                  "peaks": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "zone_links": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to",
+                  "weight",
+                  "lag_hours",
+                  "why"
+                ],
+                "properties": {
+                  "from": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  },
+                  "weight": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "lag_hours": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                  },
+                  "why": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -84,63 +333,284 @@
     },
     "scoring": {
       "type": "object",
-      "required": ["x", "y", "z", "unlock_next_at"],
+      "required": [
+        "x",
+        "y",
+        "z",
+        "unlock_next_at"
+      ],
       "properties": {
-        "x": {"type": "integer", "minimum": 1},
-        "y": {"type": "integer", "minimum": 1},
-        "z": {"type": "integer", "minimum": 1},
-        "unlock_next_at": {"type": "integer", "minimum": 1}
+        "x": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "z": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unlock_next_at": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "real_world_card": {
       "type": "object",
-      "required": ["text", "source"],
+      "required": [
+        "text",
+        "source"
+      ],
       "properties": {
-        "text": {"type": "string"},
-        "source": {"type": "string"}
+        "text": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "world_effects": {
+      "type": "array",
+      "description": "What the world looks like after each hidden need is met: procedural prop groups to hide/show (names in contracts/world_props.json).",
+      "items": {
+        "type": "object",
+        "required": [
+          "requirement",
+          "card",
+          "zone",
+          "hide_props",
+          "show_props",
+          "traffic_flow",
+          "audio",
+          "caption",
+          "focus"
+        ],
+        "properties": {
+          "requirement": {
+            "type": "string"
+          },
+          "card": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "hide_props": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "show_props": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "traffic_flow": {
+            "enum": [
+              "smooth",
+              "easing",
+              "unchanged"
+            ]
+          },
+          "audio": {
+            "enum": [
+              "horns_off",
+              "rain_off",
+              "murmur_up",
+              "chime_up"
+            ]
+          },
+          "caption": {
+            "type": "string"
+          },
+          "focus": {
+            "type": "array",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "lens": {
+      "type": "array",
+      "description": "Civic Observation Lens: stress vectors drawn while a timed event is live. The player can tag one into the notebook (clue id tag_<id>).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "event",
+          "kind",
+          "path",
+          "label",
+          "note",
+          "reveals_tag"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "congestion",
+              "backflow",
+              "runoff"
+            ]
+          },
+          "path": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "label": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "reveals_tag": {
+            "type": "string"
+          }
+        }
       }
     }
   },
   "$defs": {
     "npc": {
       "type": "object",
-      "required": ["id", "name", "persona", "knowledge_shards", "will_not_say", "scripted_lines"],
+      "required": [
+        "id",
+        "name",
+        "persona",
+        "knowledge_shards",
+        "will_not_say",
+        "scripted_lines"
+      ],
       "properties": {
-        "id": {"type": "string", "pattern": "^[a-z0-9_]+$"},
-        "name": {"type": "string"},
-        "persona": {"type": "string"},
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "persona": {
+          "type": "string"
+        },
         "knowledge_shards": {
           "type": "array",
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["id", "text"],
+            "required": [
+              "id",
+              "text"
+            ],
             "properties": {
-              "id": {"type": "string"},
-              "text": {"type": "string"},
-              "reveals_clue": {"type": "string"}
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "reveals_clue": {
+                "type": "string"
+              }
             }
           }
         },
-        "will_not_say": {"type": "array", "items": {"type": "string"}},
-        "scripted_lines": {"type": "array", "minItems": 2, "items": {"type": "string"}}
+        "will_not_say": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "scripted_lines": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string"
+          }
+        },
+        "clue_reactions": {
+          "type": "array",
+          "description": "Optional. What this citizen says when the player presents a clue found elsewhere (cross-examination). `says` is the fact they admit; it is also the scripted fallback reply and the notebook text of the link clue. `reveals_clue` is an optional link clue (never a required one).",
+          "items": {
+            "type": "object",
+            "required": [
+              "when_presented",
+              "shown",
+              "says"
+            ],
+            "properties": {
+              "when_presented": {
+                "type": "string"
+              },
+              "shown": {
+                "type": "string"
+              },
+              "says": {
+                "type": "string"
+              },
+              "reveals_clue": {
+                "type": "string"
+              }
+            }
+          }
+        }
       }
     },
     "event": {
       "type": "object",
-      "required": ["id", "trigger", "effect"],
+      "required": [
+        "id",
+        "trigger",
+        "effect"
+      ],
       "properties": {
-        "id": {"type": "string"},
+        "id": {
+          "type": "string"
+        },
         "trigger": {
           "type": "object",
-          "required": ["type", "seconds"],
+          "required": [
+            "type",
+            "seconds"
+          ],
           "properties": {
-            "type": {"const": "timer"},
-            "seconds": {"type": "integer", "minimum": 1}
+            "type": {
+              "const": "timer"
+            },
+            "seconds": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         },
-        "effect": {"type": "string"},
-        "reveals_clue": {"type": "string"}
+        "effect": {
+          "type": "string"
+        },
+        "reveals_clue": {
+          "type": "string"
+        }
       }
     }
   }

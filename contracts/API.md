@@ -24,10 +24,18 @@ Request:
   "npc_id": "flower_seller",
   "player_text": "Why are you not selling much today?",
   "history": [{"role": "player", "text": "Hello"}, {"role": "npc", "text": "Buy some jasmine."}],
-  "clues_found": ["clue_road_floods"]
+  "clues_found": ["clue_road_floods"],
+  "presented_clue_id": "clue_waste_near_drains"
 }
 ```
 `history` is the last few turns only (the client sends at most 6). `clues_found` is every clue the player already has.
+
+`presented_clue_id` is **optional**. It is the id of a clue from the player's notebook that they are showing to this citizen (cross-examination). Rules:
+- It must be a string. If it is not in `clues_found` the service ignores it (you cannot show what you have not found) and answers as a normal chat.
+- If the citizen has a `clue_reactions` entry in the level file whose `when_presented` is that id, the reply puts that entry's `says` fact in the citizen's own words (in character, same guardrails as any reply), and `reveals_clues` holds the entry's `reveals_clue` link clue if the player does not have it yet. The link clue is decided by the level file, never by the model.
+- If the citizen has no reaction to that clue, the reply is a fixed in-character non-answer, `reveals_clues` is empty and no model is called.
+- `player_text` is still sent (the game fills in a short line such as "What do you make of this?").
+- Offline, the game does the same thing itself (`scripts/logic/local_rules.gd`), using the entry's `says` word for word.
 
 Response:
 ```json
@@ -41,6 +49,7 @@ Response:
 - `reply` is 1 to 2 short sentences, in character.
 - `reveals_clues` lists clue ids the reply gave away (can be empty).
 - `source` is `llm` or `scripted`.
+- `presented_matched` (boolean) is only present when the request had a valid `presented_clue_id`: `true` if the citizen had a reaction to it, `false` if not.
 - An unknown `level_id` or `npc_id` returns HTTP 404 `{"error": "..."}`.
 
 ## POST /solution/evaluate

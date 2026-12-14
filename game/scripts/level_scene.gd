@@ -22,9 +22,12 @@ const TutorialGuide := preload("res://scripts/ui/tutorial_guide.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const OptionsPanel := preload("res://scripts/ui/options_panel.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
+const WorldFx := preload("res://scripts/world/world_fx.gd")
+const CivicLens := preload("res://scripts/world/civic_lens.gd")
 
 const MAP_SCENE := "res://scenes/map_screen.tscn"
 const LEVEL_SCENE := "res://scenes/level_scene.tscn"
+const STATION_RANGE := 2.6
 const TALK_RANGE := 3.7
 
 enum Mode { EXPLORE, TALK, NOTEBOOK, DIAGNOSE, PLAN, RESULTS, PAUSED }
@@ -35,6 +38,8 @@ var refs: Dictionary = {}
 var player: CharacterBody3D
 var npcs: Dictionary = {}        # npc_id -> {"data", "node", "marker", "talked"}
 var clue_info: Dictionary = {}
+var lens: Node3D                 # Civic Observation Lens (Q / right-click)
+var stations: Dictionary = {}    # station_id -> {"data", "pos", "marker", "done"}  (things you inspect with E)
 var elapsed := 0.0
 var events: Array = []
 var histories: Dictionary = {}
@@ -56,6 +61,11 @@ var _intro: PanelContainer
 var _talk_npc := ""
 var _chat_token := 0
 var _near_npc := ""
+var _near_station := ""
+var _near_vector := ""
+var _lens_label: Label
+var _lens_hinted := false
+var _note: PanelContainer
 var _bob_t := 0.0
 var _board: Control
 var _last_event_at := 0.0
@@ -94,6 +104,8 @@ func _build_world() -> void:
 	refs = Street.build(level_id, world)
 	refs["world"] = world
 	var lay: Dictionary = Layouts.build(level_id, world, refs)
+	WorldFx.build_after(level_id, world, refs)
+	WorldFx.seal(level, refs)
 	Batcher.merge_static(world, refs)
 	Crowd.build(world, refs, level_id)
 	var rain := Weather.make_rain(Settings.density())
@@ -110,6 +122,17 @@ func _build_world() -> void:
 		var spot: Dictionary = spots.get(id, {"pos": Vector3(-14.0 + i * 7.0, 0.12, 6.9), "face": Vector3(-14.0 + i * 7.0, 0, 0)})
 		_spawn_npc(world, npc, spot)
 		i += 1
+	var st_spots: Dictionary = lay.get("station_spots", {})
+	for st in level.get("stations", []):
+		var sid := str(st["id"])
+		if not st_spots.has(sid):
+			continue
+		var sp: Vector3 = (st_spots[sid] as Dictionary)["pos"]
+		var mk := Kit.sphere(world, sp + Vector3(0, 2.7, 0), 0.085, Color("3fd0c0"), 1.0, 8, 0.3, 2.5)
+		stations[sid] = {"data": st, "pos": sp, "marker": mk, "done": false}
+	lens = CivicLens.new()
+	lens.setup(level)
+	add_child(lens)
 	player = PlayerScript.new()
 	add_child(player)
 	player.place(lay.get("spawn", Vector3(-20, 0, 0.5)), lay.get("spawn_face", Vector3(1, 0, 0)))
@@ -118,6 +141,7 @@ func _build_world() -> void:
 ## Positional sound: murmur and awning-patter loops placed over stalls, plus distant horns from the road.
 ## Low: 2 murmurs. Medium: 4 murmurs, 2 awnings, horns. High: 6, 3, horns. (Max 9 positional voices.)
 var _horn_in := 8.0
+var horns_muted := false   # set by WorldFx once a need that clears the traffic is met
 
 func _build_soundscape() -> void:
 	var pts: Array[Vector3] = Props.stall_points
@@ -143,7 +167,7 @@ func _update_horns(delta: float) -> void:
 	if _horn_in > 0.0:
 		return
 	_horn_in = randf_range(6.0, 14.0)
-	if Settings.quality > 0 and mode == Mode.EXPLORE:
+	if Settings.quality > 0 and mode == Mode.EXPLORE and not horns_muted:
 		var side := -1.0 if randf() < 0.5 else 1.0
 		Sfx.play_at(self, Vector3(side * 22.0, 1.5, randf_range(-2.5, 2.5)), "honk", -9.0, randf_range(0.9, 1.1))
 
@@ -225,11 +249,24 @@ func _prepare_clues() -> void:
 			var cid := str(shard.get("reveals_clue", ""))
 			if cid != "":
 				clue_info[cid] = {"id": cid, "label": UI.pretty(cid), "text": str(shard["text"]), "source": str(npc.get("name", ""))}
+	for st in level.get("stations", []):
+		var cid4 := str(st.get("reveals_clue", ""))
+		if cid4 != "":
+			clue_info[cid4] = {"id": cid4, "label": UI.pretty(cid4), "text": str(st.get("text", "")), "source": str(st.get("name", "What you saw"))}
 	for ev in level.get("events", []):
 		var cid2 := str(ev.get("reveals_clue", ""))
 		if cid2 != "":
 			var seen: Dictionary = Weather.DESCRIPTIONS.get(str(ev.get("effect", "")), {})
 			clue_info[cid2] = {"id": cid2, "label": UI.pretty(cid2), "text": str(seen.get("seen", UI.pretty(cid2))), "source": "What you saw"}
+	for npc2 in level.get("npcs", []):
+		for r in npc2.get("clue_reactions", []):
+			var link := str(r.get("reveals_clue", ""))
+			if link != "":
+				clue_info[link] = {"id": link, "label": "Connection: " + UI.pretty(link.substr(5)).to_lower(), "text": str(r["says"]), "source": str(npc2.get("name", ""))}
+	for v in level.get("lens", []):
+		var tag := str(v.get("reveals_tag", ""))
+		if tag != "":
+			clue_info[tag] = {"id": tag, "label": "Tagged: " + str(v.get("label", UI.pretty(tag))).to_lower(), "text": str(v.get("note", "")), "source": "What you saw"}
 	for cid3 in level.get("diagnosis", {}).get("required_clues", []):
 		if not clue_info.has(str(cid3)):
 			clue_info[str(cid3)] = {"id": str(cid3), "label": UI.pretty(str(cid3)), "text": UI.pretty(str(cid3)), "source": "What you saw"}
@@ -348,8 +385,20 @@ func _build_ui() -> void:
 	_prompt.visible = false   # the prompt now floats over the NPC (_prompt3d); the text is still kept up to date
 	_hud_root.add_child(_prompt)
 
+	_lens_label = UI.label("Civic Lens ON   Q or right-click to turn it off.   Walk up to a glowing line and press E to tag it.", 16, Color("9fe8dc"), true)
+	_lens_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_lens_label.position.y = -86   # between the interaction prompt and the key hints
+	_lens_label.offset_left = -430
+	_lens_label.offset_right = 430
+	_lens_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lens_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	_lens_label.add_theme_constant_override("outline_size", 6)
+	_lens_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lens_label.visible = false
+	_hud_root.add_child(_lens_label)
+
 	# key hints
-	var hints := UI.label("WASD walk   Shift run   Mouse look   E talk   N notebook   H hint   V view   Esc menu", 13, Color(1, 1, 1, 0.55))
+	var hints := UI.label("WASD walk   Shift run   Mouse look   E talk / inspect   N notebook   Q lens   H hint   V view   Esc menu", 13, Color(1, 1, 1, 0.55))
 	hints.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hints.position = Vector2(16, -30)
 	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -426,6 +475,9 @@ func _fire_event(ev: Dictionary) -> void:
 	tutorial.trigger("T4")
 	if str(ev["clue"]) != "":
 		_reveal_clue(str(ev["clue"]))
+	if lens != null and lens.activate_event(str(ev["id"])) > 0 and not _lens_hinted and not lens.on:
+		_lens_hinted = true
+		_toast("Something is moving out there. Press Q (or right-click) for the Civic Lens.", UI.TEAL)
 
 func _update_clock() -> void:
 	var next: Dictionary = {}
@@ -449,6 +501,10 @@ func _update_clock() -> void:
 func _clock_words(effect: String) -> Array:
 	if effect == "tanker_at_canteen":
 		return ["Lunch bell in", "Lunch time", "The tanker is here"]
+	if effect == "period_bell_crush":
+		return ["Period bell in", "Period change", "The bell has rung"]
+	if effect == "lunch_rush_overflow":
+		return ["Lunch break in", "Lunch break", "The courtyard is full"]
 	if effect == "class_rush_at_gate":
 		return ["Nine o'clock rush in", "Class time", "The rush has come"]
 	return ["Rain expected in", "Monsoon clock", "The rain has come"]
@@ -477,6 +533,47 @@ func _update_npcs(delta: float) -> void:
 			best_d = d
 			best = str(id)
 	_near_npc = best if mode == Mode.EXPLORE else ""
+	_near_station = ""
+	var best_sd := STATION_RANGE
+	for sid in stations.keys():
+		var stn: Dictionary = stations[sid]
+		(stn["marker"] as Node3D).position.y = 2.7 + sin(_bob_t * 3.0 + float(hash(sid) % 5)) * 0.05
+		(stn["marker"] as Node3D).visible = not bool(stn["done"])
+		var sd := Vector2((stn["pos"] as Vector3).x - player.global_position.x, (stn["pos"] as Vector3).z - player.global_position.z).length()
+		if sd < best_sd and mode == Mode.EXPLORE:
+			best_sd = sd
+			_near_station = str(sid)
+	if _near_station != "" and _near_npc != "":
+		# whichever is closer wins
+		var nd := (npcs[_near_npc]["node"] as Node3D).global_position.distance_to(player.global_position)
+		if best_sd < nd:
+			_near_npc = ""
+		else:
+			_near_station = ""
+	_near_vector = ""
+	if lens != null and lens.on and mode == Mode.EXPLORE and _near_npc == "" and _near_station == "":
+		var nv: Dictionary = lens.nearest(player.global_position)
+		if not nv.is_empty():
+			_near_vector = str(nv["id"])
+			var vtxt := "E   Tag: %s" % str(lens.vectors[_near_vector]["data"].get("label", ""))
+			_prompt.text = vtxt
+			_prompt3d.text = vtxt
+			_prompt3d.visible = true
+			_prompt3d.global_position = (nv["point"] as Vector3) + Vector3(0, 1.9 + sin(_focus_t * 3.0) * 0.03, 0)
+			_focus_t += delta
+			if _focus_ring != null:
+				_focus_ring.visible = false
+			return
+	if _near_station != "":
+		_prompt.text = "E   %s" % str(stations[_near_station]["data"].get("prompt", "Inspect"))
+		_prompt3d.text = "E   %s" % str(stations[_near_station]["data"].get("prompt", "Inspect"))
+		_prompt3d.visible = true
+		_prompt3d.global_position = (stations[_near_station]["pos"] as Vector3) + Vector3(0, 2.3 + sin(_focus_t * 3.0) * 0.03, 0)
+		_focus_t += delta
+		if _focus_ring != null:
+			_focus_ring.visible = false
+		return
+	_prompt3d.text = "E   Talk"
 	if _near_npc != "":
 		_prompt.text = "E   Talk to %s" % str(npcs[_near_npc]["data"].get("name", ""))
 		if not _near_seen:
@@ -500,11 +597,27 @@ func _update_npcs(delta: float) -> void:
 
 # ---- input -----------------------------------------------------------------------------------------
 func _unhandled_input(event: InputEvent) -> void:
+	if _sweeping:
+		if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed):
+			WorldFx.skip = true
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("interact") and mode == Mode.EXPLORE:
 		if _near_npc != "":
 			_pulse_focus()
 			_open_dialogue(_near_npc)
 			get_viewport().set_input_as_handled()
+		elif _near_station != "":
+			inspect_station(_near_station)
+			get_viewport().set_input_as_handled()
+		elif _near_vector != "":
+			tag_vector(_near_vector)
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(_note):
+			_note.queue_free()
+	elif event.is_action_pressed("lens") and mode == Mode.EXPLORE and lens != null:
+		toggle_lens()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("notebook"):
 		if mode == Mode.EXPLORE:
 			_open_notebook()
@@ -577,6 +690,8 @@ func _open_dialogue(npc_id: String) -> void:
 	var panel := DialoguePanel.new()
 	panel.setup(str(data.get("name", "")), "")
 	panel.said.connect(func(t: String) -> void: _on_said(npc_id, t))
+	panel.presented.connect(func(cid: String, lbl: String) -> void: _on_presented(npc_id, cid, lbl))
+	panel.set_clues(_notebook_clues())
 	panel.closed.connect(_close_panel)
 	_set_panel(panel, Mode.TALK)
 	player.ease_dialogue(true)
@@ -589,7 +704,18 @@ func _open_dialogue(npc_id: String) -> void:
 func _on_said(npc_id: String, text: String) -> void:
 	_ask(npc_id, text)
 
-func _ask(npc_id: String, text: String) -> void:
+func _on_presented(npc_id: String, clue_id: String, label: String) -> void:
+	_ask(npc_id, "I want to show you something: %s. What do you make of it?" % label, clue_id)
+
+## What the player can show a citizen: every clue in the notebook ({"id", "label"}).
+func _notebook_clues() -> Array:
+	var out: Array = []
+	for cid in GameState.clues_found:
+		var info: Dictionary = clue_info.get(cid, {})
+		out.append({"id": str(cid), "label": str(info.get("label", UI.pretty(str(cid))))})
+	return out
+
+func _ask(npc_id: String, text: String, presented: String = "") -> void:
 	var panel := _panel as DialoguePanel
 	var n: Dictionary = npcs[npc_id]
 	var data: Dictionary = n["data"]
@@ -611,6 +737,8 @@ func _ask(npc_id: String, text: String) -> void:
 			"history": recent,
 			"clues_found": GameState.clues_found,
 		}
+		if presented != "":
+			body["presented_clue_id"] = presented
 		res = await AiClient.post_json("/npc/chat", body, AiClient.CHAT_TIMEOUT)
 		used_ai = bool(res.get("ok", false)) and str(res.get("reply", "")).strip_edges() != ""
 		if not bool(res.get("ok", false)):
@@ -618,7 +746,10 @@ func _ask(npc_id: String, text: String) -> void:
 	if not used_ai:
 		if Settings.ai_enabled == false or not AiClient.service_up:
 			tutorial.trigger("T11")
-		res = LocalRules.scripted_chat(data, GameState.clues_found, hist, text)
+		if presented != "" and presented in GameState.clues_found:
+			res = LocalRules.presented_chat(data, GameState.clues_found, hist, presented)
+		else:
+			res = LocalRules.scripted_chat(data, GameState.clues_found, hist, text)
 	# think for at least Settings.min_reply_seconds, even when the answer came back faster.
 	# Checked against the real clock: a SceneTreeTimer can fire up to a frame early.
 	while float(Time.get_ticks_msec() - asked_at) / 1000.0 < Settings.min_reply_seconds:
@@ -637,6 +768,7 @@ func _ask(npc_id: String, text: String) -> void:
 		for c in cl:
 			if clue_info.has(str(c)):
 				_reveal_clue(str(c))
+	panel.set_clues(_notebook_clues())
 
 # ---- clues -----------------------------------------------------------------------------------------------------
 func _all_required() -> bool:
@@ -659,6 +791,54 @@ func _reveal_clue(clue_id: String) -> void:
 		var tw := create_tween().set_loops(6)
 		tw.tween_property(_clue_btn, "modulate", Color(1.5, 1.3, 0.8), 0.45)
 		tw.tween_property(_clue_btn, "modulate", Color.WHITE, 0.45)
+
+func toggle_lens() -> void:
+	var now: bool = lens.toggle()
+	_lens_label.visible = now
+	Sfx.play("click", -8.0, 1.2 if now else 0.9)
+
+## Tag a live stress vector into the notebook (E while the lens is on and you stand by it).
+func tag_vector(vector_id: String) -> void:
+	var data: Dictionary = lens.tag(vector_id)
+	if data.is_empty():
+		return
+	Sfx.play("pop")
+	_reveal_clue(str(data.get("reveals_tag", "")))
+	_toast("Tagged: %s" % str(data.get("label", "")), UI.TEAL)
+
+## Inspect a station (E): show what it says, and add its clue to the notebook.
+func inspect_station(station_id: String) -> void:
+	if not stations.has(station_id):
+		return
+	var stn: Dictionary = stations[station_id]
+	var data: Dictionary = stn["data"]
+	stn["done"] = true
+	Sfx.play("click")
+	if is_instance_valid(_note):
+		_note.queue_free()
+	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.94), UI.TEAL, 14, 2, 16)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	p.offset_left = -380
+	p.offset_right = 380
+	p.offset_top = -300
+	p.offset_bottom = -170
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var v := UI.vbox(6)
+	p.add_child(v)
+	v.add_child(UI.label(str(data.get("name", "")), 22, UI.TEAL, true))
+	var t := UI.label(str(data.get("text", "")), 18, UI.JASMINE)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t)
+	_ui.add_child(p)
+	_note = p
+	var tw := p.create_tween()
+	tw.tween_interval(10.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	var cid := str(data.get("reveals_clue", ""))
+	if cid != "":
+		_reveal_clue(cid)
 
 func _toast(msg: String, accent: Color = UI.SAFFRON) -> void:
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.9), accent, 12, 2, 12)
@@ -763,25 +943,57 @@ func _open_board() -> void:
 	_set_panel(board, Mode.PLAN)
 	tutorial.trigger("T7")
 
+signal _evaluation_ready
+var _eval_res: Dictionary = {}
+var _eval_pending := false
+var _sweeping := false
+
 func _on_plan_submitted(placements: Array, rationale: String) -> void:
 	var board := _panel as PlanningBoard
 	# local result first: always available, and what we fall back on
 	var result: Dictionary = LocalRules.evaluate(level, placements)
 	var decoy_used: bool = bool(result.get("decoy_used", false))
-	if Settings.ai_enabled and AiClient.service_up:
+	var use_ai: bool = Settings.ai_enabled and AiClient.service_up
+	if use_ai:
 		var body := {"level_id": str(level["id"]), "placements": placements}
 		if rationale != "":
 			body["rationale"] = rationale
 		if board != null:
 			board.set_busy(true)
-		var res: Dictionary = await AiClient.post_json("/solution/evaluate", body, AiClient.OTHER_TIMEOUT)
+		_eval_res = {}
+		_eval_pending = true
+		_fetch_evaluation(body)   # keeps running while the camera sweep plays
+	# The street changes for every need this plan meets (what the plan met comes from the same
+	# deterministic rules; the sweep only shows it). It runs before the results and the advisor's note.
+	if bool(result.get("valid", false)):
+		if is_instance_valid(board):
+			board.visible = false
+		_sweeping = true
+		await WorldFx.play(self, level, refs, _met_ids(result))
+		_sweeping = false
+	if use_ai and _eval_pending:
+		await _evaluation_ready
+	if use_ai:
+		var res: Dictionary = _eval_res
 		if bool(res.get("ok", false)) and res.has("requirements") and res.has("points"):
 			result = res
 		elif not bool(res.get("ok", false)):
 			AiClient.service_up = false
-		if not is_instance_valid(board) or mode != Mode.PLAN:
-			return
+	if not is_instance_valid(_panel) or mode != Mode.PLAN:
+		return
 	_show_results(result, decoy_used)
+
+func _fetch_evaluation(body: Dictionary) -> void:
+	_eval_res = await AiClient.post_json("/solution/evaluate", body, AiClient.OTHER_TIMEOUT)
+	_eval_pending = false
+	_evaluation_ready.emit()
+
+func _met_ids(result: Dictionary) -> Array:
+	var met_ids: Array = []
+	for r in result.get("requirements", []):
+		if bool((r as Dictionary).get("met", false)):
+			met_ids.append(str((r as Dictionary).get("id", "")))
+	return met_ids
 
 func _show_results(result: Dictionary, decoy_used: bool) -> void:
 	var id := str(level["id"])

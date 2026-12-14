@@ -41,6 +41,16 @@ func _register_inputs() -> void:
 	_key("debug_skip_event", [KEY_F9])
 	_key("toggle_view", [KEY_V])
 	_key("hint", [KEY_H])
+	_key("lens", [KEY_Q])
+	if InputMap.has_action("lens"):
+		var rc := InputEventMouseButton.new()
+		rc.button_index = MOUSE_BUTTON_RIGHT
+		var has_rc := false
+		for e in InputMap.action_get_events("lens"):
+			if e is InputEventMouseButton:
+				has_rc = true
+		if not has_rc:
+			InputMap.action_add_event("lens", rc)
 
 func _key(action: String, keys: Array) -> void:
 	if not InputMap.has_action(action):

@@ -18,6 +18,11 @@ static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array,
 				var c := str(shard.get("reveals_clue", ""))
 				if c != "" and c in required and not (c in clues_found):
 					return "%s knows more. Go back and ask about their day, or what has changed lately." % str(npc.get("name", "Someone"))
+		# 2b. something to inspect (a board, a screen, a bench), not only people
+		for st in level.get("stations", []):
+			var sc2 := str(st.get("reveals_clue", ""))
+			if sc2 != "" and sc2 in required and not (sc2 in clues_found):
+				return "Not every clue is something someone says. Look for a teal dot above a board or a screen, walk up to it and press E."
 		# 3. something that is still going to happen on the street
 		for ev in events:
 			var ec := str(ev.get("clue", ""))

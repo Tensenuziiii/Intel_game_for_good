@@ -6,6 +6,7 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
+const WorldFx := preload("res://scripts/world/world_fx.gd")
 
 ## How each citizen looks. Names and what they say come from the level files, never from here.
 const LOOKS: Dictionary = {
@@ -24,6 +25,10 @@ const LOOKS: Dictionary = {
 	"canteen_cook": {"skin": Color("a06b46"), "hair": Color("9a9a9a"), "hair_style": "bun", "top": Color("e8e4d6"), "bottom": Color("c44a3a"), "outfit": "saree", "female": true, "accessories": ["apron", "bindi", "headscarf"]},
 	"maintenance_supervisor": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "short", "top": Color("3a6a8a"), "bottom": Color("30343c"), "outfit": "shirt", "accessories": ["moustache", "lanyard", "towel"]},
 	"hostel_student": {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("d8742a"), "bottom": Color("2d3a5a"), "outfit": "shirt", "accessories": ["bag", "lanyard"]},
+	"faculty_advisor": {"skin": Color("a06b46"), "hair": Color("2a2420"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "accessories": ["glasses", "lanyard", "bag"]},
+	"librarian": {"skin": Color("b98258"), "hair": Color("6b6b6b"), "hair_style": "bun", "top": Color("7d4fa3"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["glasses", "dupatta", "lanyard"]},
+	"lab_assistant": {"skin": Color("96613c"), "hair": Color("15110e"), "hair_style": "short", "top": Color("3a6fd0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["lanyard"]},
+	"student_coordinator": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("e07aa0"), "bottom": Color("3b4a8a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "lanyard", "dupatta"]},
 	"gate_guard": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "cap", "top": Color("3a4f7a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "stocky": true, "accessories": ["moustache", "lanyard"]},
 	"bus_driver": {"skin": Color("9a6440"), "hair": Color("15110e"), "hair_style": "short", "top": Color("b9a46a"), "bottom": Color("3a3f4a"), "outfit": "shirt", "accessories": ["moustache", "towel"]},
 	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
@@ -52,6 +57,7 @@ static func look_for(npc_id: String) -> Dictionary:
 
 ## Builds the level-specific dressing. Returns {"npc_spots": {npc_id: {pos, face}}, "spawn": Vector3, ...}.
 static func build(level_id: String, root: Node3D, refs: Dictionary) -> Dictionary:
+	refs["fx_groups"] = {}
 	match level_id:
 		"krm_l2": return _krm_l2(root, refs)
 		"krm_l3": return _krm_l3(root, refs)
@@ -156,9 +162,10 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	# Suresh: vegetable cart by the north wall, with leftovers pushed to the wall drain
 	Props.cart(root, Vector3(3.5, 0.12, -5.9), PI, "veg", 4)
 	spots["vegetable_vendor"] = _spot(Vector3(3.5, 0.12, -7.35), Vector3(3.5, 0, -3.0))
-	Props.drain_grate(root, Vector3(7.2, 0.125, -7.2), 1.3, 0.0, true)
-	Props.heap(root, Vector3(7.0, 0.12, -7.2), 0.75, 70, 7)
-	Props.scatter(root, Vector3(7.0, 0.12, -6.4), Vector2(1.3, 0.7), 14, 3)
+	Props.drain_grate(WorldFx.group(root, refs, "clogged_wall_drain"), Vector3(7.2, 0.125, -7.2), 1.3, 0.0, true)
+	var leftovers := WorldFx.group(root, refs, "leftover_heap_at_drain")
+	Props.heap(leftovers, Vector3(7.0, 0.12, -7.2), 0.75, 70, 7)
+	Props.scatter(leftovers, Vector3(7.0, 0.12, -6.4), Vector2(1.3, 0.7), 14, 3)
 	Props.crate_stack(root, Vector3(0.8, 0.12, -7.1), 0.2, 4, 2)
 	# Ravi: auto stand toward the junction
 	Props.auto(root, Vector3(10.5, 0, 2.7), PI / 2.0)
@@ -197,7 +204,7 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	lane_label.rotation_degrees = Vector3(-90, 0, 0)
 	lane_label.double_sided = true
 	# Manjunath's tempo in the service lane
-	Props.tempo(root, Vector3(-5.5, 0.0, -3.4), PI / 2.0)
+	Props.tempo(WorldFx.group(root, refs, "tempo_in_lane"), Vector3(-5.5, 0.0, -3.4), PI / 2.0)
 	spots["tempo_driver"] = _spot(Vector3(-2.9, 0.12, -5.2), Vector3(-5.5, 0, -3.4))
 	# Kavya at the bus stop
 	Props.bus_stop(root, Vector3(-16.0, 0.12, 6.4), 0.0)
@@ -213,10 +220,13 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	Kit.box(root, Vector3(13.0, 1.5, 7.85), Vector3(4.2, 3.0, 0.2), Color("14110f"))
 	Kit.box(root, Vector3(13.0, 2.6, 7.7), Vector3(4.2, 0.8, 0.12), Color("8a3a28"))
 	Kit.label3d(root, Vector3(13.0, 2.6, 7.62), "BASEMENT PARKING", 50, Color("ffe6a8"), PI, 0.011)
-	Kit.box(root, Vector3(13.0, 1.0, 7.6), Vector3(3.8, 2.0, 0.1), Color("5a5f68"))
+	var shutter := WorldFx.group(root, refs, "parking_shutter_closed")
+	Kit.box(shutter, Vector3(13.0, 1.0, 7.6), Vector3(3.8, 2.0, 0.1), Color("5a5f68"))
+	Kit.label3d(shutter, Vector3(13.0, 1.0, 7.52), "CLOSED FOR\nRENOVATION", 30, Color("ffd27a"), PI, 0.011)
+	var scoots := WorldFx.group(root, refs, "scooters_on_pavement")
 	for i in 5:
-		Props.scooter(root, Vector3(9.4 + i * 1.15, 0.12, 5.7), PI + (i % 2) * 0.2, [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a")][i])
-	Props.scooter(root, Vector3(18.0, 0.12, 5.2), 0.3, Color("c0392b"))
+		Props.scooter(scoots, Vector3(9.4 + i * 1.15, 0.12, 5.7), PI + (i % 2) * 0.2, [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a")][i])
+	Props.scooter(scoots, Vector3(18.0, 0.12, 5.2), 0.3, Color("c0392b"))
 	# a ring of ordinary market stalls
 	Props.stall(root, Vector3(-1.5, 0.12, 6.2), 0.0, "veg", 21)
 	_bg_vendor(root, Vector3(-1.5, 0.12, 7.1), -1.0, 0, refs)
@@ -237,7 +247,8 @@ static func _krm_l3(root: Node3D, refs: Dictionary) -> Dictionary:
 	_gate(root, 25.0, "KR MARKET")
 	var spots: Dictionary = {}
 	# the heap by the north wall, a green compactor bin, a barrow
-	Props.heap(root, Vector3(3.0, 0.12, -6.4), 1.7, 260, 31)
+	var big_heap := WorldFx.group(root, refs, "mixed_waste_heap")
+	Props.heap(big_heap, Vector3(3.0, 0.12, -6.4), 1.7, 260, 31)
 	Props.cart(root, Vector3(0.6, 0.12, -5.6), PI + 0.3, "cargo", 12)
 	spots["pourakarmika"] = _spot(Vector3(5.4, 0.12, -5.3), Vector3(3.0, 0, -6.4))
 	Props.bin(root, Vector3(-6.0, 0.12, -7.0), 0.0, Color("2f8f5f"))
@@ -319,36 +330,160 @@ static func _spr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 # ---- CMR IT College, level 1: nine o'clock at the gate ----------------------------------------------------
 ## The college (wall and gate, built in street.gd) is on the north side, z < 0. The bus stop, shops and
 ## the broken, bike-blocked footpath are on the south side. A city bus is already stopped in the lane.
+## A flat sign board on two posts. `facing_z` is the side the text faces: +1 = towards +z, -1 = towards -z.
+static func _board(root: Node3D, pos: Vector3, size: Vector2, facing_z: float, text: String, font_size: int, back: Color, fore: Color) -> Label3D:
+	Kit.box(root, Vector3(pos.x - size.x * 0.5 + 0.1, pos.y * 0.5, pos.z), Vector3(0.06, pos.y, 0.06), Color("5a606c"))
+	Kit.box(root, Vector3(pos.x + size.x * 0.5 - 0.1, pos.y * 0.5, pos.z), Vector3(0.06, pos.y, 0.06), Color("5a606c"))
+	Kit.box(root, pos, Vector3(size.x, size.y, 0.06), back)
+	return Kit.label3d(root, Vector3(pos.x, pos.y, pos.z + facing_z * 0.04), text, font_size, fore, 0.0 if facing_z > 0.0 else PI, 0.011)
+
+## An archway over the walkway with the zone name on both faces, so the four areas are easy to tell apart.
+static func _arch(root: Node3D, x: float, title: String) -> void:
+	for sz in [-1.0, 1.0]:
+		Kit.box(root, Vector3(x, 1.7, sz * 7.2), Vector3(0.2, 3.4, 0.2), Color("5a606c"))
+	Kit.box(root, Vector3(x, 3.55, 0.0), Vector3(0.3, 0.9, 14.6), Color("23407a"))
+	Kit.label3d(root, Vector3(x - 0.17, 3.55, 0.0), title, 54, Color("fff4d9"), -PI / 2.0, 0.012)
+	Kit.label3d(root, Vector3(x + 0.17, 3.55, 0.0), title, 54, Color("fff4d9"), PI / 2.0, 0.012)
+
+## A small walk-up station the player can inspect with E: a stand with a glowing screen.
+static func _kiosk(root: Node3D, pos: Vector3, facing_z: float, title: String, glow: Color) -> void:
+	Kit.box(root, pos + Vector3(0, 0.55, 0), Vector3(0.9, 1.1, 0.5), Color("3b4251"))
+	var screen := Kit.box(root, pos + Vector3(0, 1.25, facing_z * 0.1), Vector3(0.8, 0.5, 0.06), glow, 0.0, 0.5, 0.9)
+	screen.rotation.x = -0.25 * facing_z
+	Kit.label3d(root, pos + Vector3(0, 1.62, facing_z * 0.05), title, 26, Color("fff4d9"), 0.0 if facing_z > 0.0 else PI, 0.008)
+
+## CMR IT College, inside the campus: four zones along one covered walkway.
+## academic_corridor (x -22..-10), central_library (-9..2), makerspace_lab (3..13), cafeteria_courtyard (14..24).
 static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
-	# Nagaraj at the gate
-	spots["gate_guard"] = _spot(Vector3(4.9, 0.12, -6.9), Vector3(4.9, 0, -3.0))
-	# the bus stop across the road, and the city bus stopped in the lane beside it (no bus bay)
-	Props.bus_stop(root, Vector3(-10.0, 0.12, 6.4), 0.0)
-	Props.bus(root, Vector3(-9.6, 0.0, 2.5), PI / 2.0, Color("3d7bd6"), "CITY BUS")
-	spots["bus_driver"] = _spot(Vector3(-15.6, 0.12, 5.0), Vector3(-15.0, 0, 2.5))
-	# the footpath from the bus stop to the crossing point: broken slabs and parked two-wheelers
-	var cracked := Color("4c4842")
-	for i in 7:
-		var bx := -5.0 + i * 2.0
-		var slab := Kit.box(root, Vector3(bx, Street.KERB_H + 0.004, 5.6 + (i % 2) * 0.7), Vector3(1.1, 0.01, 0.8), cracked)
-		slab.rotation.y = 0.2 * float(i % 3 - 1)
-	Kit.box(root, Vector3(0.6, Street.KERB_H - 0.03, 6.0), Vector3(1.2, 0.08, 1.0), Color("17161a"))   # missing slab
+	var stations: Dictionary = {}
+	var wood := Color("8a6a46")
+	_arch(root, -21.2, "ACADEMIC CORRIDOR")
+	_arch(root, -9.0, "CENTRAL LIBRARY")
+	_arch(root, 3.0, "MAKERSPACE LAB")
+	_arch(root, 14.0, "CAFETERIA COURTYARD")
+
+	# --- academic corridor -------------------------------------------------------------------
+	# the one staircase (north side) that every block uses
 	for k in 6:
-		Kit.box(root, Vector3(0.0 + (k % 3) * 0.45, Street.KERB_H + 0.05, 5.2 + (k / 3) * 1.3), Vector3(0.22, 0.12, 0.18), Color("8a857b"))
-	Kit.cyl(root, Vector3(1.4, Street.KERB_H + 0.3, 5.5), 0.22, 0.6, Color("e8873a"), 0.04, 8)   # a cone by the hole
-	var bike_cols: Array[Color] = [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a"), Color("30343c")]
-	for i in 8:
-		Props.scooter(root, Vector3(-4.2 + i * 1.5, Street.KERB_H, 5.5), PI + (i % 2) * 0.25, bike_cols[i % bike_cols.size()])
-	# Divya, stuck behind the bikes on the broken footpath
-	spots["student_commuter"] = _spot(Vector3(-1.4, 0.12, 7.0), Vector3(-1.4, 0, 3.0))
-	# daily life: a juice cart, an auto waiting near the gate, students walking
-	Props.cart(root, Vector3(10.5, 0.12, 6.0), 0.0, "veg", 51)
-	_bg_vendor(root, Vector3(10.5, 0.12, 7.1), -1.0, 3, refs)
-	Props.auto(root, Vector3(13.5, 0.0, -2.6), PI / 2.0)
-	_jam(root, refs, false)
-	_walkers(root, refs, 8, 51)
-	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+		Kit.box(root, Vector3(-12.0, Street.KERB_H + 0.12 * float(k + 1) * 0.5, -5.6 - 0.28 * float(k)), Vector3(2.6, 0.12 * float(k + 1), 0.28), Color("b9b2a0"))
+	Kit.collider(root, Vector3(-12.0, 0.8, -6.3), Vector3(2.6, 1.6, 1.6))
+	Kit.label3d(root, Vector3(-12.0, 2.1, -4.9), "STAIRS: BLOCKS A, B, C AND LABS", 26, Color("fff4d9"), 0.0, 0.01)
+	Kit.box(root, Vector3(-12.0, 2.1, -5.0), Vector3(3.4, 0.4, 0.06), Color("23407a"))
+	# the timetable board (inspect with E)
+	var tt := _board(root, Vector3(-17.5, 1.5, 6.4), Vector2(2.4, 1.3), -1.0, "TIMETABLE\nPERIOD 3 ENDS 10:50\nBLOCKS A  B  C  LABS", 22, Color("1f2a44"), Color("fff4d9"))
+	refs["timetable_label"] = tt
+	stations["timetable_board"] = {"pos": Vector3(-17.5, 0.12, 5.6)}
+	# a lecture screen that is stuck
+	Kit.box(root, Vector3(-18.0, 1.6, -7.6), Vector3(2.0, 1.1, 0.06), Color("0f1218"))
+	refs["projector_label"] = Kit.label3d(root, Vector3(-18.0, 1.6, -7.56), "LECTURE HALL 2\nWELCOME", 26, Color("9ad7ff"), 0.0, 0.01)
+	spots["faculty_advisor"] = _spot(Vector3(-15.0, 0.12, -6.3), Vector3(-15.0, 0, -3.0))
+	# noticeboards and a few benches
+	_board(root, Vector3(-20.5, 1.4, -6.8), Vector2(1.6, 1.0), 1.0, "NOTICES\nEXAM FORMS", 20, Color("6a4a2a"), Color("fff4d9"))
+	for i in 3:
+		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.3, 6.8), Vector3(1.4, 0.08, 0.45), wood)
+		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.15, 6.8), Vector3(1.3, 0.3, 0.38), Color("4a4f5c"))
+
+	# --- central library ------------------------------------------------------------------------
+	for i in 4:
+		var bx := -8.0 + i * 2.2
+		Kit.box(root, Vector3(bx, 1.15, -7.35), Vector3(1.8, 2.3, 0.5), wood)
+		for row in 4:
+			Kit.box(root, Vector3(bx, 0.45 + row * 0.55, -7.08), Vector3(1.7, 0.4, 0.06), [Color("c0392b"), Color("2563b8"), Color("d8a02a"), Color("2f9e8f")][(i + row) % 4])
+	Kit.collider(root, Vector3(-4.0, 1.2, -7.35), Vector3(9.0, 2.4, 0.6))
+	for i in 3:
+		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.5, 6.3), 0.45, 0.07, Color("d9c9a4"), -1.0, 10)
+		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.25, 6.3), 0.06, 0.5, Color("5a606c"), -1.0, 6)
+		for ang in [0.0, PI]:
+			Kit.box(root, Vector3(-7.5 + i * 2.6 + cos(ang) * 0.75, 0.3, 6.3), Vector3(0.4, 0.06, 0.4), Color("2563b8"))
+	_kiosk(root, Vector3(-3.0, 0.12, -6.3), 1.0, "LIBRARY TERMINAL", Color("3fd0c0"))
+	stations["library_terminal"] = {"pos": Vector3(-3.0, 0.12, -5.5)}
+	var warn1 := Kit.label3d(root, Vector3(-3.0, 2.3, -6.0), "PORTAL SLOW", 40, Color("ff6b5a"), 0.0, 0.012)
+	warn1.visible = false
+	spots["librarian"] = _spot(Vector3(-5.8, 0.12, 6.0), Vector3(-5.8, 0, 3.0))
+	# new access points: hidden until the plan fixes the network
+	var aps := Node3D.new()
+	aps.visible = false
+	root.add_child(aps)
+	for ax in [-7.0, -3.0, 0.5]:
+		Kit.box(aps, Vector3(ax, 1.7, 4.2), Vector3(0.07, 3.4, 0.07), Color("5a606c"))
+		Kit.cyl(aps, Vector3(ax, 3.4, 4.2), 0.3, 0.09, Color("f2f4f8"), -1.0, 10)
+		Kit.cyl(aps, Vector3(ax, 3.33, 4.2), 0.12, 0.05, Color("45e08a"), -1.0, 8, 0.9, 1.4)
+	refs["fix_aps"] = aps
+
+	# --- makerspace lab ---------------------------------------------------------------------------
+	for i in 3:
+		var bx2 := 5.0 + i * 2.6
+		Kit.box(root, Vector3(bx2, 0.8, 6.4), Vector3(2.2, 0.08, 1.0), Color("b9b2a0"))
+		Kit.box(root, Vector3(bx2, 0.4, 6.4), Vector3(2.0, 0.8, 0.9), Color("4a4f5c"))
+		for pcx in [-0.6, 0.6]:
+			Kit.box(root, Vector3(bx2 + pcx, 1.15, 6.3), Vector3(0.55, 0.4, 0.05), Color("9ad7ff"), 0.0, 0.5, 0.8)
+	spots["lab_assistant"] = _spot(Vector3(8.0, 0.12, -6.3), Vector3(8.0, 0, -3.0))
+	Kit.box(root, Vector3(9.8, 0.55, -7.0), Vector3(1.2, 1.1, 0.8), Color("b9b2a0"))   # table with a 3D printer
+	Kit.box(root, Vector3(9.8, 1.35, -7.0), Vector3(0.6, 0.5, 0.6), Color("e8873a"))
+	# the bench with the overloaded power strip, and the e-waste bin (inspect with E)
+	Kit.box(root, Vector3(12.0, 0.45, 5.7), Vector3(1.7, 0.9, 0.8), Color("4a4f5c"))
+	Kit.box(root, Vector3(12.0, 0.95, 5.7), Vector3(1.8, 0.08, 0.9), Color("b9b2a0"))
+	for k in 6:
+		Kit.box(root, Vector3(11.3 + k * 0.28, 0.99, 5.95), Vector3(0.18, 0.02, 0.5), [Color("1f1f24"), Color("c0392b"), Color("d8a02a")][k % 3], 0.4 * float(k % 3 - 1))
+	Kit.box(root, Vector3(12.0, 1.04, 5.4), Vector3(0.9, 0.06, 0.14), Color("f2f4f8"))   # the strip
+	Kit.cyl(root, Vector3(13.2, 0.45, 5.5), 0.3, 0.9, Color("2f7a3a"), -1.0, 10)
+	Kit.label3d(root, Vector3(13.2, 0.55, 5.18), "E-WASTE", 24, Color("fff4d9"), PI, 0.008)
+	stations["lab_power_strip"] = {"pos": Vector3(12.0, 0.12, 4.9)}
+	var warn2 := Kit.label3d(root, Vector3(12.0, 2.0, 5.6), "PORTAL SLOW", 40, Color("ff6b5a"), PI, 0.012)
+	warn2.visible = false
+	refs["net_warn"] = [warn1, warn2]
+
+	# --- cafeteria courtyard -----------------------------------------------------------------------
+	for i in 3:
+		var cx := 15.8 + i * 3.6
+		Kit.box(root, Vector3(cx, 0.55, -6.9), Vector3(2.6, 1.1, 0.8), wood)
+		Kit.box(root, Vector3(cx, 1.12, -6.9), Vector3(2.7, 0.06, 0.9), Color("d9c9a4"))
+		Kit.box(root, Vector3(cx, 2.3, -7.1), Vector3(2.9, 0.1, 1.3), Color("c0392b") if i == 0 else Color("6a6a74"))
+	Kit.collider(root, Vector3(19.4, 0.6, -6.9), Vector3(10.6, 1.2, 0.9))
+	Kit.label3d(root, Vector3(15.8, 1.7, -6.45), "OPEN", 36, Color("7dff9a"), 0.0, 0.012)
+	Kit.label3d(root, Vector3(19.4, 1.7, -6.45), "CLOSED", 36, Color("ff6b5a"), 0.0, 0.012)
+	var opened := Kit.label3d(root, Vector3(19.4, 1.7, -6.4), "OPEN", 36, Color("7dff9a"), 0.0, 0.012)
+	opened.visible = false
+	refs["counter2_open"] = opened
+	Kit.label3d(root, Vector3(23.0, 1.7, -6.45), "CLOSED", 36, Color("ff6b5a"), 0.0, 0.012)
+	for i in 5:
+		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.5, 6.0), 0.4, 0.06, Color("d8d2c0"), -1.0, 8)
+		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
+	for tier in 3:   # the covered amphitheatre steps
+		Kit.box(root, Vector3(22.6, 0.15 + tier * 0.3, 6.9 - tier * 0.5), Vector3(3.4, 0.3 + tier * 0.3, 0.5), Color("b9b2a0"))
+	spots["student_coordinator"] = _spot(Vector3(18.0, 0.12, 6.0), Vector3(18.0, 0, 3.0))
+	for bx3 in [14.8, 18.0, 21.2]:   # the ordinary bins
+		Kit.cyl(root, Vector3(bx3, 0.4, -5.6), 0.28, 0.8, Color("3d6b8a"), -1.0, 8)
+	# overflowing rubbish (shown by the lunch rush), and sorting bins (shown once the plan fixes lunch)
+	var trash := Node3D.new()
+	trash.visible = false
+	root.add_child(trash)
+	var junk: Array[Color] = [Color("d8d2c0"), Color("c0392b"), Color("2563b8"), Color("d8a02a")]
+	for k in 18:
+		Kit.box(trash, Vector3(14.4 + (k % 9) * 0.95, 0.14, -5.1 + float(k % 3) * 0.3), Vector3(0.3, 0.2, 0.26), junk[k % 4], 0.5 * float(k % 5))
+	refs["overflow_trash"] = trash
+	var sorting := Node3D.new()
+	sorting.visible = false
+	root.add_child(sorting)
+	for k in 4:
+		Kit.cyl(sorting, Vector3(15.6 + k * 0.6, 0.45, 5.0), 0.25, 0.9, [Color("2f7a3a"), Color("2563b8"), Color("d8a02a"), Color("c0392b")][k], -1.0, 8)
+	refs["fix_bins"] = sorting
+	# the green board that lights up once class changes are staggered
+	var lamp := Kit.box(root, Vector3(-17.5, 2.4, 6.42), Vector3(0.5, 0.18, 0.08), Color("45e08a"), 0.0, 0.5, 1.4)
+	lamp.visible = false
+	refs["fix_timetable"] = lamp
+
+	for i in 4:
+		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f")][i])
+	_walkers(root, refs, 6, 61)
+	return {"npc_spots": spots, "station_spots": stations, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+## Show what the plan fixed on the campus. `met` is the list of requirement ids that were met.
+static func show_fixes(level_id: String, refs: Dictionary, met: Array) -> void:
+	## Kept for callers that only want the instant version (tests, screenshots): every met need's
+	## prop changes at once, no camera sweep. The game itself uses WorldFx.play().
+	WorldFx.apply_instant(level_id, refs, met)
 
 ## Inside the CMRIT campus at lunch time, in summer: blocks on both sides, a canteen, a hostel tank.
 static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
@@ -374,7 +509,16 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	Kit.cyl(root, Vector3(-10.4, 0.5, -6.2), 0.08, 1.0, Color("9aa0ac"), -1.0, 6)
 	Kit.collider(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6))
 	# the hostel tank, overflowing, and Karthik waiting near it (north side)
-	Props.water_tank(root, Vector3(-1.0, 0.0, -7.2), true)
+	Props.water_tank(root, Vector3(-1.0, 0.0, -7.2), false)
+	var spill := WorldFx.group(root, refs, "tank_overflow_stream")
+	var wet := Kit.cyl(spill, Vector3(-1.0, 0.012, -8.4), 1.1, 0.01, Color("3a6a90"), -1.0, 14, 0.2)
+	wet.scale = Vector3(1.0, 1.0, 0.7)
+	Kit.box(spill, Vector3(-1.0, 1.9, -8.22), Vector3(0.06, 2.0, 0.02), Color("6fb4e8"), 0.0, 0.2)
+	# the canteen's wash-water runs along the pavement into the drain behind the kitchen
+	var wash := WorldFx.group(root, refs, "canteen_wash_runoff")
+	Kit.box(wash, Vector3(12.6, 0.135, 6.5), Vector3(3.6, 0.012, 0.28), Color("4f6f86"), 0.0, 0.2)
+	Kit.box(wash, Vector3(14.6, 0.135, 6.8), Vector3(0.5, 0.012, 0.9), Color("4f6f86"), 0.0, 0.2)
+	Props.drain_grate(wash, Vector3(14.6, 0.13, 7.3), 0.9, 0.0, false)
 	spots["hostel_student"] = _spot(Vector3(-4.0, 0.12, -6.2), Vector3(-4.0, 0, -3.0))
 	# the courtyard drain by the gate end, where the rain goes
 	for i in 6:

@@ -14,6 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 LEVEL_DIR = ROOT / "content" / "levels"
 SCHEMA = ROOT / "contracts" / "level.schema.json"
+WORLD_PROPS = ROOT / "contracts" / "world_props.json"
+BANNED_IN_CITIZEN_TEXT = ("points", "budget", "score", "card", "unlock")
 
 # The AI service's keyword checks (standard library only), so the validator flags the
 # same will_not_say problems the service would reject at run time.
@@ -29,6 +31,10 @@ def duplicates(items):
     for x in items:
         (dup if x in seen else seen).add(x)
     return sorted(dup)
+
+
+def sol_zones_early(level):
+    return level["solution"]["zones"]
 
 
 def check_schema(level, errors):
@@ -57,6 +63,8 @@ def check_level(path):
 
     if level["id"] != Path(path).stem:
         errors.append(f"id '{level['id']}' does not match file name '{Path(path).stem}'")
+
+    cards = {c["id"]: c for c in level["solution"]["cards"]}
 
     # NPCs and clues
     npc_ids = [n["id"] for n in level["npcs"]]
@@ -90,6 +98,66 @@ def check_level(path):
     for ev in level["events"]:
         if ev.get("reveals_clue"):
             revealed.add(ev["reveals_clue"])
+    # E-key inspection stations (optional): each one reveals a clue when the player inspects it
+    stations = level.get("stations", [])
+    for st_id in duplicates(st["id"] for st in stations):
+        errors.append(f"duplicate station id '{st_id}'")
+    for st in stations:
+        for key in ("id", "name", "prompt", "text", "reveals_clue"):
+            if not st.get(key):
+                errors.append(f"station '{st.get('id', '?')}': missing '{key}'")
+        if st.get("reveals_clue"):
+            revealed.add(st["reveals_clue"])
+    # Lens tags and reaction link clues are optional clues: they can be presented but never required
+    lens = level.get("lens", [])
+    event_ids = {ev["id"] for ev in level["events"]}
+    for v_id in duplicates(v["id"] for v in lens):
+        errors.append(f"duplicate lens vector id '{v_id}'")
+    tags = set()
+    for v in lens:
+        if v["event"] not in event_ids:
+            errors.append(f"lens vector '{v['id']}': unknown event '{v['event']}'")
+        if v["reveals_tag"] != "tag_" + v["id"]:
+            errors.append(f"lens vector '{v['id']}': reveals_tag must be 'tag_{v['id']}'")
+        tags.add(v["reveals_tag"])
+    links = set()
+    for npc in level["npcs"]:
+        for r in npc.get("clue_reactions", []):
+            if r.get("reveals_clue"):
+                if r["reveals_clue"] in links or r["reveals_clue"] in revealed:
+                    errors.append(f"npc '{npc['id']}': link clue '{r['reveals_clue']}' is not unique")
+                if not r["reveals_clue"].startswith("link_"):
+                    errors.append(f"npc '{npc['id']}': link clue '{r['reveals_clue']}' must start with 'link_'")
+                links.add(r["reveals_clue"])
+    own_clues = {}
+    for npc in level["npcs"]:
+        own_clues[npc["id"]] = {s2["reveals_clue"] for s2 in npc["knowledge_shards"] if s2.get("reveals_clue")}
+    for npc in level["npcs"]:
+        reactions = npc.get("clue_reactions", [])
+        if not 1 <= len(reactions) <= 2:
+            warnings.append(f"npc '{npc['id']}': has {len(reactions)} clue_reactions (aim for 1 or 2)")
+        seen_when = set()
+        for r in reactions:
+            w = r["when_presented"]
+            if w in seen_when:
+                errors.append(f"npc '{npc['id']}': two reactions to '{w}'")
+            seen_when.add(w)
+            if w not in revealed and w not in tags:
+                errors.append(f"npc '{npc['id']}': reaction to unknown clue '{w}'")
+            if w in own_clues[npc["id"]]:
+                errors.append(f"npc '{npc['id']}': reacts to its own clue '{w}' (it must come from somewhere else)")
+            low = r["says"].lower()
+            for word in BANNED_IN_CITIZEN_TEXT:
+                if word in low.split() or word + "s" in low.split():
+                    errors.append(f"npc '{npc['id']}': reaction says '{word}' (no game words in a citizen's mouth)")
+            for c_id in cards:
+                if c_id in low or c_id.replace("_", " ") in low:
+                    errors.append(f"npc '{npc['id']}': reaction names the card '{c_id}'")
+            for z_id in sol_zones_early(level):
+                if "_" in z_id and z_id in low:   # the raw id: ordinary words like "borewell" are fine
+                    errors.append(f"npc '{npc['id']}': reaction names the zone '{z_id}'")
+            if textcheck and len(r["says"]) > 220:
+                warnings.append(f"npc '{npc['id']}': reaction to '{w}' is long ({len(r['says'])} chars)")
     for clue in level["diagnosis"]["required_clues"]:
         if clue not in revealed:
             errors.append(f"required clue '{clue}' is never revealed by any shard or event")
@@ -101,7 +169,6 @@ def check_level(path):
 
     # Solution
     sol = level["solution"]
-    cards = {c["id"]: c for c in sol["cards"]}
     if len(cards) != len(sol["cards"]):
         errors.append("duplicate card ids")
     zones = set(sol["zones"])
@@ -132,6 +199,85 @@ def check_level(path):
     total_cost = sum(c["cost"] for c in sol["cards"])
     if total_cost <= sol["budget"]:
         warnings.append("budget covers every card: the budget is not a real constraint")
+
+    # Decoy behaviour: every decoy has one (and only decoys do)
+    for c in sol["cards"]:
+        beh = c.get("decoy_behavior")
+        if c.get("decoy") and not beh:
+            errors.append(f"decoy card '{c['id']}' has no decoy_behavior")
+        if beh and not c.get("decoy"):
+            errors.append(f"card '{c['id']}' has decoy_behavior but is not a decoy")
+        if beh:
+            for key in ("short_term", "evening_peak"):
+                low = beh[key].lower()
+                for need in sol["requirements"]:
+                    if need["rule"]["card"] in low or cards[need["rule"]["card"]]["label"].lower() in low:
+                        errors.append(f"decoy '{c['id']}' {key} names a needed card")
+
+    # Ripple model for the planning board preview
+    ripple = sol.get("ripple")
+    if ripple is None:
+        errors.append("solution.ripple is missing (the planning board preview needs it)")
+    else:
+        for z in zones:
+            if z not in ripple["zone_stress"]:
+                errors.append(f"ripple: zone '{z}' has no zone_stress")
+        for z in ripple["zone_stress"]:
+            if z not in zones:
+                errors.append(f"ripple: zone_stress for unknown zone '{z}'")
+        for link in ripple["zone_links"]:
+            for end in (link["from"], link["to"]):
+                if end not in zones:
+                    errors.append(f"ripple: link uses unknown zone '{end}'")
+            if link["from"] == link["to"]:
+                errors.append(f"ripple: link from '{link['from']}' to itself")
+        # the simulation walks the links in order, so they must not form a loop
+        graph: dict[str, list[str]] = {}
+        for link in ripple["zone_links"]:
+            graph.setdefault(link["from"], []).append(link["to"])
+        state: dict[str, int] = {}
+
+        def _loops(node: str) -> bool:
+            state[node] = 1
+            for nxt in graph.get(node, []):
+                if state.get(nxt, 0) == 1 or (state.get(nxt, 0) == 0 and _loops(nxt)):
+                    return True
+            state[node] = 2
+            return False
+
+        if any(state.get(n, 0) == 0 and _loops(n) for n in list(graph)):
+            errors.append("ripple: the zone links form a loop (they must run one way)")
+
+    # World effects: one per requirement, matching its card and zone, using known prop groups
+    try:
+        with open(WORLD_PROPS, encoding="utf-8") as f:
+            known_props = set(json.load(f).get(level["id"], []))
+    except (OSError, json.JSONDecodeError):
+        known_props = set()
+        errors.append("contracts/world_props.json is missing or not valid JSON")
+    effects = level.get("world_effects", [])
+    by_req = {e["requirement"]: e for e in effects}
+    if len(by_req) != len(effects):
+        errors.append("world_effects: a requirement appears twice")
+    for r in sol["requirements"]:
+        e = by_req.get(r["id"])
+        if e is None:
+            errors.append(f"world_effects: nothing for requirement {r['id']}")
+            continue
+        if e["card"] != r["rule"]["card"] or e["zone"] != r["rule"]["zone"]:
+            errors.append(f"world_effects {r['id']}: card/zone do not match the requirement's rule")
+        if not e["hide_props"] and not e["show_props"]:
+            errors.append(f"world_effects {r['id']}: changes nothing")
+        for name in e["hide_props"] + e["show_props"]:
+            if name not in known_props:
+                errors.append(f"world_effects {r['id']}: prop group '{name}' is not listed in contracts/world_props.json")
+        low = e["caption"].lower()
+        for c_id, c in cards.items():
+            if c.get("decoy") and (c_id in low or c["label"].lower() in low):
+                errors.append(f"world_effects {r['id']}: caption mentions a decoy card")
+    for e in effects:
+        if e["requirement"] not in {r["id"] for r in sol["requirements"]}:
+            errors.append(f"world_effects: unknown requirement '{e['requirement']}'")
 
     # Scoring
     sc = level["scoring"]

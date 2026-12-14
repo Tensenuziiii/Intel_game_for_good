@@ -107,6 +107,25 @@ static func is_small_talk(text: String) -> bool:
 			return false
 	return any_greeting
 
+## Said when the player shows a clue the citizen has no reaction to. Same lines as
+## ai/cityai/npc.py NO_REACTION_LINES (a pytest keeps the two in step).
+const NO_REACTION_LINES: Array[String] = [
+	"I don't see what that has to do with me. Ask me about what I know.",
+	"Hmm. That is not something I can say much about. What else do you want to ask?",
+	"I cannot tell you anything about that. Ask me about my own day.",
+]
+
+## Cross-examination, offline: the citizen's written reaction to a clue the player holds. The link clue
+## comes from the level file, exactly like the AI service does it.
+static func presented_chat(npc: Dictionary, clues_found: Array, history: Array, presented: String) -> Dictionary:
+	for r in npc.get("clue_reactions", []):
+		if str((r as Dictionary).get("when_presented", "")) == presented:
+			var link: String = str(r.get("reveals_clue", ""))
+			var rev: Array = [link] if link != "" and not (link in clues_found) else []
+			return {"reply": str(r["says"]), "reveals_clues": rev, "source": "scripted", "latency_ms": 0, "presented_matched": true}
+	return {"reply": NO_REACTION_LINES[(history.size() / 2) % NO_REACTION_LINES.size()], "reveals_clues": [],
+		"source": "scripted", "latency_ms": 0, "presented_matched": false}
+
 ## Same idea as the real service's scripted reply: a real question gets the next fact the
 ## player has not heard yet, otherwise the citizen's lines take turns.
 static func scripted_chat(npc: Dictionary, clues_found: Array, history: Array, player_text: String) -> Dictionary:

@@ -205,3 +205,13 @@ Defaults < `ai\settings.json` < `CITY_AI_<NAME>` environment variables < flags.
 Validator checks added (`tools/validate_content.py`): duplicate zone, event and
 requirement ids; two requirements with the same card+zone rule (one card would score
 twice); a citizen's own fact or scripted line touching their own `will_not_say` list.
+
+
+## Cross-examination (`presented_clue_id`)
+
+`POST /npc/chat` accepts an optional `presented_clue_id`: a clue the player holds and is showing to the citizen.
+The server only honours it when the id is already in `clues_found`. If the NPC has a `clue_reactions` entry for it,
+the model words the reaction (it must pass `check_reply`, with the reaction's `says` as the allowed text, and keep the
+fact), otherwise the written `says` is used. The `link_*` clue always comes from the level file, never from the model.
+A clue with no reaction gets one of `NO_REACTION_LINES` and **no model call**. Offline, `local_rules.gd` does the same.
+`rules.py` is untouched, so scores and unlocks stay fully deterministic. Tests: `ai/tests/test_cross_examination.py`.

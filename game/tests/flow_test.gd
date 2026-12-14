@@ -73,6 +73,19 @@ func _initialize() -> void:
 		await _wait(2)
 	print("clues after talking: ", gs.clues_found)
 
+	# --- stations: walk up and press E, as a player would ---------------------------------
+	for sid in scene.stations.keys():
+		var sp: Vector3 = scene.stations[sid]["pos"]
+		scene.player.global_position = sp + Vector3(0, 0.1, -1.0 if sp.z > 0.0 else 1.0)
+		await _wait(3)
+		scene._update_npcs(0.1)
+		_check(scene._near_station == sid, "station %s is in range" % sid)
+		scene.inspect_station(sid)
+		await _wait(2)
+		_check(str(scene.stations[sid]["data"]["reveals_clue"]) in gs.clues_found, "station %s gave its clue" % sid)
+	if not scene.stations.is_empty():
+		await _shot("02b_station")
+
 	# --- the rain ------------------------------------------------------------------------------
 	var n_events: int = scene.events.size()
 	for i in n_events:
