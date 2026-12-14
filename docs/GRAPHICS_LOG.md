@@ -118,3 +118,9 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - Checked in a lineup of the player and six citizens under the KR Market sun (a throwaway script outside the repo), then `flow_test` 0 fails on krm_l1, krm_l2 and cmr_l1, and `hint_test` PASS on krm_l2.
 - The player uses the same `Person` rig, so the player gets the new body automatically. The player's colours and backpack were not redesigned.
 - Not done: faces are still simple shapes; hair is still low-poly caps and buns; the crowd figures are separate and unchanged; walk animation is still the old sine swing.
+
+**Loop 16 (characters) | Hair and faces | Why: hair was domes and boxes, and eyes were black dots | Changed: new `tools/blender/build_hair.py` (exports `hair.glb`, 344 faces: a scalp cap with a real hairline, a bun, long hair with front locks, a wrapped turban), `person.gd` (uses them for short, bun, long, cap and turban styles; old shapes remain as the fallback; the old ear spheres are skipped when the shaped head, which has its own ears, is present; eyes get a white behind the pupil, and brows are heavier) | FPS: not measured | Kept**
+- First two exports showed bare scalps: the cap was an open shape whose faces Blender flipped inward, and it was also smaller than the head near the crown, so it sat inside the skull. Fixed both, checked in a lineup of seven characters.
+- Checks: `flow_test` 0 fails on krm_l1, krm_l3 and cmr_l2; `hint_test` krm_l1 no failures.
+- Learned: an open Blender shape needs its faces pointed outward by hand, and a hair cap has to be a little larger than the head at every height, not just at the widest point.
+- Not done: the crowd figures still use their own simple heads; the player has not been redesigned (it uses the same body, clothes and hair now); no beards or moustache meshes (moustaches are still small boxes); the walk is still the old sine swing.

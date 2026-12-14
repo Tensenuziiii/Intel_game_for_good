@@ -149,8 +149,14 @@ func build(s: Dictionary) -> Node3D:
 		skull.scale = Vector3(0.95, 1.08, 1.0)
 	# face: eyes, nose, brows
 	for sx in [-1.0, 1.0]:
-		Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.128), 0.017, Color("14110f"), 1.0, 6)
-		Kit.box(_head, Vector3(0.052 * sx, 0.06, 0.135), Vector3(0.05, 0.008, 0.01), hair)
+		if modelled:   # a white of the eye behind the dark pupil, and a heavier brow
+			var white := Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.122), 0.022, Color("f1ece0"), 1.0, 6)
+			white.scale = Vector3(1.0, 0.75, 0.6)
+			Kit.sphere(_head, Vector3(0.052 * sx, 0.024, 0.138), 0.012, Color("14110f"), 1.0, 6)
+			Kit.box(_head, Vector3(0.052 * sx, 0.06, 0.134), Vector3(0.056, 0.012, 0.012), hair)
+		else:
+			Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.128), 0.017, Color("14110f"), 1.0, 6)
+			Kit.box(_head, Vector3(0.052 * sx, 0.06, 0.135), Vector3(0.05, 0.008, 0.01), hair)
 	Kit.sphere(_head, Vector3(0, -0.015, 0.15), 0.02, Color(skin.r * 0.92, skin.g * 0.88, skin.b * 0.88), 1.0, 6)
 	Kit.box(_head, Vector3(0, -0.06, 0.135), Vector3(0.05, 0.008, 0.01), Color(0.35, 0.12, 0.1))
 	_hair(_head, s.get("hair_style", "short"), hair, skin)
@@ -173,31 +179,55 @@ func _limb_pivot(p: Vector3) -> Node3D:
 	return n
 
 func _hair(head: Node3D, style: String, hair: Color, skin: Color) -> void:
-	# ears
-	for sx in [-1.0, 1.0]:
-		var ear := Kit.sphere(head, Vector3(0.146 * sx, -0.005, 0.0), 0.03, skin, 1.0, 6)
-		ear.scale = Vector3(0.5, 1.0, 0.8)
+	# hair meshes from tools/blender/build_hair.py; the old domes and boxes are the fallback
+	var m_cap := Models.mesh("hair", "cap")
+	var m_bun := Models.mesh("hair", "bun")
+	var m_long := Models.mesh("hair", "long")
+	var m_turban := Models.mesh("hair", "turban")
+	var shaped := m_cap != null and m_bun != null and m_long != null and m_turban != null
+	if Models.mesh("person", "head") == null:   # the shaped head has its own ears
+		for sx in [-1.0, 1.0]:
+			var ear := Kit.sphere(head, Vector3(0.146 * sx, -0.005, 0.0), 0.03, skin, 1.0, 6)
+			ear.scale = Vector3(0.5, 1.0, 0.8)
 	match style:
 		"short":
-			Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
-			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
+			if shaped:
+				Kit.mesh(head, m_cap, Vector3.ZERO, hair)
+			else:
+				Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
+				Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
 		"bun":
-			Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
-			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
-			Kit.sphere(head, Vector3(0, 0.1, -0.14), 0.07, hair, 1.0, 8)
+			if shaped:
+				Kit.mesh(head, m_cap, Vector3.ZERO, hair)
+				Kit.mesh(head, m_bun, Vector3.ZERO, hair)
+			else:
+				Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
+				Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
+				Kit.sphere(head, Vector3(0, 0.1, -0.14), 0.07, hair, 1.0, 8)
 		"long":
-			Kit.dome(head, Vector3(0, 0.055, -0.01), 0.17, hair)
-			Kit.box(head, Vector3(0, -0.12, -0.105), Vector3(0.31, 0.36, 0.08), hair)
-			Kit.box(head, Vector3(-0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
-			Kit.box(head, Vector3(0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
+			if shaped:
+				Kit.mesh(head, m_cap, Vector3.ZERO, hair)
+				Kit.mesh(head, m_long, Vector3.ZERO, hair)
+			else:
+				Kit.dome(head, Vector3(0, 0.055, -0.01), 0.17, hair)
+				Kit.box(head, Vector3(0, -0.12, -0.105), Vector3(0.31, 0.36, 0.08), hair)
+				Kit.box(head, Vector3(-0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
+				Kit.box(head, Vector3(0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
 		"cap":
-			Kit.dome(head, Vector3(0, 0.06, -0.005), 0.172, Color("d8d2c0"))
+			if shaped:
+				var capm := Kit.mesh(head, m_cap, Vector3(0, 0.004, 0.004), Color("d8d2c0"))
+				capm.scale = Vector3(1.07, 1.07, 1.06)
+			else:
+				Kit.dome(head, Vector3(0, 0.06, -0.005), 0.172, Color("d8d2c0"))
 			Kit.box(head, Vector3(0, 0.07, 0.16), Vector3(0.22, 0.015, 0.13), Color("d8d2c0"))
 			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.26, 0.1, 0.06), hair)
 		"turban":
-			Kit.dome(head, Vector3(0, 0.05, -0.005), 0.185, Color("e8e2d0"))
-			var band := Kit.torus(head, Vector3(0, 0.055, 0), 0.03, 0.17, Color("e8e2d0"))
-			band.scale = Vector3(1.0, 1.0, 1.0)
+			if shaped:
+				Kit.mesh(head, m_turban, Vector3.ZERO, Color("e8e2d0"))
+			else:
+				Kit.dome(head, Vector3(0, 0.05, -0.005), 0.185, Color("e8e2d0"))
+				var band := Kit.torus(head, Vector3(0, 0.055, 0), 0.03, 0.17, Color("e8e2d0"))
+				band.scale = Vector3(1.0, 1.0, 1.0)
 		"bald":
 			Kit.box(head, Vector3(0, -0.005, -0.105), Vector3(0.22, 0.06, 0.06), hair)
 
