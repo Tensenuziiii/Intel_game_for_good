@@ -12,11 +12,12 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmGate := preload("res://scripts/world/krm_gate.gd")
+const KrmBlock := preload("res://scripts/world/krm_block.gd")
 const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
 
 const STREET_E := 26.0      # far end of the approach street (the barricade; jam vehicles appear from behind it)
 const STREET_W := -2.0      # where the approach street opens into the plaza
-const ROW_Z := 6.4          # building fronts of the approach street (z = +-6.4)
+const ROW_Z := 5.5          # building fronts of the approach street (z = +-5.5: 11 m between facades; the OSM lanes behind the market are narrower still)
 const ROAD_HALF := 2.6      # the road strip down the middle
 const GATE_X := -14.0       # front plane of the heritage gate facade
 const HALL_END := -44.0
@@ -39,8 +40,8 @@ const MOOD := {
 
 ## Where background walkers and the crowd may drift: {x0, x1, z0, z1}. Walkable, away from stall counters.
 const LANES: Array = [
-	{"x0": -1.0, "x1": 25.0, "z0": -3.8, "z1": -2.8},      # approach street, north kerb side
-	{"x0": 6.0, "x1": 25.0, "z0": 2.8, "z1": 3.8},         # approach street, south kerb side
+	{"x0": -1.0, "x1": 25.0, "z0": -2.7, "z1": -1.7},      # approach street, north side of the lane
+	{"x0": 5.0, "x1": 25.0, "z0": 1.7, "z1": 2.7},         # approach street, south side of the lane
 	{"x0": -13.0, "x1": -3.0, "z0": -8.0, "z1": 8.0},      # plaza
 	{"x0": -43.0, "x1": 2.0, "z0": 9.5, "z1": 12.5},       # flower market, north edge of the deck
 	{"x0": -43.0, "x1": 2.0, "z0": 20.0, "z1": 22.5},      # flower market, south edge
@@ -58,7 +59,7 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	refs["mood"] = mood
 	refs["lanes"] = LANES
 	refs["kerb_z"] = 1000.0      # flat ground: crowd figures never step up onto a pavement
-	refs["jam_to"] = -6.0        # the stopped queue ends on the approach street, not in the plaza
+	refs["jam_to"] = 0.0         # the queue stops on the approach street (positions are set in layouts.gd:_jam_krm)
 	refs["probe_box"] = {"center": Vector3(-10.0, 5.0, 4.0), "size": Vector3(90.0, 12.0, 46.0)}
 	_ground(root, refs)
 	var shops := _approach_street(root, rng)
@@ -160,14 +161,13 @@ static func _approach_street(root: Node3D, rng: RandomNumberGenerator) -> Array:
 			var w := minf(rng.randf_range(5.0, 7.5), STREET_E - x)
 			if STREET_E - (x + w) < 3.0:
 				w = STREET_E - x   # the last building runs right up to the end of the street: no gap behind the barricade
-			var h := rng.randf_range(9.0, 15.0)
 			var holder := Node3D.new()
 			holder.position = Vector3(x + w * 0.5, 0.0, side * ROW_Z)
 			holder.rotation.y = 0.0 if side > 0.0 else PI
 			root.add_child(holder)
 			var ni := (idx + (0 if side > 0.0 else 3)) % names.size()
 			var kn := str(Street.SHOP_NAMES_KN[ni % Street.SHOP_NAMES_KN.size()]) if use_kn else ""
-			Street._building(holder, w, h, rng, Street.FACADES[rng.randi() % Street.FACADES.size()], str(names[ni]), kn)
+			var h := KrmBlock.build(holder, w, rng.randi_range(3, 5), rng, PLASTER[rng.randi() % PLASTER.size()], str(names[ni]), kn)
 			shops.append({"x": x + w * 0.5, "side": side, "w": w - 1.2, "bw": w, "h": h, "z": ROW_Z, "y0": 0.0})
 			x += w + 0.1
 			idx += 1
@@ -333,14 +333,15 @@ static func _overhead(root: Node3D) -> void:
 	var palette: Array[Color] = [Color("ffd27a"), Color("ff9a4a"), Color("fff0c0"), Color("ff7a5a")]
 	for x in [22.0, 15.0, 8.0, 1.0]:
 		Props.string_lights(root, Vector3(x, 6.2, -ROW_Z + 0.4), Vector3(x + 1.0, 6.2, ROW_Z - 0.4), 0.9, 14, palette)
-	Props.wire(root, Vector3(STREET_E, 7.4, -5.6), Vector3(STREET_W, 7.4, -5.6), 1.2)
-	Props.wire(root, Vector3(STREET_E, 7.0, 5.6), Vector3(STREET_W, 7.0, 5.6), 1.2)
-	for x in [18.0, 6.0]:
-		Props.elec_pole(root, Vector3(x, 0.0, -5.7), 0.0)
+	for k in 3:   # bundles of cables along both sides, and cross-street spans between the blocks
+		Props.wire(root, Vector3(STREET_E, 7.6 - k * 0.35, -ROW_Z + 0.5), Vector3(STREET_W, 7.6 - k * 0.35, -ROW_Z + 0.5), 1.1)
+		Props.wire(root, Vector3(STREET_E, 7.2 - k * 0.35, ROW_Z - 0.5), Vector3(STREET_W, 7.2 - k * 0.35, ROW_Z - 0.5), 1.1)
+	for x in [24.0, 17.0, 10.0, 3.0]:
+		Props.wire(root, Vector3(x, 6.9, -ROW_Z + 0.3), Vector3(x + 0.8, 7.2, ROW_Z - 0.3), 0.7)
 
 static func _lamps(root: Node3D) -> void:
-	Props.lamp_post(root, Vector3(20.0, 0.0, 4.9), true, PI)
-	Props.lamp_post(root, Vector3(3.0, 0.0, -4.9), false, 0.0)
+	Props.lamp_post(root, Vector3(3.0, 0.0, 3.3), true, PI)
+	Props.lamp_post(root, Vector3(24.6, 0.0, -3.2), false, 0.0)
 	Props.lamp_post(root, Vector3(-8.0, 0.0, 7.5), true, PI)
 	Props.lamp_post(root, Vector3(-24.0, 0.0, 8.8), false, PI)
 

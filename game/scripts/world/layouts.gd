@@ -8,6 +8,7 @@ const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const Scatter := preload("res://scripts/world/scatter.gd")
+const KrmBlock := preload("res://scripts/world/krm_block.gd")
 
 ## How each citizen looks. Names and what they say come from the level files, never from here.
 const LOOKS: Dictionary = {
@@ -146,6 +147,22 @@ static func update_walkers(refs: Dictionary, delta: float) -> void:
 			n.position.x = hi
 		n.rotation.y = Kit.yaw_to(signf(float(w["speed"])), 0.0)
 
+## The Level 1 queue, sized for the 6.6 m lane of the narrowed approach street (the standard group needs a 9 m road).
+static func _jam_krm(root: Node3D, refs: Dictionary) -> void:
+	var jam := Node3D.new()
+	jam.name = "Jam"
+	jam.visible = false
+	root.add_child(jam)
+	Props.auto(jam, Vector3(19.0, 0, -1.4), PI / 2.0, Color("f0b21a"), Color("2f7a4a"))
+	Props.auto(jam, Vector3(21.5, 0, 0.9), -PI / 2.0, Color("e0a010"), Color("2f7a4a"))
+	Props.auto(jam, Vector3(23.6, 0, -1.2), PI / 2.0, Color("f0b21a"), Color("2f7a4a"))
+	Props.scooter(jam, Vector3(17.0, 0, 1.6), PI / 2.0, Color("2563b8"))
+	Props.scooter(jam, Vector3(17.6, 0, 0.4), PI / 2.0 + 0.3, Color("c0392b"))
+	Props.scooter(jam, Vector3(25.0, 0, 0.2), -PI / 2.0, Color("2f9e8f"))
+	Props.van(jam, Vector3(14.0, 0, -0.2), PI / 2.0, Color("eceff4"), "")
+	Kit.set_solid(jam, false)
+	refs["jam"] = jam
+
 static func _jam(root: Node3D, refs: Dictionary, with_van: bool) -> void:
 	var jam := Node3D.new()
 	jam.name = "Jam"
@@ -179,19 +196,33 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	Props.auto(root, Vector3(2.6, 0.0, 4.6), PI / 2.0)
 	Props.auto(root, Vector3(-0.4, 0.0, 6.6), PI / 2.0 + 0.04, Color("e0a010"))
 	spots["auto_driver"] = _spot(Vector3(0.9, 0.0, 3.5), Vector3(0.9, 0.0, 0.0))
-	# approach street: stalls on both sides, vendors behind the counters
-	Props.stall(root, Vector3(20.0, 0.0, 4.7), 0.0, "veg", 5)
-	_bg_vendor(root, Vector3(20.0, 0.0, 5.6), -1.0, 0, refs)
-	Props.stall(root, Vector3(11.0, 0.0, 4.7), 0.0, "fruit", 6)
-	_bg_vendor(root, Vector3(11.0, 0.0, 5.6), -1.0, 4, refs)
-	Props.stall(root, Vector3(22.0, 0.0, -4.7), PI, "fruit", 10)
-	_bg_vendor(root, Vector3(22.0, 0.0, -5.6), 1.0, 1, refs)
-	Props.stall(root, Vector3(13.0, 0.0, -4.7), PI, "veg", 9)
-	_bg_vendor(root, Vector3(13.0, 0.0, -5.6), 1.0, 2, refs)
-	Props.stall(root, Vector3(4.5, 0.0, -4.7), PI, "flowers", 11)
-	Props.crate_stack(root, Vector3(16.5, 0.0, 5.6), 0.0, 4, 5)
-	Props.sacks(root, Vector3(8.0, 0.0, -5.4), 4, 3)
-	Props.scooter(root, Vector3(24.0, 0.0, 5.4), 0.4, Color("2f9e8f"))
+	# approach street (Z3): 11 m between facades, a 6.6 m lane, stalls on both sides with autos nose-in, lean-tos against the walls
+	var rng3 := RandomNumberGenerator.new()
+	rng3.seed = 33
+	var extra: Array = []   # things the margin scatter must keep clear of: Vector2(x, z)
+	for sx in [23.0, 18.0, 12.5, 8.5]:                       # south side, front to the lane (-Z)
+		Props.stall(root, Vector3(sx, 0.0, 3.9), 0.0, ["veg", "fruit", "flowers", "veg"][int(sx) % 4], 5 + int(sx))
+		extra.append(Vector2(sx, 3.9))
+	for sx in [22.0, 17.5, 13.0, 8.5, 4.0, 0.0]:             # north side, front to the lane (+Z)
+		Props.stall(root, Vector3(sx, 0.0, -3.9), PI, ["fruit", "veg", "flowers", "fruit", "veg", "flowers"][int(sx) % 6], 9 + int(sx))
+		extra.append(Vector2(sx, -3.9))
+	for v in [Vector3(23.0, 0.0, 4.8), Vector3(12.5, 0.0, 4.8)]:
+		_bg_vendor(root, v, -1.0, int(v.x) % 6, refs)
+	for v in [Vector3(22.0, 0.0, -4.8), Vector3(13.0, 0.0, -4.8), Vector3(4.0, 0.0, -4.8)]:
+		_bg_vendor(root, v, 1.0, (int(v.x) + 2) % 6, refs)
+	Props.auto(root, Vector3(5.5, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))      # nose-in to the south side
+	Props.auto(root, Vector3(10.9, 0.0, -1.9), 0.0, Color("e8a817"), Color("2f7a4a"))   # and to the north side
+	Props.auto(root, Vector3(15.2, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))
+	extra.append_array([Vector2(5.5, 1.9), Vector2(10.9, -1.9), Vector2(15.2, 1.9)])
+	for lx in [19.75, 15.25, 6.25]:
+		KrmBlock.lean_to(root, Vector3(lx, 0.0, -5.4), 0.0, 1.6, rng3)     # north wall: front toward +Z (the lane)
+		extra.append(Vector2(lx, -4.4))
+	for lx in [20.5, 14.0]:
+		KrmBlock.lean_to(root, Vector3(lx, 0.0, 5.4), PI, 1.9, rng3)       # south wall: front toward -Z
+		extra.append(Vector2(lx, 4.4))
+	Props.cart(root, Vector3(18.2, 0.0, 0.2), 0.3, "cargo", 31)          # a goods carrier with a load, parked in the lane
+	Props.scooter(root, Vector3(24.2, 0.0, 3.0), 0.4, Color("2f9e8f"))
+	Scatter.street(root, extra, 21)
 	# the flower market under the flyover: two rows of stalls, sacks and crates
 	for k in 4:
 		var sx := -12.0 - k * 8.0
@@ -210,7 +241,7 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	for sz in [-6.2, 6.2]:
 		Props.stall(root, Vector3(-12.1, 0.0, sz), -PI / 2.0, "flowers", 50 + int(sz))
 		_bg_vendor(root, Vector3(-13.1, 0.0, sz), 0.0, 3 if sz < 0.0 else 5, refs, 1.0)
-	for sp in [Vector3(-3.0, 0.0, 7.6), Vector3(5.5, 0.0, -5.6), Vector3(-26.0, 0.0, 12.6)]:
+	for sp in [Vector3(-3.0, 0.0, 7.6), Vector3(25.2, 0.0, -2.9), Vector3(-26.0, 0.0, 12.6)]:
 		KrmWorld.sign_pole(root, sp, ["AUTO STAND", "NO HORN ZONE", "MARKET ENTRY"][int(absf(sp.x)) % 3])
 	# yellow-over-green autos parked at the edge of the market, and handcarts with loads
 	Props.auto(root, Vector3(-26.0, 0.0, 10.3), PI / 2.0, Color("f0b21a"), Color("2f7a4a"))
@@ -228,7 +259,7 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		_bg_vendor(root, Vector3(hx, 0.0, -7.5), 1.0, k, refs)
 		Props.stall(root, Vector3(hx, 0.0, 6.6), 0.0, "fruit", 40 + k)
 		_bg_vendor(root, Vector3(hx, 0.0, 7.5), -1.0, k + 3, refs)
-	_jam(root, refs, true)
+	_jam_krm(root, refs)
 	_walkers(root, refs, 7, 11)
 	return {"npc_spots": spots, "spawn": Vector3(23.0, 0.0, 0.5), "spawn_face": Vector3(-1, 0, 0)}
 
