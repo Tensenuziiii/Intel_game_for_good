@@ -32,10 +32,10 @@ const WORLD_Z1 := 30.0
 ## Daylight grade for KR Market, aimed at the POLYGON-City references (docs/refs/look/g2, g3): a warm sun at ~48 degrees
 ## against a cool sky, so lit surfaces go warm and shadowed ones go cool. Targets are in docs/look/00_baseline.md.
 const MOOD := {
-	"sky_top": Color("5582c2"), "sky_hor": Color("b4c8e2"), "ground": Color("8a8478"),
-	"ambient": Color("8fa3c6"), "ambient_e": 0.92,
-	"sun": Color("ffdfae"), "sun_e": 1.6, "sun_rot": Vector3(-48.0, 40.0, 0.0),
-	"fog": Color("c6d2e2"), "fog_d": 0.004,
+	"sky_top": Color("6a92c4"), "sky_hor": Color("f4d9b4"), "ground": Color("8f7e68"),
+	"ambient": Color("c9a98c"), "ambient_e": 0.98,
+	"sun": Color("ffc882"), "sun_e": 1.7, "sun_rot": Vector3(-46.0, 40.0, 0.0),
+	"fog": Color("efd2ae"), "fog_d": 0.0085,
 }
 
 ## After the drizzle (brief: sun -40%, grey-blue sky, saturation -10%, contrast -5%, blacks still lifted, 3 s tween).
@@ -43,7 +43,7 @@ const MOOD := {
 const RAIN_MOOD := {
 	"sky_top": Color("5d7590"), "sky_hor": Color("a3b0c0"), "ground": Color("6e6c68"),
 	"ambient": Color("90a0b8"), "ambient_e": 1.18,
-	"sun": Color("dfe6f2"), "sun_e": 0.96,          # 1.6 * 0.6
+	"sun": Color("dfe6f2"), "sun_e": 1.02,          # 1.7 * 0.6
 	"fog": Color("aebbca"), "fog_d": 0.0065,
 }
 const RAIN_GRADE := {"saturation": 1.08, "contrast": 0.95}   # 1.2 * 0.9 and 1.0 * 0.95
@@ -198,7 +198,8 @@ static func _mass(root: Node3D, x0: float, x1: float, z0: float, z1: float, h: f
 	Kit.box(root, c, s, col)
 	Kit.collider(root, c, s)
 
-const PLASTER: Array[Color] = [Color("c4a484"), Color("b98f6f"), Color("cdb99a"), Color("b0a08a"), Color("c9a08a"), Color("a8957c"), Color("bfae92")]
+## Warm Indian-street plaster, from the references: ochre, terracotta, saffron, dusty pink, faded turquoise, lilac, cream.
+const PLASTER: Array[Color] = [Color("d9a24e"), Color("c4693f"), Color("e3c58a"), Color("d49a8a"), Color("7fb3a8"), Color("b9a0c4"), Color("e8d2a6"), Color("b5502f")]
 
 static func _masses(root: Node3D, rng: RandomNumberGenerator) -> void:
 	var f := PLASTER
@@ -249,7 +250,7 @@ static func _hall(root: Node3D) -> void:
 	var x0 := GATE_X - 3.6
 	var len := x0 - HALL_END
 	var cx := (x0 + HALL_END) * 0.5
-	var wall := Color("b7a283")
+	var wall := Color("dcc59c")
 	for s in [-1.0, 1.0]:
 		var c := Vector3(cx, 4.0, s * 9.0)
 		Kit.box(root, c, Vector3(len, 8.0, 0.5), wall)
@@ -268,9 +269,9 @@ static func _flyover(root: Node3D) -> void:
 	var cz := (FLY_Z0 + FLY_Z1) * 0.5
 	var concrete := Color("8b8a86")
 	Kit.box(root, Vector3(cx, FLY_CLEAR + 0.5, cz), Vector3(len, 1.0, FLY_Z1 - FLY_Z0), concrete)
-	Kit.box(root, Vector3(cx, FLY_CLEAR - 0.01, cz), Vector3(len, 0.06, FLY_Z1 - FLY_Z0), Color("3c3a38"))   # dark underside
+	Kit.box(root, Vector3(cx, FLY_CLEAR - 0.01, cz), Vector3(len, 0.06, FLY_Z1 - FLY_Z0), Color("4a3f38"))   # dark underside
 	for gz in [-3.0, 0.0, 3.0]:
-		Kit.box(root, Vector3(cx, FLY_CLEAR - 0.27, cz + gz), Vector3(len, 0.5, 0.4), Color("56524e"))        # girders
+		Kit.box(root, Vector3(cx, FLY_CLEAR - 0.27, cz + gz), Vector3(len, 0.5, 0.4), Color("5e514a"))        # girders
 	for sz in [FLY_Z0 + 0.15, FLY_Z1 - 0.15]:
 		Kit.box(root, Vector3(cx, FLY_CLEAR + 0.12, sz), Vector3(len, 0.5, 0.3), concrete.darkened(0.12))     # edge beam
 		Kit.box(root, Vector3(cx, FLY_CLEAR + 1.18, sz), Vector3(len, 0.32, 0.3), concrete.lightened(0.05))   # kerb under the railing

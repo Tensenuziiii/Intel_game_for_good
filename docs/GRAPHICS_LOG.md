@@ -86,3 +86,9 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - Tests: `walk_check` 0 problems on krm_l1, krm_l2 and cmr_l1; `flow_test` krm_l1 0 fails; `hint_test` krm_l2 no failures.
 - Learned: shaping just the two most visible parts (front and roof) gives most of the look for 112 faces.
 - Eight loops are done, so I stop here for this session as the plan says.
+
+**Loop 9 (KR Market) | Palette and atmosphere to match the warm Indian references | Why: the redesign was tuned to a cool blue-sky look, but the references are warm, golden and hazy | Changed: `krm_world.gd` (MOOD: warm golden-hour sun 1.7 at 46 degrees, cream haze fog, warm sand ambient, softer sky; rain sun energy scaled to 1.02 so `weather_check` keeps its 40% ratio; PLASTER palette: ochre, terracotta, saffron, dusty pink, faded turquoise, lilac, cream, rust; warmer hall wall, flyover underside and girders), `surface_shader.gd` (wall streaks 0.22 to 0.12, because they looked like corrugated stripes on very large walls) | FPS: not measured | Kept**
+- First try gave very saturated flat orange hall walls with stripes. Second try: cream-ochre hall walls and softer streaks. Better.
+- Checks: `weather_check` ALL PASS, `flow_test` krm_l1 0 fails, `hint_test` no failures. `layout_check` was not re-run (only colours and light changed).
+- Palette in use now: golden sun `#ffc882`, cream haze `#efd2ae`, warm ambient `#c9a98c`, plaster ochre `#d9a24e`, terracotta `#c4693f`, rust `#b5502f`, dusty pink `#d49a8a`, turquoise `#7fb3a8`, lilac `#b9a0c4`, cream `#e8d2a6`.
+- Still missing compared with the references: arched shop openings and carved balconies on the approach street, hanging cloth and saris over shop fronts, painted signboards in strong red and magenta, rooftop water tanks and dishes, and more colour variety on the flyover market floor.

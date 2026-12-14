@@ -10,7 +10,7 @@ const GRAIN_SCALE := 0.45      # texture repeats per metre (fine grain)
 const BLOTCH_SCALE := 0.07     # big soft patches (uneven paint, patched plaster)
 const GRAIN_STRENGTH := 0.22
 const BLOTCH_STRENGTH := 0.30
-const STREAK_STRENGTH := 0.22  # vertical rain streaks on walls
+const STREAK_STRENGTH := 0.12  # vertical rain streaks on walls
 const GRIME_HEIGHT := 2.2      # metres: darker, dirtier wall bases
 const GRIME_STRENGTH := 0.28
 
