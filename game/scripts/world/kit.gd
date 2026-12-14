@@ -93,6 +93,14 @@ static func prism(parent: Node, pos: Vector3, size: Vector3, c: Color, rot_y: fl
 	return mi
 
 ## An invisible solid box so the player cannot walk through things.
+## Turns every collider under `node` on or off. Hidden props (the jam before the rain)
+## must not be invisible walls.
+static func set_solid(node: Node, on: bool) -> void:
+	for child in node.get_children():
+		if child is CollisionShape3D:
+			(child as CollisionShape3D).disabled = not on
+		set_solid(child, on)
+
 static func collider(parent: Node, pos: Vector3, size: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.position = pos

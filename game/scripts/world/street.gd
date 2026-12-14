@@ -21,6 +21,10 @@ const MOODS: Dictionary = {
 	"spr_l1": {"sky_top": Color("6c84ac"), "sky_hor": Color("e6dcc8"), "ground": Color("8a8478"), "ambient": Color("a6aab8"), "ambient_e": 1.0,
 		"sun": Color("fff0d0"), "sun_e": 0.95, "sun_rot": Vector3(-36, 40, 0), "fog": Color("d4ccbc"), "fog_d": 0.009},
 }
+## A clear weekday morning outside the college.
+const CMR_MOOD := {"sky_top": Color("4f86d0"), "sky_hor": Color("ffe2b8"), "ground": Color("8a8070"), "ambient": Color("a9b6cc"), "ambient_e": 1.0,
+	"sun": Color("fff1d6"), "sun_e": 1.2, "sun_rot": Vector3(-24, 118, 0), "fog": Color("e9dcc6"), "fog_d": 0.008}
+
 const RAIN_MOOD := {"sky_top": Color("3b434f"), "sky_hor": Color("8d949e"), "ground": Color("4c5058"), "ambient": Color("7c828e"), "ambient_e": 0.8,
 	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Color("8e969f"), "fog_d": 0.028}
 
@@ -28,6 +32,7 @@ const FACADES: Array[Color] = [Color("d4a373"), Color("c07a63"), Color("8fb0a2")
 
 const SHOP_NAMES := {
 	"krm": ["JASMINE STORES", "SRI LAKSHMI FLOWERS", "FRESH VEGETABLES", "BANGALORE TRADERS", "NEW AMBIKA STORES", "FRUIT CENTRE", "MARIGOLD TRADERS", "RAJU PROVISIONS", "SAI TEA CENTRE", "VINAYAKA STORES"],
+	"cmr": ["XEROX AND PRINTS", "JUICE CORNER", "STATIONERY MART", "TEA POINT", "BAKERY AND SWEETS", "MOBILE ACCESSORIES", "MEDICAL STORE", "BOOK CENTRE", "DARSHINI CAFE", "PG FOR STUDENTS"],
 	"spr": ["LAPTOP ZONE", "CCTV AND SECURITY", "CABLE HOUSE", "NEW MOBILE CARE", "PC PARTS", "RAM AND SSD", "COMPUTER SPARES", "POWER BANK HUB", "SERVICE CENTRE"],
 }
 
@@ -37,12 +42,13 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id)
 	var prefix := level_id.substr(0, 3)
-	var mood: Dictionary = MOODS.get(level_id, MOODS["krm_l1"])
+	var mood: Dictionary = CMR_MOOD if prefix == "cmr" else MOODS.get(level_id, MOODS["krm_l1"])
 	refs["mood"] = mood
 	_ground(root, refs, rng)
 	_buildings(root, rng, prefix)
+	_street_ends(root, rng, prefix)
 	_backdrop(root, rng)
-	_overhead(root, rng, mood)
+	_overhead(root, rng, mood, prefix)
 	_lamps(root)
 	_environment(root, refs, mood)
 	_flood_and_puddles(root, refs, rng)
@@ -109,6 +115,9 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String) -> void:
 	var names: Array = SHOP_NAMES.get(prefix, SHOP_NAMES["krm"])
 	for side in [1.0, -1.0]:
+		if prefix == "cmr" and side < 0.0:
+			_campus(root, rng)
+			continue
 		var x := -HALF_LEN - 3.0
 		var idx := 0
 		while x < HALF_LEN + 3.0:
@@ -167,6 +176,95 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	if rng.randf() < 0.4:
 		Kit.box(n, Vector3(rng.randf_range(-w * 0.3, w * 0.3), 5.4, -0.55), Vector3(0.05, 1.3, 0.5), [Color("e0574a"), Color("f2b134"), Color("2f9e8f")][rng.randi() % 3])
 
+# ---- the college side of the road (cmr levels) -------------------------------------------------
+## A compound wall with a gate in the middle, trees inside, and the academic block behind.
+## The gate is decoration: the level is about getting to it, so the player stays on the road side.
+static func _campus(root: Node3D, rng: RandomNumberGenerator) -> void:
+	var wall := Color("e6dcc4")
+	var coping := Color("a8442f")
+	for seg in [[-HALF_LEN - 3.5, -4.2], [4.2, HALF_LEN + 3.5]]:
+		var x0: float = seg[0]
+		var x1: float = seg[1]
+		var cx := (x0 + x1) * 0.5
+		Kit.box(root, Vector3(cx, 1.1, -8.25), Vector3(x1 - x0, 2.2, 0.3), wall)
+		Kit.box(root, Vector3(cx, 2.27, -8.25), Vector3(x1 - x0, 0.14, 0.42), coping)
+		var n := int((x1 - x0) / 3.0)
+		for k in n + 1:
+			Kit.box(root, Vector3(x0 + k * (x1 - x0) / n, 1.2, -8.1), Vector3(0.36, 2.4, 0.2), wall.darkened(0.08))
+	# the gate: two pillars, a name board, a raised boom barrier and the guard's cabin
+	for gx in [-4.0, 4.0]:
+		Kit.box(root, Vector3(gx, 1.7, -8.25), Vector3(0.9, 3.4, 0.9), Color("7a2e2a"))
+		Kit.box(root, Vector3(gx, 3.5, -8.25), Vector3(1.1, 0.2, 1.1), Color("d9b46a"))
+	Kit.box(root, Vector3(0, 3.95, -8.25), Vector3(8.8, 0.9, 0.3), Color("1f3b6e"))
+	Kit.label3d(root, Vector3(0, 3.95, -8.08), "CMR INSTITUTE OF TECHNOLOGY", 44, Color("fff4d9"), 0.0, 0.011)
+	Kit.box(root, Vector3(-3.4, 0.6, -8.0), Vector3(0.3, 1.2, 0.3), Color("30343c"))
+	var boom := Kit.box(root, Vector3(-3.4, 2.4, -8.0), Vector3(0.12, 3.6, 0.12), Color("e0574a"))
+	boom.rotation.z = 0.12
+	Kit.box(root, Vector3(5.6, 1.3, -9.8), Vector3(2.0, 2.6, 2.0), Color("d8d2c0"))
+	Kit.box(root, Vector3(5.6, 1.6, -8.79), Vector3(1.4, 0.8, 0.04), Color("1f2a38"))
+	Kit.box(root, Vector3(5.6, 2.7, -9.8), Vector3(2.3, 0.15, 2.3), coping)
+	# inside: driveway, trees, the academic block
+	Kit.box(root, Vector3(0, 0.005, -16.0), Vector3(7.6, 0.02, 15.0), Color("55524c"))
+	for k in 12:
+		var tx := -27.0 + k * 4.9
+		if absf(tx) < 5.0:
+			continue
+		var tz := -10.6 - rng.randf() * 1.2
+		Kit.cyl(root, Vector3(tx, 1.4, tz), 0.18, 2.8, Color("6b4a32"), -1.0, 6)
+		Kit.sphere(root, Vector3(tx, 3.6, tz), rng.randf_range(1.5, 2.0), Color("3f7a3a"), 0.9, 8)
+		Kit.sphere(root, Vector3(tx + 0.6, 4.4, tz + 0.3), rng.randf_range(1.0, 1.4), Color("4f8f45"), 0.9, 8)
+	var block := Color("dcd4c2")
+	Kit.box(root, Vector3(0, 8.0, -27.0), Vector3(36.0, 16.0, 10.0), block)
+	Kit.box(root, Vector3(0, 16.2, -27.0), Vector3(36.4, 0.4, 10.4), block.darkened(0.15))
+	for row in 4:
+		for col in 15:
+			Kit.box(root, Vector3(-15.4 + col * 2.2, 2.6 + row * 3.6, -21.96), Vector3(1.4, 1.6, 0.06), Color("2b3a52"))
+	Kit.box(root, Vector3(-26.0, 6.0, -24.0), Vector3(12.0, 12.0, 8.0), block.darkened(0.05))
+	Kit.box(root, Vector3(26.0, 5.0, -24.0), Vector3(12.0, 10.0, 8.0), block.darkened(0.05))
+
+# ---- both ends of the street ------------------------------------------------------------------
+## The block ends at a cross road with a row of buildings facing us, and a striped
+## barricade stands exactly where the invisible wall is, so the edge of the level
+## reads as "road closed" instead of an empty fog you can't walk into.
+static func _street_ends(root: Node3D, rng: RandomNumberGenerator, prefix: String) -> void:
+	var names: Array = SHOP_NAMES.get(prefix, SHOP_NAMES["krm"])
+	for sx in [-1.0, 1.0]:
+		# the cross road and the far pavement
+		Kit.box(root, Vector3(sx * (HALF_LEN + 5.5), -0.1, 0), Vector3(7.0, 0.2, 50.0), Color("3a3a40"))
+		Kit.box(root, Vector3(sx * (HALF_LEN + 9.0), KERB_H * 0.5, 0), Vector3(1.6, KERB_H, 50.0), Color("77726b"))
+		for i in 12:
+			Kit.box(root, Vector3(sx * (HALF_LEN + 5.5), 0.006, -22.0 + i * 4.0), Vector3(0.12, 0.012, 2.0), Color("e8e2c8"))
+		# a row of shops facing down our street
+		var z := -24.0
+		var idx := 3
+		while z < 24.0:
+			var w := rng.randf_range(5.0, 7.5)
+			var h := rng.randf_range(8.5, 14.0)
+			var holder := Node3D.new()
+			holder.position = Vector3(sx * (HALF_LEN + 9.8), 0, z + w * 0.5)
+			holder.rotation.y = sx * PI / 2.0
+			root.add_child(holder)
+			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[idx % names.size()]))
+			z += w + 0.1
+			idx += 1
+		_barricade(root, sx * (HALF_LEN + 0.15), sx)
+
+static func _barricade(root: Node3D, x: float, facing: float) -> void:
+	var yellow := Color("f2c230")
+	var black := Color("1f1f24")
+	for k in 7:
+		var zc := -6.6 + k * 2.2
+		var y0 := KERB_H if absf(zc) > 4.5 else 0.0
+		for dz in [-0.95, 0.95]:
+			Kit.box(root, Vector3(x, y0 + 0.5, zc + dz), Vector3(0.08, 1.0, 0.08), Color("cfd3da"))
+		for board_y in [0.55, 0.95]:
+			Kit.box(root, Vector3(x, y0 + board_y, zc), Vector3(0.06, 0.22, 2.1), yellow)
+			for s in 4:
+				Kit.box(root, Vector3(x - facing * 0.035, y0 + board_y, zc - 0.78 + s * 0.52), Vector3(0.01, 0.22, 0.24), black)
+	var sign_x := x - facing * 0.06
+	Kit.box(root, Vector3(x, 1.6, 0.0), Vector3(0.06, 0.62, 3.6), Color("c0392b"))
+	Kit.label3d(root, Vector3(sign_x - facing * 0.01, 1.6, 0.0), "ROAD CLOSED", 40, Color("fff4d9"), -facing * PI / 2.0, 0.011)
+
 # ---- distant skyline ------------------------------------------------------------------------
 static func _backdrop(root: Node3D, rng: RandomNumberGenerator) -> void:
 	for i in 26:
@@ -182,9 +280,11 @@ static func _backdrop(root: Node3D, rng: RandomNumberGenerator) -> void:
 	Kit.box(root, Vector3(46, 10, 0), Vector3(8, 20, 40), Color("39425c"))
 
 # ---- wires, bunting, string lights ---------------------------------------------------------------
-static func _overhead(root: Node3D, rng: RandomNumberGenerator, mood: Dictionary) -> void:
+static func _overhead(root: Node3D, rng: RandomNumberGenerator, mood: Dictionary, prefix: String = "krm") -> void:
 	var palette: Array[Color] = [Color("ffd27a"), Color("ff9a4a"), Color("fff0c0"), Color("ff7a5a")]
 	for i in 5:
+		if prefix == "cmr":
+			break   # no festival lights across a main road outside a college
 		var x := -20.0 + i * 10.0
 		Props.string_lights(root, Vector3(x, 6.2, -7.6), Vector3(x + 1.5, 6.2, 7.6), 0.9, 16, palette)
 	for i in 6:

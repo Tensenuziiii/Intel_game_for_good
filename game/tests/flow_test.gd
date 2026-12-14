@@ -36,6 +36,7 @@ func _initialize() -> void:
 	var ai: Node = root.get_node("AiClient")
 	var settings: Node = root.get_node("Settings")
 	settings.tutorial_done = true
+	settings.min_reply_seconds = 0.0   # the 3 s "thinking" pause is checked in hint_test.gd
 	gs.unlocked_levels.assign(["krm_l1"])
 	gs.best_scores.clear()
 	await ai.check_health()
@@ -155,15 +156,17 @@ func _initialize() -> void:
 			targets.append(t)
 	if targets.is_empty():
 		print("note: %s is the last level of its chain, nothing to unlock" % level_id)
-	elif plan_n == 3 and expected >= sc["unlock_next_at"]:
-		var unlocked := false
+	else:
+		# the rule comes from the level file: one attempt at or above unlock_next_at opens the next level
+		var should: bool = expected >= int(sc["unlock_next_at"])
+		var all_open := true
+		var any_open := false
 		for t in targets:
-			unlocked = unlocked or gs.is_unlocked(t)
-		_check(unlocked, "next level unlocked after passing the threshold")
-	elif plan_n < 3:
-		var locked := true
-		for t in targets:
-			locked = locked and not gs.is_unlocked(t)
-		_check(locked, "a partial plan does not unlock the next level")
+			all_open = all_open and gs.is_unlocked(t)
+			any_open = any_open or gs.is_unlocked(t)
+		if should:
+			_check(all_open, "%d points (threshold %d) unlocks %s" % [expected, int(sc["unlock_next_at"]), targets])
+		else:
+			_check(not any_open, "%d points (threshold %d) does not unlock %s" % [expected, int(sc["unlock_next_at"]), targets])
 	print("RESULT fails=", _fails)
 	quit(_fails)

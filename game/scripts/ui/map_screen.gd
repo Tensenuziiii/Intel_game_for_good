@@ -183,8 +183,8 @@ func _fill_detail() -> void:
 
 func _level_card(lv: Dictionary) -> Control:
 	var id := str(lv["id"])
-	var unlocked := GameState.is_unlocked(id)
-	var best := GameState.best_score(id)
+	var unlocked: bool = GameState.is_unlocked(id)
+	var best: int = GameState.best_score(id)
 	var threshold := int(lv.get("scoring", {}).get("unlock_next_at", 0))
 	var card := UI.panel(Color("1c2744") if unlocked else Color("141c31"), UI.SAFFRON if unlocked else UI.SLATE, 14, 2 if unlocked else 1, 16)
 	var v := UI.vbox(8)
