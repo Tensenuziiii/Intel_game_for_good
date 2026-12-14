@@ -29,7 +29,7 @@ static func _inst(parent: Node, mesh: Mesh, pos: Vector3, c: Color, rough: float
 	mi.mesh = mesh
 	mi.material_override = mat(c, rough, emit)
 	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# casts sun shadows (they are only drawn when the sun has shadows on: Medium and High)
 	parent.add_child(mi)
 	return mi
 

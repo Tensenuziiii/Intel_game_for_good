@@ -47,7 +47,11 @@ static func _emit(into: Node3D, groups: Dictionary, victims: Array[Node]) -> voi
 		var merged := MeshInstance3D.new()
 		merged.mesh = st.commit()
 		merged.material_override = g["mat"]
-		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# the group keeps casting sun shadows; glowing or see-through groups do not
+		var gm: Material = g["mat"]
+		var glowing := gm is StandardMaterial3D and ((gm as StandardMaterial3D).emission_enabled or (gm as StandardMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
+		if glowing:
+			merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		into.add_child(merged)
 	for v in victims:
 		v.get_parent().remove_child(v)

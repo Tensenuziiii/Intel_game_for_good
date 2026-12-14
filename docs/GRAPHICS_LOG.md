@@ -2,51 +2,36 @@
 
 ## STATUS FOR HUMAN (read this first)
 
-**Stopped at Loop 0. Nothing in the game looks different yet.** The loop needs a running Godot 4.8 to take screenshots and read FPS. This dev container has neither Godot 4 (only Godot 3 exists in its package list) nor Blender, and no GPU. So I did not guess any look, score or FPS.
+**Setup changed:** Godot 4.8 and Blender 4.0.2 are now installed in the dev container, and the game renders here with the Mobile renderer through software Vulkan (lavapipe). Screenshots are real. **FPS from this path is meaningless**, and per your instruction FPS is not tracked for now.
 
-**Done**
-- `docs/STYLE_TARGET.md` written from the 14 reference images. A note was added: the goal is a *similar* look, not a copy (no real shop names, logos or readable sign text).
-- `game/tests/graphics_poses.txt`: the 6 fixed camera poses (derived from code, not yet seen in a render).
-- `tools/capture_poses.ps1`: captures all 6 poses at 1920x1080 on your laptop (written but **not tested**).
-- `docs/ASSET_LICENSES.md` (empty, nothing downloaded) and this log. `docs/PERF_LOG.md` already exists and still has no measured numbers.
-- F3 overlay now shows FPS, frame ms, draw calls and objects. F12 saves a screenshot (both done earlier, still **untested**).
+**Done:** Loop 0 (baseline shots of all 6 poses, rubric) and Loop 1 (sun shadows, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1.
+**Not done / blocked:** nothing blocked. No FPS numbers, so the performance score is not given. F3 and F12 are still untested by a human.
+**3 best next steps:** (1) ground and wall textures, made by script, with colour tint per shop; (2) tone down the blown-out pale-yellow shop interiors and add depth to them; (3) stall and cart models from Blender scripts.
 
-**Needs from you (NEEDS HUMAN)**
-1. Put the reference images in a `reference/` folder for study (they are gitignored on purpose, and I will never copy them into the game). I studied them from the zip you sent.
-2. On the laptop, with Godot 4.8 installed, from the repo root in PowerShell:
-   ```powershell
-   git pull
-   .\tools\capture_poses.ps1 -Godot "C:\Godot\Godot_v4.8-stable_win64_console.exe" -Out screenshots\baseline
-   ```
-   (Run `godot --headless --path game --import` once first.) Commit nothing from `screenshots/` (it is gitignored); send me the 6 PNGs.
-3. For each pose, run the game, press F3, wait 10 s, and write down FPS, frame ms and draw calls into `docs/PERF_LOG.md`. High quality for `crowd_dense`, Medium for the rest.
-4. Run the regression tests once (commands in the Stage 2 report) so we know they pass **before** any change.
-5. Tell me the branch name to use. I stayed on `claude/sharp-fermat-xo8mxm` (the one this session may push to) instead of creating `graphics-loop`.
+Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose ...]` (Linux) or `tools/capture_poses.ps1` (Windows).
 
-**Current scores:** not scored. Honest scoring needs the screenshots.
+## Scoring rubric (0 to 5, from screenshots)
 
-**3 best next steps once the baseline exists**
-1. Lighting and sky: a low warm sun with short-range shadows, sky-based ambient light, and a warm haze. No assets, so it is cheap and gives the largest visual change.
-2. Ground and wall materials: small tiling textures made by a script (dusty asphalt, stained plaster, old wood) with colour tint per shop.
-3. Stall and cart models (Blender script into `game/assets/models/`), but only after the first two, because they need a pipeline and a Blender install.
-
-## Scoring rubric (0 to 5 each; score from screenshots only)
-lighting, ground materials, wall materials, stalls and props, clutter density, atmosphere, performance.
-
-| Item | Baseline | Now |
+| Item | Baseline | After Loop 1 |
 |---|---|---|
-| Lighting | not scored | |
-| Ground materials | not scored | |
-| Wall materials | not scored | |
-| Stalls and props | not scored | |
-| Clutter density | not scored | |
-| Atmosphere | not scored | |
-| Performance | not scored | |
+| Lighting | 1 (flat, no shadows, one soft gradient) | 2 (real sun shadows on road and people, still no light variation on walls) |
+| Ground materials | 1 (flat brown, noise only when wet) | 1 |
+| Wall materials | 1 (flat colour boxes) | 1 |
+| Stalls and props | 2 (recognisable shapes, flat colour) | 2 |
+| Clutter density | 2 | 2 |
+| Atmosphere | 2 (warm haze good, rain view is the best shot) | 2 |
+| Performance | not scored (FPS not tracked) | not scored |
 
 ## Facts from reading the code (not from screenshots)
-- Sun has `shadow_enabled = false`; ambient comes from a flat colour; 2 omni lights; no textures; one reflection probe (rain only). See the Stage 1 audit.
+- Ambient comes from a flat colour; 2 omni lights; no textures; one reflection probe (rain only).
 - Anything that adds textured materials will cost draw calls, because `Batcher` only merges plain colour materials (`batcher.gd:_is_plain`).
-- Mobile renderer support for directional shadows, reflection probes, fog and glow is expected, but **UNVERIFIED** on the Arc GPU. SSAO and volumetric fog should not be used on Mobile.
+- SSAO and volumetric fog are not available on the Mobile renderer; do not use them.
 
 ## Loop entries
-(none yet)
+
+**Loop 1 | Lighting: sun shadows | Why: every shot was flat; shadows give depth for the least cost and need no assets | Changed: new `game/scripts/world/lighting_presets.gd` (all sun and shadow numbers in one place), `street.gd` (uses it), `kit.gd` and `batcher.gd` (meshes now cast shadows; glowing or see-through groups do not) | FPS before/after: not measured (not tracked) | Scores before/after: lighting 1 to 2 | Kept**
+- First try, sun lifted only to 26 degrees: the building shadows covered the whole road, so the street looked darker and muddier. Worse, so I changed it.
+- Second try, sun at 45 degrees: crisp shadow bands across the road and a real shadow under the player. Better. Kept.
+- Low quality has shadows off. Medium uses 2048 map and 42 m range. High uses 4096 and 60 m.
+- Learned: a very low sun looks nice in a sky but is bad for shadows in a narrow street, because the tall buildings shade everything. Next: the shop interiors are still blown-out flat yellow, and walls and road still have no texture.
+- Not checked yet: the dry shadows with rain mood (shadows fade with the sun's energy), and the High tier.

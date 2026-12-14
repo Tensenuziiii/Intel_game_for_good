@@ -6,6 +6,7 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
+const Lighting := preload("res://scripts/world/lighting_presets.gd")
 
 const HALF_LEN := 26.0
 const ROAD_HALF := 4.5
@@ -452,9 +453,8 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	var sun := DirectionalLight3D.new()
 	sun.light_color = mood["sun"]
 	sun.light_energy = float(mood["sun_e"])
-	sun.shadow_enabled = false
-	var r: Vector3 = mood["sun_rot"]
-	sun.rotation_degrees = r
+	Lighting.apply_sun(sun, Settings.quality)
+	sun.rotation_degrees = Lighting.sun_rotation(mood["sun_rot"])
 	root.add_child(sun)
 	refs["env"] = env
 	refs["sky_mat"] = sky_mat
@@ -468,6 +468,9 @@ static func apply_quality(refs: Dictionary) -> void:
 	var road: ShaderMaterial = refs.get("road_mat")
 	if road != null:
 		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
+	var sun: DirectionalLight3D = refs.get("sun")
+	if sun != null:
+		Lighting.apply_sun(sun, Settings.quality)
 	_update_spill(refs)
 
 ## 0 = dry mood, 1 = full rain mood. Called while the drizzle fades in.
