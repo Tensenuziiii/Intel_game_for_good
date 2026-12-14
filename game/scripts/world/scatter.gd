@@ -4,10 +4,10 @@ extends RefCounted
 ## clear of the walking paths, stall counters and NPCs, so the player's lanes stay at least 2 m wide.
 ## Instance counts scale with the quality tier (Low 0.5x, Medium 1x, High 1.4x). Every mesh is <= 500 tris.
 
-const UMBRELLAS: Array[Color] = [Color("e0574a"), Color("f2b134"), Color("2f9e8f"), Color("3d7bd6"), Color("e87aa6"), Color("c8d84a"), Color("8a4fa3")]
+const UMBRELLAS: Array[Color] = [Color("c8372b"), Color("e0961a"), Color("1f8a7c"), Color("2a5fb8"), Color("c8407f"), Color("8aa82a"), Color("6a3a8c")]
 const SACKS: Array[Color] = [Color("ece6d8"), Color("e2dac6"), Color("f2efe6"), Color("d9d3c0"), Color("e8e0cc")]
 const CRATES: Array[Color] = [Color("8a5a35"), Color("a06b3c"), Color("c9a063"), Color("7a4e2c")]
-const TARPS: Array[Color] = [Color("2f6fb0"), Color("3d7bd6"), Color("2a5f9a"), Color("3b82c4"), Color("2f8f7a")]
+const TARPS: Array[Color] = [Color("1d56a0"), Color("2a63b8"), Color("1a4a88"), Color("2f72b8"), Color("1f7a68")]
 
 static var _mat: StandardMaterial3D = null
 static var _meshes: Dictionary = {}

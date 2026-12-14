@@ -32,7 +32,7 @@ const WORLD_Z1 := 30.0
 const MOOD := {
 	"sky_top": Color("5582c2"), "sky_hor": Color("b4c8e2"), "ground": Color("8a8478"),
 	"ambient": Color("8fa3c6"), "ambient_e": 0.8,
-	"sun": Color("ffdfae"), "sun_e": 1.6, "sun_rot": Vector3(-48.0, 62.0, 0.0),
+	"sun": Color("ffdfae"), "sun_e": 1.6, "sun_rot": Vector3(-48.0, 40.0, 0.0),
 	"fog": Color("c6d2e2"), "fog_d": 0.004,
 }
 
@@ -58,7 +58,7 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	refs["jam_to"] = -6.0        # the stopped queue ends on the approach street, not in the plaza
 	refs["probe_box"] = {"center": Vector3(-10.0, 5.0, 4.0), "size": Vector3(90.0, 12.0, 46.0)}
 	_ground(root, refs)
-	_approach_street(root, rng)
+	var shops := _approach_street(root, rng)
 	_masses(root, rng)
 	_gate(root)
 	_hall(root)
@@ -69,6 +69,7 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	Street._environment(root, refs, mood)
 	_look(refs)
 	_flood(root, refs)
+	Street._grime(root, refs, shops, false, _gate_wall_quads())
 	Street._barricade(root, STREET_E + 0.15, 1.0, "ROAD CLOSED")
 	Kit.collider(root, Vector3(STREET_E + 0.7, 3.0, 0.0), Vector3(1.0, 8.0, 2.0 * ROW_Z))
 	return refs
@@ -141,7 +142,8 @@ static func _ground(root: Node3D, refs: Dictionary) -> void:
 		Kit.box(root, Vector3((STREET_E + STREET_W) * 0.5, 0.05, sz * (ROAD_HALF + 0.12)), Vector3(STREET_E - STREET_W, 0.1, 0.24), Color("a29d94"))
 
 # ---- approach street --------------------------------------------------------------------------------------
-static func _approach_street(root: Node3D, rng: RandomNumberGenerator) -> void:
+static func _approach_street(root: Node3D, rng: RandomNumberGenerator) -> Array:
+	var shops: Array = []
 	var names: Array = Street.SHOP_NAMES["krm"]
 	var use_kn: bool = Settings.quality > 0 and Kit.kn_font() != null
 	for side in [-1.0, 1.0]:
@@ -159,8 +161,10 @@ static func _approach_street(root: Node3D, rng: RandomNumberGenerator) -> void:
 			var ni := (idx + (0 if side > 0.0 else 3)) % names.size()
 			var kn := str(Street.SHOP_NAMES_KN[ni % Street.SHOP_NAMES_KN.size()]) if use_kn else ""
 			Street._building(holder, w, h, rng, Street.FACADES[rng.randi() % Street.FACADES.size()], str(names[ni]), kn)
+			shops.append({"x": x + w * 0.5, "side": side, "w": w - 1.2, "bw": w, "h": h, "z": ROW_Z, "y0": 0.0})
 			x += w + 0.1
 			idx += 1
+	return shops
 
 ## Solid blocks that close the world and give the plaza and flower market their walls. Plain for now.
 static func _mass(root: Node3D, x0: float, x1: float, z0: float, z1: float, h: float, col: Color) -> void:
@@ -194,6 +198,15 @@ static func sign_pole(root: Node3D, pos: Vector3, text: String) -> void:
 	l.outline_size = 0
 	var l2 := Kit.label3d(root, pos + Vector3(0, 3.0, -0.045), text, 30, Color("f4f0e4"), PI, 0.0085)
 	l2.outline_size = 0
+
+## Wall quads for the grime overlay on the gate facade (the plane x = GATE_X), leaving the arch itself clear.
+static func _gate_wall_quads() -> Array:
+	var x := GATE_X + 0.012
+	var out: Array = []
+	for z in [[-9.0, -2.35], [2.35, 9.0]]:
+		out.append({"a": Vector3(x, 0.0, z[0]), "b": Vector3(x, 0.0, z[1]), "c": Vector3(x, 11.0, z[1]), "d": Vector3(x, 11.0, z[0])})
+	out.append({"a": Vector3(x, 4.95, -2.35), "b": Vector3(x, 4.95, 2.35), "c": Vector3(x, 11.0, 2.35), "d": Vector3(x, 11.0, -2.35)})
+	return out
 
 # ---- the heritage gate (visuals live in krm_gate.gd; only the colliders are here) ----------------------------------------------
 static func _gate(root: Node3D) -> void:

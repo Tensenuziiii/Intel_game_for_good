@@ -527,6 +527,7 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform float detail : hint_range(0.0, 1.0) = 0.0;
 varying vec3 wpos;
 varying float kind;
+varying float lat;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
@@ -537,13 +538,15 @@ float vnoise(vec2 p) {
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	kind = COLOR.r;
+	lat = mix(wpos.x, wpos.z, COLOR.g);   // COLOR.g = 1: the wall runs along z (a facade facing +x), not along x
 }
 void fragment() {
 	float a = 0.0;
 	if (kind < 0.5) {
 		// facade: streaks run downwards, so the noise is stretched along y; none on the ground floor
-		float n = vnoise(vec2(wpos.x * 3.2, wpos.y * 0.18)) * 0.7 + 0.3 * mix(0.5, vnoise(vec2(wpos.x * 9.0, wpos.y * 0.35)), detail);
+		float n = vnoise(vec2(lat * 3.2, wpos.y * 0.18)) * 0.7 + 0.3 * mix(0.5, vnoise(vec2(lat * 9.0, wpos.y * 0.35)), detail);
 		a = smoothstep(0.5, 0.8, n) * 0.4 * clamp((wpos.y - 2.8) / 1.5, 0.0, 1.0);
+		a += 0.4 * (1.0 - smoothstep(0.0, 1.8, wpos.y)) * (0.6 + 0.4 * vnoise(vec2(lat * 1.3, 0.5)));   // dirty wall base
 	} else {
 		// pavement: patchy stains, dirtier against the shop wall and along the gutter
 		float n = vnoise(wpos.xz * 0.8) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 3.1), detail);
@@ -557,18 +560,25 @@ void fragment() {
 }
 """
 
-static func _grime(root: Node3D, refs: Dictionary, shops: Array) -> void:
+## `pavement` = the old raised pavements (off for flat-ground layouts). `extra` = more wall quads {a, b, c, d: Vector3};
+## quads in the plane x = const set `along_z` so the streaks follow the wall. A shop entry may carry its own "z" (row
+## distance from the centre line) and "y0" (where the wall quad starts).
+static func _grime(root: Node3D, refs: Dictionary, shops: Array, pavement: bool = true, extra: Array = []) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in [-1.0, 1.0]:
-		_quad(st, Vector3(-29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 8.0), Vector3(-29.0, 0.13, side * 8.0), Color(1, 0, 0, 1))
+	if pavement:
+		for side in [-1.0, 1.0]:
+			_quad(st, Vector3(-29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 8.0), Vector3(-29.0, 0.13, side * 8.0), Color(1, 0, 0, 1))
 	if Settings.quality > 0:
 		for sh in shops:
-			var z: float = float(sh["side"]) * (8.0 - 0.012)
+			var z: float = float(sh["side"]) * (float(sh.get("z", 8.0)) - 0.012)
+			var y0: float = float(sh.get("y0", 3.0))
 			var x0: float = float(sh["x"]) - float(sh["bw"]) * 0.5
 			var x1: float = float(sh["x"]) + float(sh["bw"]) * 0.5
 			var h: float = sh["h"]
-			_quad(st, Vector3(x0, 3.0, z), Vector3(x1, 3.0, z), Vector3(x1, h, z), Vector3(x0, h, z), Color(0, 0, 0, 1))
+			_quad(st, Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, h, z), Vector3(x0, h, z), Color(0, 0, 0, 1))
+		for q in extra:
+			_quad(st, q["a"], q["b"], q["c"], q["d"], Color(0, 1, 0, 1))
 	var m := ShaderMaterial.new()
 	var sd := Shader.new()
 	sd.code = GRIME_SHADER
