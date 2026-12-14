@@ -1,6 +1,6 @@
 # The game (Godot)
 
-**Engine:** Godot **4.8-stable** (official build, GDScript). Renderer: **Mobile** (falls back to OpenGL/Compatibility if Vulkan is missing).
+**Engine:** Godot **4.8-stable** (official build, GDScript). Renderer: **Forward+** on PC (SSAO and the quality tiers need it); falls back to OpenGL/Compatibility if Vulkan is missing. For a slower GPU start with `--rendering-method mobile` (no SSAO, otherwise the same look).
 The world art and all sound are made by code (primitives, flat colours, generated audio). The one exception is the front title panel, which uses the MIT-licensed widgets of godot-liquid-ui and the Bungee font (SIL OFL); see `assets/CREDITS_liquid_ui.md`.
 
 ## Run it

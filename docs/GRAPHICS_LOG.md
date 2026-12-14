@@ -10,6 +10,14 @@
 
 Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose ...]` (Linux) or `tools/capture_poses.ps1` (Windows).
 
+## Merge with the KR Market redesign (read this)
+
+My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage gate, flyover, plaza, trees, new crowd, "Phase 4") lives on `claude/krm-redesign-179724878531368` and was never merged into `main`, so my branch did not have it. It is now **merged into this branch**. How the two fit:
+- Kept from the redesign: the layout (`layouts.gd`), the crowd (`crowd.gd`, with legs, arms, hair, lean and sway), and its tools (`game/tools/*`, `tools/run_capture_matrix.sh`).
+- Kept from my loops: sun shadows (`lighting_presets.gd`), the surface shader on merged geometry (`surface_shader.gd`, `batcher.gd`), shop interiors, the Blender pipeline (`tools/blender/`) with crates, barrels, plank stall counters and the auto nose and canopy (the auto roof now uses the auto's body colour, to match the yellow-over-green autos).
+- Superseded and no longer used: my Blender crowd person (`crowd_person.glb`, `build_crowd_person.py`), because the redesign has its own better crowd. My two barrels in the old krm_l1 layout were dropped with the old layout. Both can be re-added later.
+- Checks on the merged tree (software rendering): your `layout_check` ALL PASS; `weather_check` ALL PASS; `flow_test` 0 fails on krm_l1 and krm_l2; `hint_test` no failures. `walk_check` still reports 1 to 2 problems on krm_l1, krm_l2 and krm_l3, **exactly the same counts as the redesign branch has on its own**, because that old grid assumes the old street. It is not caused by the merge.
+
 ## Scoring rubric (0 to 5, from screenshots)
 
 | Item | Baseline | Now (after Loop 7) |

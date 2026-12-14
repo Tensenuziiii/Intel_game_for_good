@@ -165,11 +165,11 @@ static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", s
 	return n
 
 # ---- vehicles -----------------------------------------------------------------------
-static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a")) -> Node3D:
+static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a"), lower: Color = Color("1e2127")) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 1.5)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.1), 1.5, 0.5)
-	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), Color("1e2127"))
+	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), lower)
 	# shaped nose and canopy from tools/blender/build_auto.py; the old boxes are the fallback
 	var nose_mesh := Models.mesh("auto", "nose")
 	var roof_mesh := Models.mesh("auto", "roof")
@@ -185,7 +185,7 @@ static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0
 	for sx in [-1.0, 1.0]:
 		Kit.box(n, Vector3(sx * 0.62, 1.2, 0.55), Vector3(0.05, 0.9, 1.2), Color(0.2, 0.2, 0.22, 1.0))  # side posts
 	if shaped:
-		Kit.mesh(n, roof_mesh, Vector3.ZERO, Color("2f6b3f"), 0.0, 0.6)           # green canopy
+		Kit.mesh(n, roof_mesh, Vector3.ZERO, body, 0.0, 0.6)                    # canopy in the body colour (yellow over green autos)
 	else:
 		Kit.box(n, Vector3(0, 1.88, 0.0), Vector3(1.4, 0.07, 2.3), body)              # canopy
 		Kit.box(n, Vector3(0, 1.84, -1.1), Vector3(1.4, 0.07, 0.3), Color("1e2127")).rotation.x = 0.0

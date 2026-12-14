@@ -1,0 +1,5 @@
+# Keep the medium-tier shots and every metrics.json in git; low/high variants and in-game F10 captures stay local.
+*_low.png
+*_high.png
+play_*/
+*_mobile.png

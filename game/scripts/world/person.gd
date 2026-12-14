@@ -13,7 +13,7 @@ const Batcher := preload("res://scripts/world/batcher.gd")
 var spec: Dictionary = {}
 var walk_amount := 0.0      # 0 idle .. 1 walking
 var talking := false
-var pose := ""              # "" | "sort" (bent over goods) | "headload" (carrying a bundle on the head)
+var pose := ""              # "" | "sort" (bent over goods) | "headload" (bundle on the head) | "sit" (cross-legged seller on the ground)
 var look_at_point: Variant = null   # Vector3 or null
 var _t := 0.0
 var _phase := 0.0
@@ -236,6 +236,14 @@ func _process(delta: float) -> void:
 	elif pose == "headload":
 		_arm_l.rotation.x = -2.7
 		_arm_r.rotation.x = -2.7
+	elif pose == "sit" and walk_amount < 0.1:
+		_body_root.position.y = -0.43
+		_leg_l.rotation = Vector3(-1.5, 0.0, 0.25)
+		_leg_r.rotation = Vector3(-1.5, 0.0, -0.25)
+		_torso.rotation.x = 0.15
+		_arm_l.rotation.x = -0.9 + sin(_t * 2.6 + _phase) * 0.25
+		_arm_r.rotation.x = -0.9 + sin(_t * 2.6 + _phase + PI) * 0.25
+		_head.rotation.x = 0.3
 	# head follows the look target (the player) a little
 	if look_at_point != null and _head:
 		var p: Vector3 = look_at_point
