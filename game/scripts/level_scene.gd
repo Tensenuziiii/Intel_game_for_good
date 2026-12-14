@@ -21,6 +21,7 @@ const ResultsScreen := preload("res://scripts/ui/results_screen.gd")
 const TutorialGuide := preload("res://scripts/ui/tutorial_guide.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const OptionsPanel := preload("res://scripts/ui/options_panel.gd")
+const Hints := preload("res://scripts/logic/hints.gd")
 
 const MAP_SCENE := "res://scenes/map_screen.tscn"
 const LEVEL_SCENE := "res://scenes/level_scene.tscn"
@@ -49,6 +50,7 @@ var _clock_title: Label
 var _clock_time: Label
 var _clock_bar: ProgressBar
 var _clue_btn: Button
+var _hint_popup: Control
 var _banner: Label
 var _intro: PanelContainer
 var _talk_npc := ""
@@ -287,6 +289,9 @@ func _build_ui() -> void:
 			_open_notebook())
 	tlv.add_child(_clue_btn)
 	_update_clue_chip()
+	var hint_btn := UI.button("Hint (H)", "ghost", 15)
+	hint_btn.pressed.connect(show_hint)
+	tlv.add_child(hint_btn)
 
 	# top-centre: the monsoon clock
 	var clock := UI.panel(Color(0.04, 0.07, 0.13, 0.74), UI.SLATE, 12, 1, 12)
@@ -344,14 +349,14 @@ func _build_ui() -> void:
 	_hud_root.add_child(_prompt)
 
 	# key hints
-	var hints := UI.label("WASD walk   Shift run   Mouse look   E talk   N notebook   V view   Esc menu", 13, Color(1, 1, 1, 0.55))
+	var hints := UI.label("WASD walk   Shift run   Mouse look   E talk   N notebook   H hint   V view   Esc menu", 13, Color(1, 1, 1, 0.55))
 	hints.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hints.position = Vector2(16, -30)
 	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_root.add_child(hints)
 
 func _update_clue_chip() -> void:
-	var n := GameState.clues_found.size()
+	var n: int = GameState.clues_found.size()
 	var ready := _all_required()
 	var text := "Notebook (N)  ·  %d clue%s" % [n, "" if n == 1 else "s"]
 	if ready and not diagnosed:
@@ -429,15 +434,24 @@ func _update_clock() -> void:
 			next = ev
 			break
 	if next.is_empty():
-		_clock_title.text = "Monsoon clock"
-		_clock_time.text = "The rain has come" if not events.is_empty() else "Dry spell"
+		var last_words: Array = _clock_words(str(events[-1]["effect"]) if not events.is_empty() else "")
+		_clock_title.text = last_words[1]
+		_clock_time.text = last_words[2] if not events.is_empty() else "Dry spell"
 		_clock_bar.value = 1.0
 		return
 	var remaining := maxf(0.0, float(next["at"]) - elapsed)
-	_clock_title.text = "Rain expected in" if str(next["effect"]).find("manhole") == -1 else "Rain expected in"
+	_clock_title.text = _clock_words(str(next["effect"]))[0]
 	_clock_time.text = "%d:%02d" % [int(remaining) / 60, int(remaining) % 60]
 	var span := maxf(1.0, float(next["at"]) - _last_event_at)
 	_clock_bar.value = clampf((elapsed - _last_event_at) / span, 0.0, 1.0)
+
+## [counting down, title once it happened, text once it happened] for an event effect.
+func _clock_words(effect: String) -> Array:
+	if effect == "tanker_at_canteen":
+		return ["Lunch bell in", "Lunch time", "The tanker is here"]
+	if effect == "class_rush_at_gate":
+		return ["Nine o'clock rush in", "Class time", "The rush has come"]
+	return ["Rain expected in", "Monsoon clock", "The rain has come"]
 
 func _animate_water(delta: float) -> void:
 	var flood: MeshInstance3D = refs.get("flood")
@@ -498,6 +512,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mode == Mode.NOTEBOOK:
 			_close_panel()
 			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("hint") and mode != Mode.PAUSED:
+		show_hint()
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_skip_event"):
 		debug_skip_event()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
@@ -579,6 +596,7 @@ func _ask(npc_id: String, text: String) -> void:
 	var hist: Array = histories[npc_id]
 	_chat_token += 1
 	var token := _chat_token
+	var asked_at := Time.get_ticks_msec()
 	panel.set_thinking(true)
 	var person := n["node"] as Person
 	person.talking = true
@@ -601,6 +619,10 @@ func _ask(npc_id: String, text: String) -> void:
 		if Settings.ai_enabled == false or not AiClient.service_up:
 			tutorial.trigger("T11")
 		res = LocalRules.scripted_chat(data, GameState.clues_found, hist, text)
+	# think for at least Settings.min_reply_seconds, even when the answer came back faster.
+	# Checked against the real clock: a SceneTreeTimer can fire up to a frame early.
+	while float(Time.get_ticks_msec() - asked_at) / 1000.0 < Settings.min_reply_seconds:
+		await get_tree().process_frame
 	# the player may have walked away while we waited
 	if token != _chat_token or not is_instance_valid(panel) or mode != Mode.TALK or _talk_npc != npc_id:
 		return
@@ -647,6 +669,35 @@ func _toast(msg: String, accent: Color = UI.SAFFRON) -> void:
 	tw.tween_interval(4.0)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
 	tw.tween_callback(p.queue_free)
+
+## The Hint button: what to do next, never the answer (see scripts/logic/hints.gd).
+func show_hint() -> String:
+	var talked: Dictionary = {}
+	for id in npcs.keys():
+		talked[id] = bool(npcs[id]["talked"])
+	var text := Hints.next_hint(level, talked, GameState.clues_found, events, elapsed, diagnosed,
+		GameState.attempts, GameState.best_score(str(level["id"])))
+	if is_instance_valid(_hint_popup):
+		_hint_popup.queue_free()
+	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.94), UI.TEAL, 12, 2, 14)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	p.offset_left = -340
+	p.offset_right = 340
+	p.offset_top = -160
+	p.offset_bottom = -64
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var l := UI.label("Hint: " + text, 18, UI.JASMINE, true)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	p.add_child(l)
+	_ui.add_child(p)
+	_hint_popup = p
+	var tw := p.create_tween()
+	tw.tween_interval(7.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	Sfx.play("click")
+	return text
 
 func _show_banner(msg: String) -> void:
 	_banner.text = msg

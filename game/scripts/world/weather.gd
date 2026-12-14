@@ -16,6 +16,8 @@ const DESCRIPTIONS: Dictionary = {
 	"waste_heap_spills_onto_road": {"banner": "Part of the heap slumps and slides.", "seen": "A corner of the waste heap slid out across the road and stayed there."},
 	"water_pools_at_heap": {"banner": "A light drizzle begins.", "seen": "In the drizzle, water pooled around the heap of waste and the drain beside it."},
 	"manhole_overflows": {"banner": "A light drizzle begins.", "seen": "In the drizzle, dark water bubbled up out of a manhole and spread across the road."},
+	"tanker_at_canteen": {"banner": "It's lunch time. A lorry rumbles in.", "seen": "At lunch the canteen taps ran dry. A water tanker backed in beside the canteen, and students lined up with cans while it filled the tank."},
+	"class_rush_at_gate": {"banner": "It's ten to nine. Here comes the rush.", "seen": "Just before nine, a college bus stopped in the lane behind the city bus, and a crowd of students crossed the road between the cars to reach the gate."},
 }
 
 const DRIZZLE := 0.55   # share of the full rain drawn for "a light drizzle" events
@@ -156,6 +158,10 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 		"water_pools_at_heap":
 			rain_on(ctx, refs, true, 5.0, DRIZZLE)
 			_rise_flood(ctx, refs, -0.12, 14.0)
+		"class_rush_at_gate":
+			_class_rush(ctx, refs)
+		"tanker_at_canteen":
+			_tanker_arrives(ctx, refs)
 		"manhole_overflows":
 			rain_on(ctx, refs, true, 5.0, DRIZZLE)
 			_overflow(ctx, refs)
@@ -175,9 +181,8 @@ static func _bring_jam(ctx: Node, refs: Dictionary) -> void:
 	if jam == null:
 		return
 	jam.visible = true
-	jam.position = Vector3(40, 0, 0)
-	var tw := ctx.create_tween()
-	tw.tween_property(jam, "position:x", 0.0, 7.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	var tw := _drive_in(ctx, jam, 40.0, 0.0, 7.0)
+	tw.tween_callback(func() -> void: Kit.set_solid(jam, true))   # solid once it has stopped
 	tw.tween_callback(func() -> void: Sfx.play("honk", -8.0))
 	tw.tween_interval(1.4)
 	tw.tween_callback(func() -> void: Sfx.play("honk", -10.0))
@@ -188,8 +193,9 @@ static func _van_arrives(ctx: Node, refs: Dictionary) -> void:
 		return
 	var van := Props.van(holder, Vector3(34, 0, -3.1), PI / 2.0, Color("eceff4"), "FRESH FOODS")
 	refs["van"] = van
-	var tw := ctx.create_tween()
-	tw.tween_property(van, "position:x", 6.5, 5.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Kit.set_solid(van, false)
+	var tw := _drive_in(ctx, van, 34.0, 6.5, 5.0)
+	tw.tween_callback(func() -> void: Kit.set_solid(van, true))
 	tw.tween_callback(func() -> void: Sfx.play("honk", -9.0))
 	# two workers start unloading crates at the back of the van
 	tw.tween_callback(func() -> void:
@@ -205,10 +211,8 @@ static func _van_arrives(ctx: Node, refs: Dictionary) -> void:
 	var jam: Node3D = refs.get("jam")
 	if jam != null:
 		jam.visible = true
-		jam.position = Vector3(30, 0, 0)
-		var t2 := ctx.create_tween()
-		t2.tween_interval(3.0)
-		t2.tween_property(jam, "position:x", 0.0, 6.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		var t2 := _drive_in(ctx, jam, 30.0, 0.0, 6.0, 3.0)
+		t2.tween_callback(func() -> void: Kit.set_solid(jam, true))
 
 static func _overflow(ctx: Node, refs: Dictionary) -> void:
 	var manholes: Array = refs.get("manholes", [])
@@ -222,3 +226,107 @@ static func _overflow(ctx: Node, refs: Dictionary) -> void:
 		pool.visible = true
 		var t2 := ctx.create_tween()
 		t2.tween_property(pool, "scale", Vector3(3.2, 1.0, 2.4), 14.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+# ---- vehicles arriving from the far end of the street -----------------------------------------------
+## Slides `node` along x from `from_x` to `to_x`. Vehicles stay hidden while any part of them is
+## still beyond the ROAD CLOSED barricade, so nothing visibly drives through it.
+static func _drive_in(ctx: Node, node: Node3D, from_x: float, to_x: float, seconds: float, delay: float = 0.0) -> Tween:
+	node.position.x = from_x
+	_hide_beyond_barricade(node)
+	var tw := ctx.create_tween()
+	if delay > 0.0:
+		tw.tween_interval(delay)
+	tw.tween_method(func(x: float) -> void:
+		node.position.x = x
+		_hide_beyond_barricade(node), from_x, to_x, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	return tw
+
+static func _hide_beyond_barricade(node: Node3D) -> void:
+	var limit := Street.HALF_LEN
+	if node.has_meta("half_len"):
+		node.visible = node.global_position.x + float(node.get_meta("half_len")) < limit
+		return
+	for child in node.get_children():
+		if child is Node3D:
+			var c := child as Node3D
+			c.visible = c.global_position.x + float(c.get_meta("half_len", 2.5)) < limit
+
+# ---- CMR IT College: the nine o'clock rush ---------------------------------------------------------------
+const STUDENT_LOOKS: Array = [
+	{"skin": Color("b07850"), "hair": Color("15110e"), "hair_style": "short", "top": Color("3a6fd0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["bag", "lanyard"]},
+	{"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("e07aa0"), "bottom": Color("3b4a8a"), "outfit": "kurta", "female": true, "accessories": ["bag", "lanyard"]},
+	{"skin": Color("96613c"), "hair": Color("1a1410"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "accessories": ["bag"]},
+	{"skin": Color("a06b46"), "hair": Color("15110e"), "hair_style": "bun", "top": Color("2f9e8f"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["bag", "lanyard"]},
+	{"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "cap", "top": Color("d8a02a"), "bottom": Color("2d3a5a"), "outfit": "shirt", "accessories": ["bag"]},
+]
+
+static func _class_rush(ctx: Node, refs: Dictionary) -> void:
+	var holder: Node3D = refs.get("world")
+	if holder == null:
+		return
+	# the college bus pulls up behind the city bus, in the same lane
+	var cbus := Props.bus(holder, Vector3(40, 0, 2.5), PI / 2.0, Color("eef0f4"), "COLLEGE BUS")
+	refs["college_bus"] = cbus
+	Kit.set_solid(cbus, false)
+	var tw := _drive_in(ctx, cbus, 40.0, 6.6, 6.0)
+	tw.tween_callback(func() -> void:
+		Kit.set_solid(cbus, true)
+		Sfx.play("honk", -8.0))
+	# then a crowd of students gets off and crosses between the cars to the gate
+	tw.tween_callback(func() -> void: _students_cross(ctx, holder))
+	_bring_jam(ctx, refs)
+
+static func _students_cross(ctx: Node, holder: Node3D) -> void:
+	# off the bus on the kerb side, round the front of the bus, then straight across to the gate
+	for i in 9:
+		var p := Person.new()
+		holder.add_child(p)
+		p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+		var door := Vector3(2.4 + (i % 5) * 0.9, 0.0, 4.15 + (i / 5) * 0.35)
+		var corner := Vector3(0.7 - (i % 3) * 0.55, 0.0, 4.1)
+		var gate := Vector3(-0.6 + (i % 4) * 0.5, 0.12, -9.0)
+		p.position = door
+		p.walk_amount = 1.2
+		p.visible = false
+		var t := ctx.create_tween()
+		t.tween_interval(0.4 * i)
+		t.tween_callback(func() -> void:
+			p.visible = true
+			p.rotation.y = Kit.yaw_to(corner.x - door.x, corner.z - door.z))
+		t.tween_property(p, "position", corner, maxf(0.6, door.distance_to(corner) / 1.6))
+		t.tween_callback(func() -> void: p.rotation.y = Kit.yaw_to(gate.x - corner.x, gate.z - corner.z))
+		t.tween_property(p, "position", gate, 7.5 + (i % 3) * 0.7)
+		t.tween_callback(p.queue_free)
+
+# ---- CMRIT campus: the lunchtime tanker -----------------------------------------------------------------
+static func _tanker_arrives(ctx: Node, refs: Dictionary) -> void:
+	var holder: Node3D = refs.get("world")
+	if holder == null:
+		return
+	var tanker := Props.water_tanker(holder, Vector3(34, 0, -3.1), PI / 2.0, "WATER TANKER")
+	refs["tanker"] = tanker
+	Kit.set_solid(tanker, false)
+	var tw := _drive_in(ctx, tanker, 34.0, 9.0, 6.0)
+	tw.tween_callback(func() -> void:
+		Kit.set_solid(tanker, true)
+		Sfx.play("honk", -9.0))
+	# students arrive from the canteen with cans and line up on the north kerb beside the tanker
+	tw.tween_callback(func() -> void:
+		for i in 5:
+			var p := Person.new()
+			holder.add_child(p)
+			p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+			var spot := Vector3(7.0 + i * 0.95, 0.12, -5.3)
+			var start := Vector3(9.0 + (i % 3) * 0.6, 0.12, 4.6)
+			p.position = start
+			p.walk_amount = 1.1
+			p.rotation.y = Kit.yaw_to(spot.x - start.x, spot.z - start.z)
+			var can := Kit.cyl(holder, spot + Vector3(0.0, 0.17, 0.35), 0.12, 0.34, Color("2f7fc8"), -1.0, 8)
+			can.visible = false
+			var t := ctx.create_tween()
+			t.tween_interval(0.35 * i)
+			t.tween_property(p, "position", spot, 6.5 + 0.4 * i)
+			t.tween_callback(func() -> void:
+				p.walk_amount = 0.0
+				p.rotation.y = Kit.yaw_to(0.0, 1.0)
+				can.visible = true))

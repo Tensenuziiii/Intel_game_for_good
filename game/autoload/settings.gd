@@ -17,6 +17,9 @@ var tutorial_done: bool = false
 var offline_note_seen: bool = false  # tutorial line T11 is shown once
 var vary_rain: bool = false          # use /scenario/seed to vary the event timing
 var fullscreen: bool = false
+## Citizens always "think" for at least this long before answering, so even a scripted
+## line doesn't pop up instantly. Tests set it to 0.
+var min_reply_seconds: float = 3.0
 
 func _ready() -> void:
 	_register_inputs()
@@ -37,6 +40,7 @@ func _register_inputs() -> void:
 	_key("toggle_overlay", [KEY_F3])
 	_key("debug_skip_event", [KEY_F9])
 	_key("toggle_view", [KEY_V])
+	_key("hint", [KEY_H])
 
 func _key(action: String, keys: Array) -> void:
 	if not InputMap.has_action(action):

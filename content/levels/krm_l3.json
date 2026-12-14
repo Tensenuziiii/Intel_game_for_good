@@ -184,7 +184,7 @@
       }
     ]
   },
-  "scoring": {"x": 100, "y": 200, "z": 300, "unlock_next_at": 500},
+  "scoring": {"x": 100, "y": 200, "z": 300, "unlock_next_at": 100},
   "real_world_card": {
     "text": "KR Market generates about 70 tonnes of waste a day, mostly vegetable waste. Back in 2013 the civic body approved a 10-tonne biogas unit inside the market. In 2026 Bengaluru's minister said bulk waste generators must segregate waste on their premises and, where required, compost or process it at source.",
     "source": "Deccan Herald, 16 Feb 2013, https://www.deccanherald.com/india/karnataka/bengaluru/kr-market-close-last-tuesdays-2242874 ; Deccan Herald, 22 Jun 2025, https://www.deccanherald.com/india/karnataka/bengaluru/install-cctv-cameras-at-kr-market-bbmp-zone-commissioner-2-3597059 ; PTI via ThePrint, 24 Sep 2026, https://theprint.in/india/bengaluru-waste-overhaul-to-boost-collection-capacity-ensure-citizen-participation/3052492/"

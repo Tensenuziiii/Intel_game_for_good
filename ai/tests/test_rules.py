@@ -83,12 +83,27 @@ def test_every_level_perfect_plan_scores_the_maximum_and_unlocks(level_id):
 
 
 def test_unlock_uses_best_single_attempt_not_the_sum(krm_l1):
-    two_of_three = rules.points_for(2, krm_l1["scoring"])  # 250
+    # The rule itself, checked with a high threshold so a sum would make a difference.
+    level = {**krm_l1, "scoring": {**krm_l1["scoring"], "unlock_next_at": 400}}
+    two_of_three = rules.points_for(2, level["scoring"])  # 250
     # Two 2-of-3 attempts add up to 500, but no single attempt reached 400.
-    assert not rules.unlocks_next(krm_l1, [two_of_three, two_of_three])
-    assert rules.unlocks_next(krm_l1, [100, 250, 500])
+    assert not rules.unlocks_next(level, [two_of_three, two_of_three])
+    assert rules.unlocks_next(level, [100, 250, 500])
     assert rules.best_attempt([]) == 0
 
 
-def test_requirements_needed_to_unlock(krm_l1):
-    assert rules.requirements_needed_to_unlock(krm_l1) == 3
+@pytest.mark.parametrize("level_id", LEVEL_IDS)
+def test_requirements_needed_to_unlock(level_id):
+    level = load_level(level_id)
+    need = rules.requirements_needed_to_unlock(level)
+    assert 1 <= need <= 3
+    assert rules.unlocks_next(level, [rules.points_for(need, level["scoring"])])
+    assert not rules.unlocks_next(level, [rules.points_for(need - 1, level["scoring"])])
+
+
+def test_team_rule_100_points_unlocks_the_next_map():
+    # Dec 2026 team decision: scoring at least 100 (one need met) opens the next level.
+    for level_id in ("krm_l1", "krm_l2", "krm_l3", "cmr_l1", "cmr_l2"):
+        level = load_level(level_id)
+        assert level["scoring"]["unlock_next_at"] == 100
+        assert rules.requirements_needed_to_unlock(level) == 1
