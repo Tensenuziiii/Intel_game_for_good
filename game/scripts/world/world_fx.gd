@@ -341,14 +341,14 @@ static func _outline(parent: Node, centre: Vector3, size: Vector2, c: Color) -> 
 	Kit.box(parent, centre + Vector3(size.x * 0.5, 0, 0), Vector3(t, 0.012, size.y), c)
 
 static func _after_krm_l1(root: Node3D, refs: Dictionary) -> void:
-	Props.drain_grate(group(root, refs, "cleared_wall_drain"), Vector3(7.2, 0.125, -7.2), 1.3, 0.0, false)
+	Props.drain_grate(group(root, refs, "cleared_wall_drain"), Vector3(-12.2, 0.005, -9.3), 1.3, 0.0, false)
 	var bins := group(root, refs, "vendor_bin_row")
 	var cols: Array[Color] = [Color("2f8f5f"), Color("2f6fb0"), Color("b8452f")]
 	for i in 3:
-		Props.bin(bins, Vector3(4.6 + float(i) * 0.9, 0.12, -7.1), 0.0, cols[i])
-	_sign(bins, Vector3(5.5, 2.1, -7.6), Vector2(2.2, 0.7), "WASTE PICKUP\n7 PM DAILY", 30, Color("1f5f48"), Color("fff4d9"), 0.0, false)
+		Props.bin(bins, Vector3(-8.4 + float(i) * 0.9, 0.0, -9.0), 0.0, cols[i])
+	_sign(bins, Vector3(-7.5, 2.1, -9.6), Vector2(2.2, 0.7), "WASTE PICKUP\n7 PM DAILY", 30, Color("1f5f48"), Color("fff4d9"), 0.0, false)
 	var board := group(root, refs, "monsoon_check_board")
-	_sign(board, Vector3(-2.2, 2.1, -5.0), Vector2(2.6, 1.0), "DRAINS CHECKED\nMONSOON READY", 34, Color("1f4f8f"), Color("fff4d9"), 0.0)
+	_sign(board, Vector3(-6.0, 2.1, -8.6), Vector2(2.6, 1.0), "DRAINS CHECKED\nMONSOON READY", 34, Color("1f4f8f"), Color("fff4d9"), 0.0)
 
 static func _after_krm_l2(root: Node3D, refs: Dictionary) -> void:
 	var bay := group(root, refs, "loading_bay_markings")

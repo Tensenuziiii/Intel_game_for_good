@@ -195,9 +195,10 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	# Suresh: vegetable cart against the plaza's north wall, leftovers pushed to the wall drain beside him
 	Props.cart(root, Vector3(-9.0, 0.0, -8.1), PI, "veg", 4)
 	spots["vegetable_vendor"] = _spot(Vector3(-9.0, 0.0, -9.3), Vector3(-9.0, 0.0, -4.0))
-	Props.drain_grate(root, Vector3(-12.2, 0.005, -9.3), 1.3, 0.0, true)
-	Props.heap(root, Vector3(-12.0, 0.0, -9.2), 0.75, 70, 7)
-	Props.scatter(root, Vector3(-12.0, 0.0, -8.4), Vector2(1.3, 0.7), 14, 3)
+	Props.drain_grate(WorldFx.group(root, refs, "clogged_wall_drain"), Vector3(-12.2, 0.005, -9.3), 1.3, 0.0, true)
+	var leftovers := WorldFx.group(root, refs, "leftover_heap_at_drain")
+	Props.heap(leftovers, Vector3(-12.0, 0.0, -9.2), 0.75, 70, 7)
+	Props.scatter(leftovers, Vector3(-12.0, 0.0, -8.4), Vector2(1.3, 0.7), 14, 3)
 	Props.crate_stack(root, Vector3(-6.0, 0.0, -9.0), 0.2, 4, 2)
 	# Ravi: the auto stand where the approach street meets the plaza
 	Props.auto(root, Vector3(2.6, 0.0, 4.6), PI / 2.0)
@@ -326,7 +327,7 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	var lane_label := Kit.label3d(root, Vector3(15.5, 0.02, -2.25), "SERVICE LANE", 60, Color("f2c230"), 0.0, 0.012)
 	lane_label.rotation_degrees = Vector3(-90, 0, 0)
 	lane_label.double_sided = true
-	Props.tempo(root, Vector3(17.5, 0.0, -2.4), PI / 2.0)                                # Manjunath's tempo in the service lane
+	Props.tempo(WorldFx.group(root, refs, "tempo_in_lane"), Vector3(17.5, 0.0, -2.4), PI / 2.0)   # Manjunath's tempo in the service lane
 	spots["tempo_driver"] = _spot(Vector3(20.5, 0.0, -2.0), Vector3(17.5, 0.0, -2.4))
 	extra.append(Vector2(17.5, -2.4))
 	Props.bus_stop(root, Vector3(0.5, 0.0, 6.9), 0.0)                                    # Kavya at the bus stop
@@ -337,9 +338,12 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	Kit.box(root, Vector3(13.0, 1.5, 5.38), Vector3(4.2, 3.0, 0.12), Color("14110f"))
 	Kit.box(root, Vector3(13.0, 2.6, 5.3), Vector3(4.2, 0.8, 0.1), Color("8a3a28"))
 	Kit.label3d(root, Vector3(13.0, 2.6, 5.23), "BASEMENT PARKING", 50, Color("ffe6a8"), PI, 0.011)
-	Kit.box(root, Vector3(13.0, 1.0, 5.25), Vector3(3.8, 2.0, 0.08), Color("5a5f68"))
+	var shutter := WorldFx.group(root, refs, "parking_shutter_closed")
+	Kit.box(shutter, Vector3(13.0, 1.0, 5.25), Vector3(3.8, 2.0, 0.08), Color("5a5f68"))
+	Kit.label3d(shutter, Vector3(13.0, 1.0, 5.17), "CLOSED FOR\nRENOVATION", 30, Color("ffd27a"), PI, 0.011)
+	var scoots := WorldFx.group(root, refs, "scooters_on_pavement")
 	for i in 5:
-		Props.scooter(root, Vector3(10.4 + i * 1.1, 0.0, 4.5), PI + (i % 2) * 0.2, [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a")][i])
+		Props.scooter(scoots, Vector3(10.4 + i * 1.1, 0.0, 4.5), PI + (i % 2) * 0.2, [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a")][i])
 	extra.append(Vector2(13.0, 4.5))
 	for sx in [23.0, 18.0]:   # south stalls and vendors
 		Props.stall(root, Vector3(sx, 0.0, 3.9), 0.0, ["veg", "fruit"][int(sx) % 2], 5 + int(sx))
@@ -364,7 +368,7 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 static func _krm_l3(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
 	var extra: Array = []
-	Props.heap(root, Vector3(9.0, 0.0, -4.5), 1.7, 260, 31)
+	Props.heap(WorldFx.group(root, refs, "mixed_waste_heap"), Vector3(9.0, 0.0, -4.5), 1.7, 260, 31)
 	Props.cart(root, Vector3(6.2, 0.0, -3.9), PI + 0.3, "cargo", 12)
 	Props.bin(root, Vector3(12.6, 0.0, -4.9), 0.0, Color("2f8f5f"))
 	Props.bin(root, Vector3(13.6, 0.0, -4.9), 0.0, Color("2f6fb0"))
