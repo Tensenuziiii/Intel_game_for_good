@@ -4,7 +4,7 @@
 
 **Setup changed:** Godot 4.8 and Blender 4.0.2 are now installed in the dev container, and the game renders here with the Mobile renderer through software Vulkan (lavapipe). Screenshots are real. **FPS from this path is meaningless**, and per your instruction FPS is not tracked for now.
 
-**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept), Loop 4 (first Blender models: crates and barrels, kept), Loop 5 (crowd people, kept), Loop 6 (plank stall counters, kept), Loop 7 (window shutters and sills, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
+**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept), Loop 4 (first Blender models: crates and barrels, kept), Loop 5 (crowd people, kept), Loop 6 (plank stall counters, kept), Loop 7 (window shutters and sills, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass after every loop (levels krm_l1, krm_l2, krm_l3, spr_l1, cmr_l1, cmr_l2 each covered by at least one test; the High tier and the cmr and spr levels were not looked at visually).
 **Not done / blocked:** nothing blocked. No FPS numbers, so the performance score is not given. F3 and F12 are still untested by a human.
 **3 best next steps:** (1) carts, autos and the stall awning poles from Blender (same pipeline); (2) building details: balconies, arches, rooftop tanks, hanging cloth and signs; (3) the full-rig people (vendors, NPCs) are still primitive, and the crowd does not face where it walks.
 
@@ -12,7 +12,7 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 
 ## Scoring rubric (0 to 5, from screenshots)
 
-| Item | Baseline | Now (after Loop 2) |
+| Item | Baseline | Now (after Loop 7) |
 |---|---|---|
 | Lighting | 1 (flat, no shadows, one soft gradient) | 2 (sun shadows on road and people; walls still evenly lit) |
 | Ground materials | 1 (flat brown, noise only when wet) | 2 (asphalt grit and soft patches; pavement has grain; still no cracks or kerb paint) |
