@@ -191,7 +191,7 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
 	# Lakshmi: the flower stall right under the flyover, where the plaza meets the flower market
 	Props.stall(root, Vector3(-4.0, 0.0, 14.6), 0.0, "flowers", 1)
-	spots["flower_seller"] = _spot(Vector3(-4.0, 0.0, 15.5), Vector3(-4.0, 0.0, 9.0))
+	spots["flower_seller"] = _spot(Vector3(-4.0, 0.0, 15.2), Vector3(-4.0, 0.0, 9.0))
 	# Suresh: vegetable cart against the plaza's north wall, leftovers pushed to the wall drain beside him
 	Props.cart(root, Vector3(-9.0, 0.0, -8.1), PI, "veg", 4)
 	spots["vegetable_vendor"] = _spot(Vector3(-9.0, 0.0, -9.3), Vector3(-9.0, 0.0, -4.0))
@@ -278,7 +278,7 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 ## the market's two stall rows, the stalls along the gate wall, the hall stalls, signs, walkers, scatter and decals.
 static func _krm_shared(root: Node3D, refs: Dictionary, spots: Dictionary, flower_npc: String) -> void:
 	Props.stall(root, Vector3(-4.0, 0.0, 14.6), 0.0, "flowers", 1)
-	spots[flower_npc] = _spot(Vector3(-4.0, 0.0, 15.5), Vector3(-4.0, 0.0, 9.0))
+	spots[flower_npc] = _spot(Vector3(-4.0, 0.0, 15.2), Vector3(-4.0, 0.0, 9.0))
 	for k in 4:
 		var sx := -12.0 - k * 8.0
 		Props.stall(root, Vector3(sx, 0.0, 14.6), 0.0, "flowers" if k < 3 else "veg", 12 + k)

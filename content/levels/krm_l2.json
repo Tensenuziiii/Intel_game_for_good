@@ -431,8 +431,8 @@
       "audio": "horns_off",
       "caption": "Goods vehicles have a marked bay off the road, so the lane stays open.",
       "focus": [
-        -4.0,
-        -3.5
+        17.5,
+        -2.5
       ]
     },
     {
@@ -449,8 +449,8 @@
       "audio": "horns_off",
       "caption": "Unloading happens outside the evening rush, so the shoppers and the vans no longer arrive together.",
       "focus": [
-        2.0,
-        -1.0
+        12,
+        -1.5
       ]
     },
     {
@@ -468,8 +468,8 @@
       "audio": "murmur_up",
       "caption": "The parking is open and signposted, so scooters leave the road edge.",
       "focus": [
-        13.0,
-        4.0
+        13,
+        4.5
       ]
     }
   ],
@@ -480,20 +480,20 @@
       "kind": "congestion",
       "path": [
         [
-          -14.0,
-          -1.2
+          23,
+          -0.6
         ],
         [
-          -6.0,
-          -1.2
+          17,
+          -0.6
         ],
         [
-          2.0,
-          -1.2
+          11,
+          -0.6
         ],
         [
-          10.0,
-          -1.2
+          5,
+          -0.6
         ]
       ],
       "label": "Traffic bunching behind the van",
@@ -506,15 +506,15 @@
       "kind": "runoff",
       "path": [
         [
-          -5.0,
+          8,
           -2.6
         ],
         [
-          3.0,
+          13,
           -2.6
         ],
         [
-          9.0,
+          19,
           -2.6
         ]
       ],

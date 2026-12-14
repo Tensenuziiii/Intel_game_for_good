@@ -340,8 +340,8 @@
       "audio": "horns_off",
       "caption": "The wall drain is clear, so the water has somewhere to go.",
       "focus": [
-        6.0,
-        -4.5
+        -12,
+        -8
       ]
     },
     {
@@ -358,8 +358,8 @@
       "audio": "murmur_up",
       "caption": "The vendors have bins and an evening pickup, so the leftovers stay out of the drain.",
       "focus": [
-        4.5,
-        -5.0
+        -8,
+        -8.5
       ]
     },
     {
@@ -376,8 +376,8 @@
       "audio": "rain_off",
       "caption": "The street is checked before the rains, so a drizzle no longer locks up the corner.",
       "focus": [
-        -2.0,
-        -4.0
+        -6,
+        -8
       ]
     }
   ],
@@ -388,19 +388,19 @@
       "kind": "backflow",
       "path": [
         [
-          7.6,
-          -6.4
+          -12,
+          -8.6
         ],
         [
-          5.0,
-          -3.6
+          -9,
+          -5.5
         ],
         [
-          0.0,
-          -2.7
+          -4,
+          -3.2
         ],
         [
-          -7.0,
+          2,
           -2.7
         ]
       ],
@@ -414,15 +414,15 @@
       "kind": "congestion",
       "path": [
         [
-          9.0,
+          9,
           1.8
         ],
         [
-          14.0,
+          5,
           1.8
         ],
         [
-          19.0,
+          0.5,
           1.8
         ]
       ],
