@@ -42,7 +42,7 @@ const MOOD := {
 ## The old rain mood cut the sun by 82% and made the fog seven times denser, which is what turned it into a milky wash.
 const RAIN_MOOD := {
 	"sky_top": Color("5d7590"), "sky_hor": Color("a3b0c0"), "ground": Color("6e6c68"),
-	"ambient": Color("8a9ab2"), "ambient_e": 0.98,
+	"ambient": Color("90a0b8"), "ambient_e": 1.18,
 	"sun": Color("dfe6f2"), "sun_e": 0.96,          # 1.6 * 0.6
 	"fog": Color("aebbca"), "fog_d": 0.0065,
 }
