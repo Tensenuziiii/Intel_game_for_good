@@ -7,3 +7,4 @@ Rule: only CC0 assets (Poly Haven, ambientCG). Add one row per asset: name, URL,
 | Name | URL | Licence | Used in |
 |---|---|---|---|
 | crate.glb, barrel.glb | built by `tools/blender/build_clutter.py` (Blender 4.0.2) | made by this project, no third-party content | `Props.crate_stack`, `Props.barrel` |
+| crowd_person.glb | built by `tools/blender/build_crowd_person.py` (Blender 4.0.2) | made by this project, no third-party content | `Crowd.build` |

@@ -6,9 +6,11 @@ extends RefCounted
 ## Count by quality: Low 12 (no umbrellas), Medium 28, High 44.
 
 const Props := preload("res://scripts/world/props.gd")
+const Models := preload("res://scripts/world/models.gd")
 
 const CLOTHES: Array[Color] = [Color("d85a7a"), Color("3aa08a"), Color("e8d27a"), Color("5a7ab0"), Color("7d4fa3"), Color("e0574a"), Color("d8a02a"), Color("c0c0c8"), Color("2f9e8f"), Color("e87aa6")]
 const SKIN: Array[Color] = [Color("b07850"), Color("a06b46"), Color("8a5a38"), Color("c08a62"), Color("96613c")]
+const DARKS: Array[Color] = [Color("1e1b1a"), Color("2a2220"), Color("332a24"), Color("1f2430"), Color("26211f")]   # legs and hair
 const UMBRELLAS: Array[Color] = [Color("e0574a"), Color("f2b134"), Color("2f9e8f"), Color("3d7bd6"), Color("e87aa6"), Color("2a2d3a")]
 const FADE_NEAR := 2.5
 const FADE_FAR := 3.5
@@ -40,23 +42,37 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0
 		ppl.append(_person(rng, 0, Vector2(rng.randf_range(-WALK_LIMIT, WALK_LIMIT), z), dir, rng.randf_range(0.5, 1.1), rng.randf() * TAU))
 
-	var body := CapsuleMesh.new()
-	body.radius = 0.2
-	body.height = 1.5
-	body.radial_segments = 6
-	body.rings = 2
-	var head := SphereMesh.new()
-	head.radius = 0.12
-	head.height = 0.24
-	head.radial_segments = 6
-	head.rings = 3
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.9
-	body.material = mat
-	head.material = mat
-	var c_body := _multimesh(root, body, ppl.size())
-	var c_head := _multimesh(root, head, ppl.size())
+	# the person from tools/blender/build_crowd_person.py; the old capsule and ball are the fallback
+	var m_body: Mesh = Models.mesh("crowd_person", "body")
+	var m_dark: Mesh = Models.mesh("crowd_person", "dark")
+	var m_head: Mesh = Models.mesh("crowd_person", "head")
+	var modelled := m_body != null and m_dark != null and m_head != null
+	if modelled:
+		for m in [m_body, m_dark, m_head]:
+			(m as Mesh).surface_set_material(0, mat)
+	else:
+		var body := CapsuleMesh.new()
+		body.radius = 0.2
+		body.height = 1.5
+		body.radial_segments = 6
+		body.rings = 2
+		var head := SphereMesh.new()
+		head.radius = 0.12
+		head.height = 0.24
+		head.radial_segments = 6
+		head.rings = 3
+		body.material = mat
+		head.material = mat
+		m_body = body
+		m_head = head
+	var c_body := _multimesh(root, m_body, ppl.size())
+	var c_head := _multimesh(root, m_head, ppl.size())
+	var c_dark: MultiMesh = null
+	if modelled:
+		c_dark = _multimesh(root, m_dark, ppl.size())
 	var c_umb: MultiMesh = null
 	if q > 0:
 		var um := SphereMesh.new()
@@ -70,10 +86,12 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 	for i in ppl.size():
 		c_body.set_instance_color(i, CLOTHES[rng.randi() % CLOTHES.size()])
 		c_head.set_instance_color(i, SKIN[rng.randi() % SKIN.size()])
+		if c_dark != null:
+			c_dark.set_instance_color(i, DARKS[rng.randi() % DARKS.size()])
 		if c_umb != null:
 			c_umb.set_instance_color(i, UMBRELLAS[rng.randi() % UMBRELLAS.size()])
 			ppl[i]["umb"] = rng.randf() < 0.55
-	refs["crowd"] = {"ppl": ppl, "body": c_body, "head": c_head, "umb": c_umb, "t": 0.0}
+	refs["crowd"] = {"ppl": ppl, "body": c_body, "head": c_head, "dark": c_dark, "umb": c_umb, "t": 0.0}
 	update(refs, 0.0, Vector3(0.0, 0.0, 1000.0))   # place everyone before the first frame is drawn
 
 static func _person(_rng: RandomNumberGenerator, kind: int, base: Vector2, dir: float, speed: float, ph: float) -> Dictionary:
@@ -102,6 +120,7 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 	var body: MultiMesh = c["body"]
 	var head: MultiMesh = c["head"]
 	var umb: MultiMesh = c["umb"]
+	var dark: MultiMesh = c.get("dark")
 	var pp := Vector2(player_pos.x, player_pos.z)
 	var i := 0
 	for p in c["ppl"]:
@@ -136,6 +155,8 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var b := Basis().scaled(Vector3.ONE * sc)
 		body.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.75 * sc, pos.y)))
 		head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.62 * sc, pos.y)))
+		if dark != null:
+			dark.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.75 * sc, pos.y)))
 		if umb != null:
 			var su := sc if (umb_on and bool(p["umb"])) else 0.0001
 			umb.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * su), Vector3(pos.x, y + 1.95 * sc, pos.y)))
