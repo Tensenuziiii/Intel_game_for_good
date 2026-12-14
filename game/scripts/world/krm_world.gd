@@ -13,6 +13,7 @@ const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmGate := preload("res://scripts/world/krm_gate.gd")
 const KrmBlock := preload("res://scripts/world/krm_block.gd")
+const Pal := preload("res://scripts/world/palette.gd")
 const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
 
 const STREET_E := 26.0      # far end of the approach street (the barricade; jam vehicles appear from behind it)
@@ -32,21 +33,21 @@ const WORLD_Z1 := 30.0
 ## Daylight grade for KR Market, aimed at the POLYGON-City references (docs/refs/look/g2, g3): a warm sun at ~48 degrees
 ## against a cool sky, so lit surfaces go warm and shadowed ones go cool. Targets are in docs/look/00_baseline.md.
 const MOOD := {
-	"sky_top": Color("6a92c4"), "sky_hor": Color("f4d9b4"), "ground": Color("8f7e68"),
-	"ambient": Color("c9a98c"), "ambient_e": 0.98,
-	"sun": Color("ffc882"), "sun_e": 1.7, "sun_rot": Vector3(-46.0, 40.0, 0.0),
-	"fog": Color("efd2ae"), "fog_d": 0.0085,
+	"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT,
+	"ambient": Color("b8ab9a"), "ambient_e": 0.98,
+	"sun": Pal.SUNLIGHT, "sun_e": 1.7, "sun_rot": Vector3(-46.0, 40.0, 0.0),
+	"fog": Pal.DAY_FOG, "fog_d": 0.0085,
 }
 
 ## After the drizzle (brief: sun -40%, grey-blue sky, saturation -10%, contrast -5%, blacks still lifted, 3 s tween).
 ## The old rain mood cut the sun by 82% and made the fog seven times denser, which is what turned it into a milky wash.
 const RAIN_MOOD := {
-	"sky_top": Color("5d7590"), "sky_hor": Color("a3b0c0"), "ground": Color("6e6c68"),
-	"ambient": Color("90a0b8"), "ambient_e": 1.18,
+	"sky_top": Color("7e8fa2"), "sky_hor": Pal.RAIN_SKY, "ground": Pal.DRAIN_STONE,   # horizon = the sheet's rain sky; the top a little bluer
+	"ambient": Color("8f9aa6"), "ambient_e": 1.18,
 	"sun": Color("dfe6f2"), "sun_e": 1.02,          # 1.7 * 0.6
-	"fog": Color("aebbca"), "fog_d": 0.0065,
+	"fog": Pal.RAIN_FOG, "fog_d": 0.0065,
 }
-const RAIN_GRADE := {"saturation": 1.08, "contrast": 0.95}   # 1.2 * 0.9 and 1.0 * 0.95
+const RAIN_GRADE := {"saturation": 0.9, "contrast": 0.95}   # 1.0 * 0.9 and 1.0 * 0.95
 const RAIN_TWEEN := 3.0
 
 ## Where background walkers and the crowd may drift: {x0, x1, z0, z1}. Walkable, away from stall counters.
@@ -116,7 +117,7 @@ static func _look(refs: Dictionary) -> void:
 		"filmic": env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		_: env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var expo := _knob("KRM_EXPO", 0.68)
-	var sat := _knob("KRM_SAT", 1.2)
+	var sat := _knob("KRM_SAT", 1.0)   # the palette sheet: keep saturation low
 	var con := _knob("KRM_CON", 1.0)
 	env.tonemap_exposure = expo
 	env.adjustment_enabled = true
@@ -144,12 +145,12 @@ static func _ground(root: Node3D, refs: Dictionary) -> void:
 	shader.code = Street.ROAD_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("dry_color", Color("a99c88"))   # pale dusty sandstone slabs
-	mat.set_shader_parameter("wet_color", Color("3b3835"))
+	mat.set_shader_parameter("dry_color", Pal.DUSTY_PAVEMENT)   # dusty pavement slabs
+	mat.set_shader_parameter("wet_color", Pal.DRAIN_STONE.darkened(0.45))
 	mat.set_shader_parameter("slab_amt", 1.0)
 	mat.set_shader_parameter("wetness", 0.0)
 	mat.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
-	mat.set_shader_parameter("tint2", Color("7c7062"))   # darker, greyer patches so the dirt does not read as one flat colour
+	mat.set_shader_parameter("tint2", Pal.MUD_SILT)   # darker, greyer patches so the dirt does not read as one flat colour
 	mat.set_shader_parameter("tint_amt", 0.75)
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -164,9 +165,9 @@ static func _ground(root: Node3D, refs: Dictionary) -> void:
 	refs["road_mat"] = mat
 	Kit.collider(root, Vector3((WORLD_X0 + WORLD_X1) * 0.5, -0.5, (WORLD_Z0 + WORLD_Z1) * 0.5), Vector3(w, 1.0, d))
 	# the road strip of the approach street (darker asphalt) with a low kerb line each side
-	Kit.box(root, Vector3((STREET_E + STREET_W) * 0.5, 0.004, 0.0), Vector3(STREET_E - STREET_W, 0.008, 2.0 * ROAD_HALF), Color("4a4a50"))
+	Kit.box(root, Vector3((STREET_E + STREET_W) * 0.5, 0.004, 0.0), Vector3(STREET_E - STREET_W, 0.008, 2.0 * ROAD_HALF), Pal.DRY_ASPHALT)
 	for sz in [-1.0, 1.0]:
-		Kit.box(root, Vector3((STREET_E + STREET_W) * 0.5, 0.05, sz * (ROAD_HALF + 0.12)), Vector3(STREET_E - STREET_W, 0.1, 0.24), Color("a29d94"))
+		Kit.box(root, Vector3((STREET_E + STREET_W) * 0.5, 0.05, sz * (ROAD_HALF + 0.12)), Vector3(STREET_E - STREET_W, 0.1, 0.24), Pal.DUSTY_PAVEMENT)
 
 # ---- approach street --------------------------------------------------------------------------------------
 static func _approach_street(root: Node3D, rng: RandomNumberGenerator) -> Array:
@@ -200,7 +201,7 @@ static func _mass(root: Node3D, x0: float, x1: float, z0: float, z1: float, h: f
 	Kit.collider(root, c, s)
 
 ## Warm Indian-street plaster, from the references: ochre, terracotta, saffron, dusty pink, faded turquoise, lilac, cream.
-const PLASTER: Array[Color] = [Color("d9a24e"), Color("c4693f"), Color("e3c58a"), Color("d49a8a"), Color("7fb3a8"), Color("b9a0c4"), Color("e8d2a6"), Color("b5502f")]
+const PLASTER: Array[Color] = Pal.WALLS
 
 static func _masses(root: Node3D, rng: RandomNumberGenerator) -> void:
 	var f := PLASTER
@@ -251,7 +252,7 @@ static func _hall(root: Node3D) -> void:
 	var x0 := GATE_X - 3.6
 	var len := x0 - HALL_END
 	var cx := (x0 + HALL_END) * 0.5
-	var wall := Color("dcc59c")
+	var wall := Pal.OLD_PLASTER
 	for s in [-1.0, 1.0]:
 		var c := Vector3(cx, 4.0, s * 9.0)
 		Kit.box(root, c, Vector3(len, 8.0, 0.5), wall)
@@ -268,11 +269,11 @@ static func _flyover(root: Node3D) -> void:
 	var len := x1 - x0
 	var cx := (x0 + x1) * 0.5
 	var cz := (FLY_Z0 + FLY_Z1) * 0.5
-	var concrete := Color("8b8a86")
+	var concrete := Pal.STAINED_CONCRETE
 	Kit.box(root, Vector3(cx, FLY_CLEAR + 0.5, cz), Vector3(len, 1.0, FLY_Z1 - FLY_Z0), concrete)
-	Kit.box(root, Vector3(cx, FLY_CLEAR - 0.01, cz), Vector3(len, 0.06, FLY_Z1 - FLY_Z0), Color("4a3f38"))   # dark underside
+	Kit.box(root, Vector3(cx, FLY_CLEAR - 0.01, cz), Vector3(len, 0.06, FLY_Z1 - FLY_Z0), Pal.SHUTTER_GREY.darkened(0.3))   # dark underside
 	for gz in [-3.0, 0.0, 3.0]:
-		Kit.box(root, Vector3(cx, FLY_CLEAR - 0.27, cz + gz), Vector3(len, 0.5, 0.4), Color("5e514a"))        # girders
+		Kit.box(root, Vector3(cx, FLY_CLEAR - 0.27, cz + gz), Vector3(len, 0.5, 0.4), Pal.SHUTTER_GREY)        # girders
 	for sz in [FLY_Z0 + 0.15, FLY_Z1 - 0.15]:
 		Kit.box(root, Vector3(cx, FLY_CLEAR + 0.12, sz), Vector3(len, 0.5, 0.3), concrete.darkened(0.12))     # edge beam
 		Kit.box(root, Vector3(cx, FLY_CLEAR + 1.18, sz), Vector3(len, 0.32, 0.3), concrete.lightened(0.05))   # kerb under the railing
@@ -281,10 +282,10 @@ static func _flyover(root: Node3D) -> void:
 			Kit.box(root, Vector3(x0 + 0.6 + bi * 1.25, FLY_CLEAR + 1.62, sz), Vector3(0.07, 0.85, 0.07), Color("a8a6a0"))
 	for px in [-40.0, -30.0, -20.0, -10.0, 0.0]:
 		Kit.box(root, Vector3(px, 0.12, cz), Vector3(1.9, 0.24, 2.3), Color("5a5855"))                        # plinth
-		Kit.box(root, Vector3(px, FLY_CLEAR * 0.5, cz), Vector3(1.4, FLY_CLEAR, 1.8), Color("7a4a3e"))        # painted pier
+		Kit.box(root, Vector3(px, FLY_CLEAR * 0.5, cz), Vector3(1.4, FLY_CLEAR, 1.8), Pal.RUSTED_IRON.darkened(0.15))        # painted pier
 		Kit.collider(root, Vector3(px, FLY_CLEAR * 0.5, cz), Vector3(1.4, FLY_CLEAR, 1.8))
 		Kit.box(root, Vector3(px, FLY_CLEAR - 0.4, cz), Vector3(2.6, 0.8, 6.6), concrete.darkened(0.15))    # pier cap
-		Kit.box(root, Vector3(px, 0.8, cz), Vector3(1.44, 0.28, 1.84), Color("d8d0bd"))                       # white band on the pier
+		Kit.box(root, Vector3(px, 0.8, cz), Vector3(1.44, 0.28, 1.84), Pal.LIMEWASH)                       # white band on the pier
 	# tube lights hanging under the deck
 	for li in 8:
 		for lz in [-2.2, 2.2]:
@@ -292,9 +293,9 @@ static func _flyover(root: Node3D) -> void:
 
 ## A big shade tree: trunk plus a cluster of flattened leaf blobs (ref 04 has them at the market edge).
 static func _tree(root: Node3D, pos: Vector3, s: float, rng: RandomNumberGenerator) -> void:
-	Kit.cyl(root, pos + Vector3(0.0, 1.8 * s, 0.0), 0.3 * s, 3.6 * s, Color("6a4a32"), 0.2 * s, 7)
+	Kit.cyl(root, pos + Vector3(0.0, 1.8 * s, 0.0), 0.3 * s, 3.6 * s, Pal.WEATHERED_WOOD, 0.2 * s, 7)
 	Kit.collider(root, pos + Vector3(0.0, 1.0, 0.0), Vector3(0.6, 2.0, 0.6))
-	var greens: Array[Color] = [Color("4f8a3c"), Color("5a9a45"), Color("3f7a35"), Color("6aa84f")]
+	var greens: Array[Color] = [Pal.LEAFY, Color("6a8646"), Color("4f6e32"), Color("73904d")]
 	for k in 6:
 		Kit.sphere(root, pos + Vector3(rng.randf_range(-1.7, 1.7) * s, (4.3 + rng.randf_range(0.0, 1.9)) * s, rng.randf_range(-1.7, 1.7) * s), rng.randf_range(1.7, 2.5) * s, greens[k % 4], 0.85, 8)
 

@@ -14,12 +14,12 @@ extends RefCounted
 
 const Kit := preload("res://scripts/world/kit.gd")
 
-const BRICK := Color("b24639")
-const BRICK_DARK := Color("a2412f")
-const STONE := Color("d8d0bd")
-const TILE := Color("bf5a3e")
-const TEAL := Color("2a9d92")
-const BLUE_SIGN := Color("2f6fb0")
+const BRICK := Color("a8443a")
+const BRICK_DARK := Color("93392f")
+const STONE := Color("c9c1b0")
+const TILE := Color("a5573a")
+const TEAL := Color("4f7a3e")
+const BLUE_SIGN := Color("3f5f7a")
 const GLASS := Color("34414f")
 const IRON := Color("2e333d")
 

@@ -5,9 +5,11 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Models := preload("res://scripts/world/models.gd")
 
-const WOOD := Color("8a5a35")
-const WOOD_DARK := Color("5e3b22")
-const CANVAS: Array[Color] = [Color("e0574a"), Color("f2b134"), Color("2f9e8f"), Color("e8e2cf"), Color("3d7bd6"), Color("e87aa6")]
+const Pal := preload("res://scripts/world/palette.gd")
+
+const WOOD := Pal.WEATHERED_WOOD
+const WOOD_DARK := Pal.DARK_WOOD
+const CANVAS: Array[Color] = [Pal.TOMATO, Pal.MARIGOLD, Pal.AUTO_GREEN, Pal.JASMINE, Pal.TARP_BLUE, Pal.FADED_POSTER]   # awnings: faded accents
 
 static func _node(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	var n := Node3D.new()
@@ -77,7 +79,7 @@ static func stall(parent: Node, pos: Vector3, yaw: float, kind: String, seed_i: 
 	return n
 
 static func _flower_goods(n: Node3D, rng: RandomNumberGenerator) -> void:
-	var cols: Array[Color] = [Color("ff9a1f"), Color("fffaf0"), Color("e8467c"), Color("ffd23f"), Color("c8102e")]
+	var cols: Array[Color] = [Color("d99a38"), Pal.JASMINE, Color("b0607e"), Color("dcb84a"), Color("a8383a")]   # marigold, jasmine, rose, yellow, red: faded
 	for i in 5:
 		var bx := -1.0 + i * 0.5
 		var basket := Kit.cyl(n, Vector3(bx, 1.02, -0.1), 0.2, 0.14, Color("b98b4e"), 0.24, 9)
@@ -99,10 +101,10 @@ static func _flower_goods(n: Node3D, rng: RandomNumberGenerator) -> void:
 
 static func _veg_goods(n: Node3D, rng: RandomNumberGenerator, fruit: bool) -> void:
 	var piles: Array = [
-		[Color("d8382b"), 0.075], [Color("7a3b8c"), 0.08], [Color("8fcf55"), 0.11], [Color("f08a24"), 0.07], [Color("5aa84a"), 0.06],
+		[Pal.TOMATO, 0.075], [Color("6a3f5c"), 0.08], [Color("7a9a4a"), 0.11], [Color("c8803a"), 0.07], [Pal.LEAFY, 0.06],
 	]
 	if fruit:
-		piles = [[Color("f5c431"), 0.075], [Color("d8382b"), 0.07], [Color("8fcf55"), 0.075], [Color("f08a24"), 0.08], [Color("e8c7a0"), 0.07]]
+		piles = [[Pal.AUTO_YELLOW, 0.075], [Pal.TOMATO, 0.07], [Color("8aa04a"), 0.075], [Color("c8803a"), 0.08], [Color("d8c09a"), 0.07]]
 	for i in 5:
 		var bx := -1.0 + i * 0.5
 		Kit.box(n, Vector3(bx, 1.02, -0.05), Vector3(0.42, 0.12, 0.5), Color("9c6b3c"))
@@ -179,7 +181,7 @@ static func _arches(n: Node3D, wheels: Array, r: float, c: Color) -> void:
 		var mi := Kit.mesh(n, arch, w as Vector3, c, 0.0, 0.7)
 		mi.scale = Vector3(1.0 + (k - 1.0) * 0.6, k, k)
 
-static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a"), lower: Color = Color("2f7a4a")) -> Node3D:
+static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Pal.AUTO_YELLOW, lower: Color = Pal.AUTO_GREEN) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 1.5)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.1), 1.5, 0.5)
@@ -223,7 +225,7 @@ static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0
 	Kit.collider(n, Vector3(0, 0.9, 0.0), Vector3(1.5, 1.8, 2.8))
 	return n
 
-static func van(parent: Node, pos: Vector3, yaw: float, body: Color = Color("eceff4"), label: String = "") -> Node3D:
+static func van(parent: Node, pos: Vector3, yaw: float, body: Color = Pal.JASMINE, label: String = "") -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 2.3)
 	Kit.blob_shadow(n, Vector3(0, 0, 0), 2.3, 0.5)
@@ -257,7 +259,7 @@ static func truck(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	Kit.blob_shadow(n, Vector3(0, 0, 0.5), 2.8, 0.5)
 	var t_cab := Models.mesh("vehicle_shells", "truck_cab")
 	if t_cab != null:
-		Kit.mesh(n, t_cab, Vector3.ZERO, Color("2563b8"), 0.0, 0.5)
+		Kit.mesh(n, t_cab, Vector3.ZERO, Pal.TARP_BLUE, 0.0, 0.5)
 		_arches(n, [Vector3(-1.1, 0.5, -2.4), Vector3(1.1, 0.5, -2.4)], 0.5, Color("1c4a8a"))
 	else:
 		Kit.box(n, Vector3(0, 1.3, -2.4), Vector3(2.3, 1.7, 1.7), Color("2563b8"))
@@ -329,7 +331,7 @@ static func water_tank(parent: Node, pos: Vector3, overflow: bool = false) -> No
 	return n
 
 ## A city or college bus, about 10.5 m long. Faces -Z in local space; the door is on the left (-X).
-static func bus(parent: Node, pos: Vector3, yaw: float, body: Color = Color("3d7bd6"), label: String = "") -> Node3D:
+static func bus(parent: Node, pos: Vector3, yaw: float, body: Color = Pal.TARP_BLUE, label: String = "") -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 5.4)
 	Kit.blob_shadow(n, Vector3(0, 0, 0), 5.4, 0.5)
@@ -365,7 +367,7 @@ static func tempo(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	Kit.blob_shadow(n, Vector3(0, 0, 0.3), 1.8, 0.5)
 	var tm_cab := Models.mesh("vehicle_shells", "tempo_cab")
 	if tm_cab != null:
-		Kit.mesh(n, tm_cab, Vector3.ZERO, Color("2f8f6a"), 0.0, 0.5)
+		Kit.mesh(n, tm_cab, Vector3.ZERO, Pal.AUTO_GREEN, 0.0, 0.5)
 		_arches(n, [Vector3(-0.8, 0.33, -1.1), Vector3(0.8, 0.33, -1.1)], 0.33, Color("1f6a4c"))
 	else:
 		Kit.box(n, Vector3(0, 1.0, -1.1), Vector3(1.6, 1.4, 1.2), Color("2f8f6a"))
@@ -385,7 +387,7 @@ static func tempo(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	Kit.collider(n, Vector3(0, 1.0, 0.3), Vector3(1.8, 2.0, 4.2))
 	return n
 
-static func scooter(parent: Node, pos: Vector3, yaw: float, c: Color = Color("c0392b")) -> Node3D:
+static func scooter(parent: Node, pos: Vector3, yaw: float, c: Color = Pal.TOMATO) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 0.9)
 	Kit.blob_shadow(n, Vector3.ZERO, 0.9, 0.45)
