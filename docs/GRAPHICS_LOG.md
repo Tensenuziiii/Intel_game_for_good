@@ -96,3 +96,10 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 **Loop 10 (KR Market) | Shop fronts: painted signs and hanging cloth | Why: the references have bold red, magenta and blue signboards and cloth hanging at shop fronts; ours were all dark navy boards | Changed: `krm_block.gd` only: sign colour picked from 6 painted colours by the shop name, and a rail of hanging cloth (7 colours, varying lengths) under the shutter drum on two shops out of three. No random numbers used, so the layout and colliders are unchanged | FPS: not measured; about 6 small boxes per shop | Kept**
 - Check: `flow_test` krm_l1 0 fails.
 - Still missing: arched shop openings, carved wooden balconies, and more colour variety on the flyover market floor.
+
+**Loop 11 (KR Market) | Arches, corbels and friezes | Changed: `krm_block.gd`: every upper window gets an arched head of seven stone blocks and a stone sill; balconies get stepped carved corbels at both ends; each building gets a two-tone frieze band under its cornice. No random numbers used, so the layout is unchanged | Kept**
+- Reads best on the right-hand buildings in CAM_STREET. It is subtle from far away.
+
+**Loop 12 (characters) | Indian clothing and finishing details | Changed: `crowd.gd` (clothes now saffron, magenta, teal, turmeric, white, maroon, indigo, rose; trousers include cream dhoti and pyjama), `person.gd` (gold hem and pallu border on saris, glass bangles and gold earrings on women, a button placket on kurtas) | Kept**
+- Honest note: the people are still simple low-poly figures built from primitives. This loop improves colour and details, not the shapes. A real character upgrade (Blender-built bodies, faces, clothes with folds, walk animation) is a bigger job and would be its own plan.
+- Checks: `flow_test` krm_l1 and krm_l3 0 fails, `hint_test` krm_l3 no failures.

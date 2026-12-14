@@ -72,12 +72,18 @@ func build(s: Dictionary) -> Node3D:
 			# the pallu: a drape over one shoulder
 			var pallu := Kit.box(_torso, Vector3(-0.1, 0.0, 0.02), Vector3(0.18, 0.58, 0.3), bottom)
 			pallu.rotation.z = 0.15
+			# gold border along the hem and down the edge of the pallu, as on a real sari
+			var hem := Kit.cyl(_body_root, Vector3(0, 0.2, 0), 0.268, 0.07, Color("d9a441"), 0.262, 10)
+			hem.scale = Vector3(1.0, 1.0, 0.85)
+			var edge := Kit.box(_torso, Vector3(-0.018, 0.0, 0.17), Vector3(0.025, 0.58, 0.32), Color("d9a441"))
+			edge.rotation.z = 0.15
 		"lungi":
 			var lg := Kit.cyl(_body_root, Vector3(0, 0.5, 0), 0.24, 0.62, bottom, 0.18, 10)
 			lg.scale = Vector3(1.0, 1.0, 0.8)
 		"kurta":
 			var k := Kit.cyl(_body_root, Vector3(0, 0.74, 0), 0.25, 0.45, top, 0.2, 10)
 			k.scale = Vector3(1.0, 1.0, 0.8)
+			Kit.box(_body_root, Vector3(0, 0.78, 0.2), Vector3(0.03, 0.36, 0.02), top.darkened(0.3))   # the button placket
 		_:
 			Kit.capsule(_body_root, Vector3(0, 0.88, 0), 0.19 * stocky, 0.32, bottom, 10).scale = Vector3(1.0, 1.0, 0.75)
 
@@ -92,6 +98,9 @@ func build(s: Dictionary) -> Node3D:
 		Kit.sphere(arm, Vector3(0, -0.5, 0), 0.055, skin, 1.0, 8)
 		if "gloves" in acc:
 			Kit.sphere(arm, Vector3(0, -0.5, 0), 0.07, Color("e8d24a"), 1.0, 8)
+		if female:   # glass bangles: a gold and a red ring at each wrist
+			Kit.torus(arm, Vector3(0, -0.44, 0), 0.052, 0.066, Color("d9a441"))
+			Kit.torus(arm, Vector3(0, -0.47, 0), 0.052, 0.066, Color("c8303a"))
 
 	# Neck + head
 	Kit.cyl(_torso, Vector3(0, 0.36, 0), 0.055, 0.14, skin, -1.0, 8)
@@ -107,6 +116,9 @@ func build(s: Dictionary) -> Node3D:
 	Kit.sphere(_head, Vector3(0, -0.015, 0.15), 0.02, Color(skin.r * 0.92, skin.g * 0.88, skin.b * 0.88), 1.0, 6)
 	Kit.box(_head, Vector3(0, -0.06, 0.135), Vector3(0.05, 0.008, 0.01), Color(0.35, 0.12, 0.1))
 	_hair(_head, s.get("hair_style", "short"), hair, skin)
+	if female:   # small gold earrings
+		for sx in [-1.0, 1.0]:
+			Kit.sphere(_head, Vector3(0.148 * sx, -0.05, 0.0), 0.017, Color("e0b040"), 1.0, 6, 0.4)
 
 	# Accessories
 	for a in acc:

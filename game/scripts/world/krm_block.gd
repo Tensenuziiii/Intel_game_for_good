@@ -25,6 +25,8 @@ static func build(n: Node3D, w: float, floors: int, rng: RandomNumberGenerator, 
 	for f in range(1, floors):
 		Kit.box(n, Vector3(0, GF + (f - 1) * STOREY - 0.05, -0.08), Vector3(w, 0.2, 0.2), col.darkened(0.16))  # floor bands
 	Kit.box(n, Vector3(0, h + 0.15, -0.14), Vector3(w + 0.4, 0.3, 0.5), col.lightened(0.12))          # cornice
+	Kit.box(n, Vector3(0, h - 0.3, -0.1), Vector3(w, 0.34, 0.1), col.lightened(0.28))                  # frieze band under it
+	Kit.box(n, Vector3(0, h - 0.3, -0.16), Vector3(w, 0.07, 0.06), col.darkened(0.35))                 # with a dark painted line
 	Kit.box(n, Vector3(0, h + 0.6, 0.15), Vector3(w, 0.6, 0.3), col.darkened(0.04))                   # parapet
 	# faded paint patches: a darker or lighter rectangle of old plaster
 	for i in rng.randi_range(1, 3):
@@ -94,6 +96,13 @@ static func _upper_floors(n: Node3D, w: float, floors: int, h: float, rng: Rando
 		for c in cols:
 			var wx := -w * 0.5 + (w / cols) * (c + 0.5)
 			Kit.box(n, Vector3(wx, y, -0.06), Vector3(1.0, 1.45, 0.12), Color("33291f"))                  # frame
+			# arched head over the window: a ring of seven stone blocks (voussoirs), lighter than the wall
+			var trim := col.lightened(0.3)
+			for k in 7:
+				var a := PI * (k + 0.5) / 7.0
+				var blk := Kit.box(n, Vector3(wx + cos(a) * 0.56, y + 0.72 + sin(a) * 0.38, -0.1), Vector3(0.22, 0.16, 0.12), trim)
+				blk.rotation.z = a - PI * 0.5
+			Kit.box(n, Vector3(wx, y - 0.78, -0.12), Vector3(1.25, 0.07, 0.22), trim)                      # stone sill
 			var lit := rng.randf() < 0.35
 			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.8, 1.25, 0.04), Color("ffcf7a") if lit else Color("3a4b66"), 0.0, 0.3, 0.7 if lit else 0.0)
 			if rng.randf() < 0.65:   # louvred shutters either side
@@ -105,6 +114,9 @@ static func _upper_floors(n: Node3D, w: float, floors: int, h: float, rng: Rando
 			var r := rng.randf()
 			if r < 0.4:   # balcony with an iron grille
 				Kit.box(n, Vector3(wx, y - 0.78, -0.45), Vector3(1.5, 0.1, 0.8), col.darkened(0.25))
+				for cs in [-0.62, 0.62]:   # carved corbels under the slab: a stepped bracket at each end
+					Kit.box(n, Vector3(wx + cs, y - 0.93, -0.3), Vector3(0.14, 0.2, 0.5), col.darkened(0.3))
+					Kit.box(n, Vector3(wx + cs, y - 1.07, -0.2), Vector3(0.14, 0.1, 0.28), col.darkened(0.3))
 				for k in 6:
 					Kit.box(n, Vector3(wx - 0.65 + k * 0.26, y - 0.32, -0.83), Vector3(0.035, 0.85, 0.035), Color("2a2d33"))
 				Kit.box(n, Vector3(wx, y + 0.1, -0.83), Vector3(1.5, 0.05, 0.05), Color("2a2d33"))
