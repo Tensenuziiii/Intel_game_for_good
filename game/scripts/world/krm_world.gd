@@ -33,7 +33,7 @@ const WORLD_Z1 := 30.0
 ## against a cool sky, so lit surfaces go warm and shadowed ones go cool. Targets are in docs/look/00_baseline.md.
 const MOOD := {
 	"sky_top": Color("5582c2"), "sky_hor": Color("b4c8e2"), "ground": Color("8a8478"),
-	"ambient": Color("8fa3c6"), "ambient_e": 0.8,
+	"ambient": Color("8fa3c6"), "ambient_e": 0.92,
 	"sun": Color("ffdfae"), "sun_e": 1.6, "sun_rot": Vector3(-48.0, 40.0, 0.0),
 	"fog": Color("c6d2e2"), "fog_d": 0.004,
 }
@@ -42,6 +42,9 @@ const MOOD := {
 const LANES: Array = [
 	{"x0": -1.0, "x1": 25.0, "z0": -2.7, "z1": -1.7},      # approach street, north side of the lane
 	{"x0": 5.0, "x1": 25.0, "z0": 1.7, "z1": 2.7},         # approach street, south side of the lane
+	{"x0": -1.0, "x1": 25.0, "z0": -1.2, "z1": 1.2},       # approach street, the middle of the lane (the crowd is thickest here)
+	{"x0": -1.0, "x1": 25.0, "z0": -1.2, "z1": 1.2},
+	{"x0": -1.0, "x1": 25.0, "z0": -2.7, "z1": -1.7},
 	{"x0": -13.0, "x1": -3.0, "z0": -8.0, "z1": 8.0},      # plaza
 	{"x0": -43.0, "x1": 2.0, "z0": 9.5, "z1": 12.5},       # flower market, north edge of the deck
 	{"x0": -43.0, "x1": 2.0, "z0": 20.0, "z1": 22.5},      # flower market, south edge
