@@ -27,6 +27,15 @@ const WORLD_X1 := 27.5
 const WORLD_Z0 := -20.0
 const WORLD_Z1 := 30.0
 
+## Daylight grade for KR Market, aimed at the POLYGON-City references (docs/refs/look/g2, g3): a warm sun at ~48 degrees
+## against a cool sky, so lit surfaces go warm and shadowed ones go cool. Targets are in docs/look/00_baseline.md.
+const MOOD := {
+	"sky_top": Color("5582c2"), "sky_hor": Color("b4c8e2"), "ground": Color("8a8478"),
+	"ambient": Color("8fa3c6"), "ambient_e": 0.8,
+	"sun": Color("ffdfae"), "sun_e": 1.6, "sun_rot": Vector3(-48.0, 62.0, 0.0),
+	"fog": Color("c6d2e2"), "fog_d": 0.004,
+}
+
 ## Where background walkers and the crowd may drift: {x0, x1, z0, z1}. Walkable, away from stall counters.
 const LANES: Array = [
 	{"x0": -1.0, "x1": 25.0, "z0": -3.8, "z1": -2.8},      # approach street, north kerb side
@@ -42,7 +51,7 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	Props.flower_points.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id)
-	var mood: Dictionary = Street.MOODS["krm_l1"]
+	var mood: Dictionary = MOOD
 	refs["mood"] = mood
 	refs["lanes"] = LANES
 	refs["kerb_z"] = 1000.0      # flat ground: crowd figures never step up onto a pavement
@@ -58,10 +67,51 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	_overhead(root)
 	_lamps(root)
 	Street._environment(root, refs, mood)
+	_look(refs)
 	_flood(root, refs)
 	Street._barricade(root, STREET_E + 0.15, 1.0, "ROAD CLOSED")
 	Kit.collider(root, Vector3(STREET_E + 0.7, 3.0, 0.0), Vector3(1.0, 8.0, 2.0 * ROW_Z))
 	return refs
+
+## Dev knob: read a float from an environment variable (used to tune the grade against docs/refs/look), else the default.
+static func _knob(name: String, default: float) -> float:
+	var v := OS.get_environment(name)
+	return float(v) if v != "" else default
+
+## Tone mapping, contrast, shadows and ambient occlusion per quality tier (same grade on every tier; only the cost differs).
+static func _look(refs: Dictionary) -> void:
+	var env: Environment = refs["env"]
+	var sun: DirectionalLight3D = refs["sun"]
+	var tm := OS.get_environment("KRM_TONEMAP")   # dev: A/B the tone mapper (filmic | aces | agx)
+	match tm:
+		"aces": env.tonemap_mode = Environment.TONE_MAPPER_ACES
+		"agx": env.tonemap_mode = Environment.TONE_MAPPER_AGX
+		"filmic": env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		_: env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	var expo := _knob("KRM_EXPO", 0.68)
+	var sat := _knob("KRM_SAT", 1.28)
+	var con := _knob("KRM_CON", 1.08)
+	env.tonemap_exposure = expo
+	env.adjustment_enabled = true
+	env.adjustment_contrast = con
+	env.adjustment_saturation = sat
+	refs["sat_dry"] = sat
+	refs["con_dry"] = con
+	env.glow_intensity = 0.25
+	env.fog_sky_affect = 0.15
+	env.fog_light_energy = 1.0
+	sun.shadow_enabled = true
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 70.0
+	sun.shadow_blur = 1.2
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][Settings.quality], true)
+	# SSAO exists only in the Forward+ renderer (Medium and High)
+	if Settings.quality > 0 and RenderingServer.get_current_rendering_method() == "forward_plus":
+		env.ssao_enabled = true
+		env.ssao_radius = 1.4
+		env.ssao_intensity = 2.2
+		env.ssao_power = 1.6
+		env.ssao_detail = 0.5
 
 # ---- ground -------------------------------------------------------------------------------------------
 static func _ground(root: Node3D, refs: Dictionary) -> void:
@@ -134,6 +184,16 @@ static func _masses(root: Node3D, rng: RandomNumberGenerator) -> void:
 	# the flower market's walls: south, west
 	_mass(root, WORLD_X0, 4.0, 24.0, WORLD_Z1, 12.0, f[6])
 	_mass(root, WORLD_X0, HALL_END - 0.25, WORLD_Z0, WORLD_Z1, 12.0, f[5])
+
+## A blue municipal sign on a pole, like the ones in refs 01 and 04 (invented wording, no real signs).
+static func sign_pole(root: Node3D, pos: Vector3, text: String) -> void:
+	Kit.cyl(root, pos + Vector3(0, 1.7, 0), 0.05, 3.4, Color("3a3f48"), -1.0, 6)
+	Kit.collider(root, pos + Vector3(0, 1.0, 0), Vector3(0.25, 2.0, 0.25))
+	Kit.box(root, pos + Vector3(0, 3.0, 0), Vector3(1.5, 0.75, 0.06), Color("2f6fb0"))
+	var l := Kit.label3d(root, pos + Vector3(0, 3.0, 0.045), text, 30, Color("f4f0e4"), 0.0, 0.0085)
+	l.outline_size = 0
+	var l2 := Kit.label3d(root, pos + Vector3(0, 3.0, -0.045), text, 30, Color("f4f0e4"), PI, 0.0085)
+	l2.outline_size = 0
 
 # ---- the heritage gate (visuals live in krm_gate.gd; only the colliders are here) ----------------------------------------------
 static func _gate(root: Node3D) -> void:

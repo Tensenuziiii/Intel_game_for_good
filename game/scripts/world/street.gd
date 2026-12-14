@@ -484,8 +484,8 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	env.ambient_light_energy = lerpf(float(mood["ambient_e"]), float(RAIN_MOOD["ambient_e"]), a)
 	env.fog_light_color = (mood["fog"] as Color).lerp(RAIN_MOOD["fog"], a)
 	env.fog_density = lerpf(float(mood["fog_d"]), float(RAIN_MOOD["fog_d"]), a)
-	env.adjustment_saturation = lerpf(1.12, float(RAIN_GRADE["saturation"]), a)
-	env.adjustment_contrast = lerpf(1.06, float(RAIN_GRADE["contrast"]), a)
+	env.adjustment_saturation = lerpf(float(refs.get("sat_dry", 1.12)), float(RAIN_GRADE["saturation"]), a)
+	env.adjustment_contrast = lerpf(float(refs.get("con_dry", 1.06)), float(RAIN_GRADE["contrast"]), a)
 	sun.light_color = (mood["sun"] as Color).lerp(RAIN_MOOD["sun"], a)
 	sun.light_energy = lerpf(float(mood["sun_e"]), float(RAIN_MOOD["sun_e"]), a)
 	# wet road: darker and shinier

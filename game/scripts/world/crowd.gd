@@ -7,8 +7,10 @@ extends RefCounted
 
 const Props := preload("res://scripts/world/props.gd")
 
+const TROUSERS: Array[Color] = [Color("2a2d3a"), Color("3b4a6a"), Color("e8e2d0"), Color("4a3a2e"), Color("30343c"), Color("5a6a8a"), Color("f0ece0")]
 const CLOTHES: Array[Color] = [Color("d85a7a"), Color("3aa08a"), Color("e8d27a"), Color("5a7ab0"), Color("7d4fa3"), Color("e0574a"), Color("d8a02a"), Color("c0c0c8"), Color("2f9e8f"), Color("e87aa6")]
 const SKIN: Array[Color] = [Color("b07850"), Color("a06b46"), Color("8a5a38"), Color("c08a62"), Color("96613c")]
+const HAIR: Array[Color] = [Color("15110e"), Color("1c1612"), Color("2a1f17"), Color("3a3a3e"), Color("15110e")]
 const UMBRELLAS: Array[Color] = [Color("e0574a"), Color("f2b134"), Color("2f9e8f"), Color("3d7bd6"), Color("e87aa6"), Color("2a2d3a")]
 const FADE_NEAR := 2.5
 const FADE_FAR := 3.5
@@ -17,7 +19,7 @@ const WALK_LIMIT := 24.0
 
 static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 	var q := Settings.quality
-	var n: int = [12, 28, 44][q]
+	var n: int = [20, 52, 84][q]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id) + 99
 	var stalls: Array[Vector3] = Props.stall_points
@@ -51,21 +53,28 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		person["x1"] = x1
 		ppl.append(person)
 
-	var body := CapsuleMesh.new()
-	body.radius = 0.2
-	body.height = 1.5
-	body.radial_segments = 6
-	body.rings = 2
+	var legs := _two_legs()             # trousers / lungi: two separate legs
+	var body := _torso_with_arms()      # shirt / kurta, with arms hanging at the sides
 	var head := SphereMesh.new()
 	head.radius = 0.12
 	head.height = 0.24
-	head.radial_segments = 6
-	head.rings = 3
+	head.radial_segments = 8
+	head.rings = 4
+	var hair := SphereMesh.new()        # a cap of hair over the top of the head
+	hair.radius = 0.131
+	hair.height = 0.131
+	hair.is_hemisphere = true
+	hair.radial_segments = 8
+	hair.rings = 3
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.9
 	body.material = mat
 	head.material = mat
+	hair.material = mat
+	legs.material = mat
+	var c_hair := _multimesh(root, hair, ppl.size())
+	var c_legs := _multimesh(root, legs, ppl.size())
 	var c_body := _multimesh(root, body, ppl.size())
 	var c_head := _multimesh(root, head, ppl.size())
 	var c_umb: MultiMesh = null
@@ -79,13 +88,49 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		um.material = mat
 		c_umb = _multimesh(root, um, ppl.size())
 	for i in ppl.size():
+		c_hair.set_instance_color(i, HAIR[rng.randi() % HAIR.size()])
+		c_legs.set_instance_color(i, TROUSERS[rng.randi() % TROUSERS.size()])
 		c_body.set_instance_color(i, CLOTHES[rng.randi() % CLOTHES.size()])
+		ppl[i]["h"] = rng.randf_range(0.93, 1.07)
 		c_head.set_instance_color(i, SKIN[rng.randi() % SKIN.size()])
 		if c_umb != null:
 			c_umb.set_instance_color(i, UMBRELLAS[rng.randi() % UMBRELLAS.size()])
 			ppl[i]["umb"] = rng.randf() < 0.55
-	refs["crowd"] = {"ppl": ppl, "body": c_body, "head": c_head, "umb": c_umb, "t": 0.0, "kerb_z": float(refs.get("kerb_z", 4.5))}
+	refs["crowd"] = {"ppl": ppl, "legs": c_legs, "hair": c_hair, "body": c_body, "head": c_head, "umb": c_umb, "t": 0.0, "kerb_z": float(refs.get("kerb_z", 4.5))}
 	update(refs, 0.0, Vector3(0.0, 0.0, 1000.0))   # place everyone before the first frame is drawn
+
+static func _two_legs() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var leg := CylinderMesh.new()
+	leg.top_radius = 0.085
+	leg.bottom_radius = 0.065
+	leg.height = 0.82
+	leg.radial_segments = 6
+	leg.rings = 1
+	st.append_from(leg, 0, Transform3D(Basis(), Vector3(-0.09, 0.0, 0.0)))
+	st.append_from(leg, 0, Transform3D(Basis(), Vector3(0.09, 0.0, 0.0)))
+	return st.commit()
+
+static func _torso_with_arms() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var body := CylinderMesh.new()
+	body.top_radius = 0.2
+	body.bottom_radius = 0.17
+	body.height = 0.7
+	body.radial_segments = 8
+	body.rings = 1
+	st.append_from(body, 0, Transform3D())
+	var arm := CylinderMesh.new()
+	arm.top_radius = 0.05
+	arm.bottom_radius = 0.04
+	arm.height = 0.62
+	arm.radial_segments = 5
+	arm.rings = 1
+	st.append_from(arm, 0, Transform3D(Basis(Vector3(0, 0, 1), 0.08), Vector3(-0.27, -0.03, 0.0)))
+	st.append_from(arm, 0, Transform3D(Basis(Vector3(0, 0, 1), -0.08), Vector3(0.27, -0.03, 0.0)))
+	return st.commit()
 
 static func _person(_rng: RandomNumberGenerator, kind: int, base: Vector2, dir: float, speed: float, ph: float) -> Dictionary:
 	return {"kind": kind, "base": base, "dir": dir, "speed": speed, "ph": ph, "off": Vector2.ZERO, "umb": false}
@@ -110,6 +155,8 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 	c["t"] = float(c["t"]) + delta
 	var t: float = c["t"]
 	var umb_on := float(refs.get("wet", 0.0)) > 0.05
+	var legs: MultiMesh = c["legs"]
+	var hair: MultiMesh = c["hair"]
 	var body: MultiMesh = c["body"]
 	var head: MultiMesh = c["head"]
 	var umb: MultiMesh = c["umb"]
@@ -146,9 +193,12 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var s := clampf((dist - FADE_NEAR) / (FADE_FAR - FADE_NEAR), 0.0, 1.0)
 		var sc := maxf(s, 0.0001)
 		var y := (0.12 if absf(pos.y) > float(c["kerb_z"]) else 0.0) + bob
-		var b := Basis().scaled(Vector3.ONE * sc)
-		body.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.75 * sc, pos.y)))
-		head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.62 * sc, pos.y)))
+		var hh := float(p.get("h", 1.0))
+		var b := Basis().scaled(Vector3(sc, sc * hh, sc))
+		legs.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.41 * sc * hh, pos.y)))
+		body.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + (0.82 + 0.35) * sc * hh, pos.y)))
+		head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.66 * sc * hh, pos.y)))
+		hair.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.69 * sc * hh, pos.y)))
 		if umb != null:
 			var su := sc if (umb_on and bool(p["umb"])) else 0.0001
 			umb.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * su), Vector3(pos.x, y + 1.95 * sc, pos.y)))
