@@ -100,7 +100,7 @@ static func _look(refs: Dictionary) -> void:
 		_: env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var expo := _knob("KRM_EXPO", 0.68)
 	var sat := _knob("KRM_SAT", 1.2)
-	var con := _knob("KRM_CON", 1.08)
+	var con := _knob("KRM_CON", 1.0)
 	env.tonemap_exposure = expo
 	env.adjustment_enabled = true
 	env.adjustment_contrast = con
