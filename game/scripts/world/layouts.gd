@@ -212,7 +212,15 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		_bg_vendor(root, Vector3(-13.1, 0.0, sz), 0.0, 3 if sz < 0.0 else 5, refs, 1.0)
 	for sp in [Vector3(-3.0, 0.0, 7.6), Vector3(5.5, 0.0, -5.6), Vector3(-26.0, 0.0, 12.6)]:
 		KrmWorld.sign_pole(root, sp, ["AUTO STAND", "NO HORN ZONE", "MARKET ENTRY"][int(absf(sp.x)) % 3])
+	# yellow-over-green autos parked at the edge of the market, and handcarts with loads
+	Props.auto(root, Vector3(-26.0, 0.0, 10.3), PI / 2.0, Color("f0b21a"), Color("2f7a4a"))
+	Props.auto(root, Vector3(-34.5, 0.0, 10.4), -PI / 2.0, Color("f0b21a"), Color("2f7a4a"))
+	Props.auto(root, Vector3(-41.0, 0.0, 17.5), 0.0, Color("e8a817"), Color("2f7a4a"))
+	Props.cart(root, Vector3(-17.0, 0.0, 12.3), 0.15, "cargo", 19)
+	Props.cart(root, Vector3(-37.0, 0.0, 12.4), -0.2, "veg", 20)
 	Scatter.forecourt(root, spots, 7)
+	Scatter.market(root, refs, spots, 11, BG_LOOKS)
+	KrmWorld.decals(root, refs, "krm_l1")
 	# the hall behind the gate: stalls along both walls, an aisle down the middle
 	for k in 3:
 		var hx := -22.0 - k * 8.0

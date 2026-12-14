@@ -44,6 +44,8 @@ uniform vec4 dry_color : source_color = vec4(0.227, 0.227, 0.251, 1.0);
 uniform vec4 wet_color : source_color = vec4(0.137, 0.145, 0.169, 1.0);
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float detail : hint_range(0.0, 1.0) = 1.0;
+uniform vec4 tint2 : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float tint_amt : hint_range(0.0, 1.0) = 0.0;
 varying vec3 wpos;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -59,7 +61,9 @@ void fragment() {
 	float n = vnoise(wpos.xz * 0.35) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 1.7), detail);
 	n += smoothstep(2.6, 4.4, abs(wpos.z)) * 0.22;
 	float puddle = smoothstep(1.02 - wetness * 0.5, 1.10 - wetness * 0.5, n) * step(0.01, wetness);
-	vec3 col = mix(dry_color.rgb, wet_color.rgb, wetness * 0.8);
+	float patch = vnoise(wpos.xz * 0.11) * 0.65 + vnoise(wpos.xz * 0.9) * 0.35;
+	vec3 base = mix(dry_color.rgb, tint2.rgb, smoothstep(0.35, 0.75, patch) * tint_amt);
+	vec3 col = mix(base, wet_color.rgb, wetness * 0.8);
 	col = mix(col, wet_color.rgb * 0.7, puddle);
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.92, 0.35, wetness), 0.05, puddle);
@@ -578,7 +582,7 @@ static func _grime(root: Node3D, refs: Dictionary, shops: Array, pavement: bool 
 			var h: float = sh["h"]
 			_quad(st, Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, h, z), Vector3(x0, h, z), Color(0, 0, 0, 1))
 		for q in extra:
-			_quad(st, q["a"], q["b"], q["c"], q["d"], Color(0, 1, 0, 1))
+			_quad(st, q["a"], q["b"], q["c"], q["d"], Color(0, float(q.get("lat", 1.0)), 0, 1))
 	var m := ShaderMaterial.new()
 	var sd := Shader.new()
 	sd.code = GRIME_SHADER

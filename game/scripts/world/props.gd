@@ -158,11 +158,11 @@ static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", s
 	return n
 
 # ---- vehicles -----------------------------------------------------------------------
-static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a")) -> Node3D:
+static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a"), lower: Color = Color("1e2127")) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 1.5)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.1), 1.5, 0.5)
-	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), Color("1e2127"))
+	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), lower)
 	Kit.box(n, Vector3(0, 0.55, -1.0), Vector3(0.7, 0.45, 0.8), body)      # nose
 	var fender := Kit.box(n, Vector3(0, 0.88, -1.2), Vector3(0.74, 0.08, 0.7), body)
 	fender.rotation.x = 0.1

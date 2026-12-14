@@ -7,6 +7,7 @@ extends RefCounted
 const UMBRELLAS: Array[Color] = [Color("c8372b"), Color("e0961a"), Color("1f8a7c"), Color("2a5fb8"), Color("c8407f"), Color("8aa82a"), Color("6a3a8c")]
 const SACKS: Array[Color] = [Color("ece6d8"), Color("e2dac6"), Color("f2efe6"), Color("d9d3c0"), Color("e8e0cc")]
 const CRATES: Array[Color] = [Color("8a5a35"), Color("a06b3c"), Color("c9a063"), Color("7a4e2c")]
+const FLOWERS: Array[Color] = [Color("c8102e"), Color("e8467c"), Color("7d3a9c"), Color("ff9a1f"), Color("ffd23f"), Color("fffaf0"), Color("d8302a")]
 const TARPS: Array[Color] = [Color("1d56a0"), Color("2a63b8"), Color("1a4a88"), Color("2f72b8"), Color("1f7a68")]
 
 static var _mat: StandardMaterial3D = null
@@ -30,6 +31,8 @@ static func _mesh(kind: String) -> ArrayMesh:
 		"umbrella": m = _umbrella_mesh()
 		"tarp": m = _tarp_mesh()
 		"garland": m = _garland_mesh()
+		"fsack": m = _fsack_mesh()
+		"ffill": m = _ffill_mesh()
 	_meshes[kind] = m
 	return m
 
@@ -87,6 +90,38 @@ static func _tarp_mesh() -> ArrayMesh:
 	st.append_from(q, 0, Transform3D(Basis(), Vector3(0.0, 0.015, 0.0)))
 	return st.commit()
 
+## A big white woven sack with a gathered mouth (ref 05); `ffill` is the heap of flowers poured into it.
+static func _fsack_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var body := SphereMesh.new()
+	body.radius = 0.4
+	body.height = 0.8
+	body.radial_segments = 9
+	body.rings = 4
+	st.append_from(body, 0, Transform3D(Basis(Vector3(0, 0, 1), 0.07).scaled(Vector3(1.2, 0.78, 0.95)), Vector3(0.0, 0.31, 0.0)))
+	var mouth := CylinderMesh.new()
+	mouth.top_radius = 0.38
+	mouth.bottom_radius = 0.32
+	mouth.height = 0.1
+	mouth.radial_segments = 9
+	mouth.rings = 1
+	st.append_from(mouth, 0, Transform3D(Basis(Vector3(0, 0, 1), 0.07), Vector3(0.0, 0.55, 0.0)))
+	return st.commit()
+
+static func _ffill_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var heap := SphereMesh.new()
+	heap.radius = 0.3
+	heap.height = 0.6
+	heap.radial_segments = 8
+	heap.rings = 4
+	st.append_from(heap, 0, Transform3D(Basis().scaled(Vector3(1.15, 0.75, 1.0)), Vector3(0.0, 0.62, 0.0)))
+	for o in [Vector3(0.22, 0.72, 0.1), Vector3(-0.2, 0.74, -0.08), Vector3(0.0, 0.8, 0.02)]:
+		st.append_from(heap, 0, Transform3D(Basis().scaled(Vector3(0.45, 0.4, 0.45)), o))
+	return st.commit()
+
 ## Concentric flower garland rings laid flat: white centre, then orange, yellow and magenta (ref 02).
 static func _garland_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
@@ -116,9 +151,9 @@ static func _blocked(p: Vector2, keep: Array, spacing: float) -> bool:
 			return true
 	return false
 
-## Scatters `count` instances of `kind` inside `area` (x, z), avoiding the circles in `keep` ({p: Vector2, r}) and the
-## rectangles in `paths`. Adds what it placed to `keep` so later kinds keep clear of earlier ones.
-static func place(root: Node3D, kind: String, count: int, area: Rect2, rng: RandomNumberGenerator, keep: Array, paths: Array, spacing: float, smin: float, smax: float, colors: Array[Color], y: float = 0.0) -> MultiMeshInstance3D:
+## Picks up to `count` points inside `area` (x, z), clear of the circles in `keep` ({p, r}) and the rectangles in `paths`,
+## and adds the picks to `keep` so later kinds keep clear of earlier ones.
+static func pick(count: int, area: Rect2, rng: RandomNumberGenerator, keep: Array, paths: Array, spacing: float) -> Array[Vector2]:
 	var pts: Array[Vector2] = []
 	var tries := 0
 	while pts.size() < count and tries < count * 60:
@@ -133,15 +168,20 @@ static func place(root: Node3D, kind: String, count: int, area: Rect2, rng: Rand
 			continue
 		pts.append(p)
 		keep.append({"p": p, "r": spacing * 0.5})
+	return pts
+
+## One MultiMeshInstance3D of `kind` at the given points (each point may carry an offset yaw and its own scale).
+static func emit(root: Node3D, kind: String, pts: Array, rng: RandomNumberGenerator, smin: float, smax: float, colors: Array[Color], y: float = 0.0, yaws: Array = [], scales: Array = []) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = _mesh(kind)
 	mm.instance_count = pts.size()
-	mm.custom_aabb = AABB(Vector3(area.position.x - 3.0, -1.0, area.position.y - 3.0), Vector3(area.size.x + 6.0, 5.0, area.size.y + 6.0))
+	mm.custom_aabb = AABB(Vector3(-70.0, -1.0, -30.0), Vector3(110.0, 8.0, 70.0))
 	for i in pts.size():
-		var s := rng.randf_range(smin, smax)
-		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.9, 1.1), s))
+		var s := float(scales[i]) if i < scales.size() else rng.randf_range(smin, smax)
+		var yaw := float(yaws[i]) if i < yaws.size() else rng.randf() * TAU
+		var b := Basis(Vector3.UP, yaw).scaled(Vector3(s, s * rng.randf_range(0.9, 1.1), s))
 		mm.set_instance_transform(i, Transform3D(b, Vector3(pts[i].x, y, pts[i].y)))
 		mm.set_instance_color(i, colors[rng.randi() % colors.size()])
 	var mmi := MultiMeshInstance3D.new()
@@ -151,6 +191,11 @@ static func place(root: Node3D, kind: String, count: int, area: Rect2, rng: Rand
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mmi)
 	return mmi
+
+static func place(root: Node3D, kind: String, count: int, area: Rect2, rng: RandomNumberGenerator, keep: Array, paths: Array, spacing: float, smin: float, smax: float, colors: Array[Color], y: float = 0.0) -> Array[Vector2]:
+	var pts := pick(count, area, rng, keep, paths, spacing)
+	emit(root, kind, pts, rng, smin, smax, colors, y)
+	return pts
 
 ## The gate forecourt and plaza (zone Z1). `spots` = NPC spots to keep clear. Counts follow the quality tier.
 static func forecourt(root: Node3D, spots: Dictionary, seed_i: int) -> void:
@@ -172,4 +217,58 @@ static func forecourt(root: Node3D, spots: Dictionary, seed_i: int) -> void:
 	place(root, "crate", int(9 * k), area, rng, keep, paths, 1.2, 0.9, 1.15, CRATES, 0.0)
 	place(root, "sack", int(14 * k), area, rng, keep, paths, 1.4, 0.85, 1.2, SACKS, 0.0)
 
+const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
+const Person := preload("res://scripts/world/person.gd")
+
+## The flower market under the flyover (zone Z2, refs 02 and 05): blue tarps with concentric garland circles and a seated
+## seller beside each, big white sacks overflowing with flowers, crates and umbrellas. Lanes of 2.4 m stay clear.
+## `looks` = person looks for the sellers. Counts follow the tier (0.5x / 1x / 1.4x).
+static func market(root: Node3D, refs: Dictionary, spots: Dictionary, seed_i: int, looks: Array) -> void:
+	var k: float = [0.5, 1.0, 1.4][Settings.quality]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var keep: Array = []
+	for sp in Props.stall_points:
+		keep.append({"p": Vector2(sp.x, sp.z), "r": 1.5})
+	for id in spots:
+		var pos: Vector3 = (spots[id] as Dictionary)["pos"]
+		keep.append({"p": Vector2(pos.x, pos.z), "r": 1.4})
+	var paths: Array = [Rect2(-46.0, 16.3, 48.0, 2.6), Rect2(-6.8, 8.5, 5.4, 6.0), Rect2(-46.0, 9.0, 48.0, 2.3), Rect2(-46.0, 21.5, 48.0, 2.0)]
+	var area := Rect2(-44.0, 11.4, 41.0, 9.0)
+	# blue tarps with garland circles on them, and a seller sitting at the edge of each
+	var beds := pick(int(14 * k), area, rng, keep, paths, 3.1)
+	refs["beds"] = beds
+	emit(root, "tarp", beds, rng, 1.3, 1.6, TARPS)
+	var rings: Array = []
+	var ring_scales: Array = []
+	for b in beds:
+		rings.append(b + Vector2(-0.55, -0.15))
+		ring_scales.append(rng.randf_range(0.95, 1.2))
+		rings.append(b + Vector2(0.75, 0.2))
+		ring_scales.append(rng.randf_range(0.7, 0.95))
+	emit(root, "garland", rings, rng, 1.0, 1.0, [Color.WHITE], 0.0, [], ring_scales)
+	var sellers := mini(beds.size(), [4, 10, 14][Settings.quality])
+	for i in sellers:
+		var p := Person.new()
+		root.add_child(p)
+		var look: Dictionary = looks[(i * 2 + 1) % looks.size()]
+		p.build(look)
+		p.pose = "sit"
+		var side := 1.0 if i % 2 == 0 else -1.0
+		p.position = Vector3(beds[i].x + 0.2, 0.0, beds[i].y + side * 1.35)
+		p.rotation.y = Kit.yaw_to(0.0, -side)
+	# white sacks full of flowers, in the gaps; the flower heap shares each sack's transform
+	var heaps := pick(int(20 * k), area, rng, keep, paths, 1.9)
+	var sacks: Array = []
+	var yaws: Array = []
+	var scl: Array = []
+	for h in heaps:   # each heap is a leaning group of three sacks of different sizes
+		for o in [Vector2(0.0, 0.0), Vector2(0.62, 0.18), Vector2(-0.3, 0.6)]:
+			sacks.append(h + o)
+			yaws.append(rng.randf() * TAU)
+			scl.append(rng.randf_range(0.8, 1.3))
+	emit(root, "fsack", sacks, rng, 1.0, 1.0, SACKS, 0.0, yaws, scl)
+	emit(root, "ffill", sacks, rng, 1.0, 1.0, FLOWERS, 0.0, yaws, scl)
+	place(root, "crate", int(8 * k), area, rng, keep, paths, 1.3, 0.9, 1.15, CRATES, 0.0)
+	place(root, "umbrella", int(6 * k), Rect2(-44.0, 19.0, 41.0, 1.6), rng, keep, paths, 2.6, 0.9, 1.1, UMBRELLAS, 0.0)
