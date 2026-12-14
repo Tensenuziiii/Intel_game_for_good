@@ -154,6 +154,12 @@ func _progress(level: Dictionary, best: int) -> Control:
 	var v := UI.vbox(4)
 	if threshold <= 0:
 		return v
+	if not GameState.UNLOCK_AFTER.values().has(str(level.get("id", ""))):
+		# nothing comes after this level (e.g. krm_l3, cmr_l1), so don't promise one
+		var last := UI.label("Your best attempt: %d.  This is the last level here for now." % best, 17, UI.TEAL)
+		last.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(last)
+		return v
 	var line := "Your best attempt: %d.  Score %d in one attempt to unlock the next level." % [best, threshold]
 	if best >= threshold:
 		line = "Your best attempt: %d.  That is enough to unlock the next level." % best

@@ -11,7 +11,7 @@ static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array,
 		# 1. someone you haven't talked to yet
 		for npc in level.get("npcs", []):
 			if not bool(talked.get(str(npc.get("id", "")), false)):
-				return "Talk to %s. Walk up to people with a ! above their head and press E." % str(npc.get("name", "someone"))
+				return "Talk to %s. Walk up to people with an orange dot above their head and press E." % str(npc.get("name", "someone"))
 		# 2. someone who still knows a clue you need
 		for npc in level.get("npcs", []):
 			for shard in npc.get("knowledge_shards", []):
