@@ -34,6 +34,9 @@ func _ready() -> void:
 			scene._fire_event(ev)
 		await get_tree().create_timer(float(opt["wait"])).timeout
 	var suffix := "%s_%s" % [opt["weather"], opt["tier"]]
+	var rm := RenderingServer.get_current_rendering_method()
+	if rm != "forward_plus":
+		suffix += "_" + rm   # forward_plus keeps the plain name; other renderers get a suffix so files never collide
 	var rows: Array = await Rig.shoot_all(scene, str(opt["label"]), suffix)
 	for r in rows:
 		r["level"] = str(opt["level"])
