@@ -181,7 +181,7 @@ static func _bring_jam(ctx: Node, refs: Dictionary) -> void:
 	if jam == null:
 		return
 	jam.visible = true
-	var tw := _drive_in(ctx, jam, 40.0, 0.0, 7.0)
+	var tw := _drive_in(ctx, jam, 40.0, float(refs.get("jam_to", 0.0)), 7.0)
 	tw.tween_callback(func() -> void: Kit.set_solid(jam, true))   # solid once it has stopped
 	tw.tween_callback(func() -> void: Sfx.play("honk", -8.0))
 	tw.tween_interval(1.4)

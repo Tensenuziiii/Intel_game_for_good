@@ -5,6 +5,7 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
+const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const Layouts := preload("res://scripts/world/layouts.gd")
 const Weather := preload("res://scripts/world/weather.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
@@ -92,7 +93,7 @@ func _build_world() -> void:
 	world.name = "World"
 	add_child(world)
 	var level_id := str(level["id"])
-	refs = Street.build(level_id, world)
+	refs = KrmWorld.build_street(world, level_id) if level_id == "krm_l1" else Street.build(level_id, world)
 	refs["world"] = world
 	var lay: Dictionary = Layouts.build(level_id, world, refs)
 	Batcher.merge_static(world, refs)
