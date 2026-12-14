@@ -52,3 +52,8 @@ Measured look targets (tool: `tools/look_stats.py`, logo masked), matching your 
 - Pastel flat colours and a sunset-orange haze: far from the grey-beige base and saturated accents in the photos.
 - The crowd figures read as pale pills (no clothes detail): the C3 impostors need to move to a proper low-poly person.
 - Good: bilingual shop boards and string lights exist; Kannada renders with the bundled font.
+
+
+## Update: OSM image supplied
+
+`docs/refs/osm_kr_market.png` and `osm_kr_market_detail.png` are now in place. Reading and comparison with the layout: `docs/geo/osm_comparison.md`.

@@ -6,6 +6,8 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
+const KrmWorld := preload("res://scripts/world/krm_world.gd")
+const Scatter := preload("res://scripts/world/scatter.gd")
 
 ## How each citizen looks. Names and what they say come from the level files, never from here.
 const LOOKS: Dictionary = {
@@ -84,7 +86,7 @@ static func _gate(root: Node3D, x: float, text: String) -> void:
 		var z := -7.0 + i * 0.6
 		Kit.sphere(root, Vector3(x - 0.55, 5.1 - absf(sin(i * 0.5)) * 0.25, z), 0.11, Color("ff9a1f") if i % 2 == 0 else Color("fffaf0"), 1.0, 6, 0.6, 0.3)
 
-static func _bg_vendor(root: Node3D, pos: Vector3, face_z: float, idx: int, refs: Dictionary) -> void:
+static func _bg_vendor(root: Node3D, pos: Vector3, face_z: float, idx: int, refs: Dictionary, face_x: float = 0.0) -> void:
 	var look: Dictionary = BG_LOOKS[idx % BG_LOOKS.size()]
 	var p := preload("res://scripts/world/person.gd").new()
 	root.add_child(p)
@@ -92,7 +94,7 @@ static func _bg_vendor(root: Node3D, pos: Vector3, face_z: float, idx: int, refs
 	if Settings.quality > 0 and idx % 2 == 0:
 		p.pose = "sort"
 	p.position = pos
-	p.rotation.y = Kit.yaw_to(0.0, face_z)
+	p.rotation.y = Kit.yaw_to(face_x, face_z)
 
 static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -202,8 +204,15 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	Props.sacks(root, Vector3(-16.0, 0.0, 11.5), 4, 8)
 	Props.sacks(root, Vector3(-30.0, 0.0, 11.8), 4, 9)
 	Props.crate_stack(root, Vector3(-26.0, 0.0, 12.0), 0.3, 3, 6)
-	# plaza clutter
+	# plaza clutter, and two flower stalls along the gate wall (they face the plaza, vendors stand against the wall)
 	Props.cart(root, Vector3(-7.5, 0.0, 5.0), 0.3, "fruit", 17)
+	Props.cart(root, Vector3(-5.0, 0.0, -5.2), -0.4, "veg", 18)
+	for sz in [-6.2, 6.2]:
+		Props.stall(root, Vector3(-12.1, 0.0, sz), -PI / 2.0, "flowers", 50 + int(sz))
+		_bg_vendor(root, Vector3(-13.1, 0.0, sz), 0.0, 3 if sz < 0.0 else 5, refs, 1.0)
+	for sp in [Vector3(-3.0, 0.0, 7.6), Vector3(5.5, 0.0, -5.6), Vector3(-26.0, 0.0, 12.6)]:
+		KrmWorld.sign_pole(root, sp, ["AUTO STAND", "NO HORN ZONE", "MARKET ENTRY"][int(absf(sp.x)) % 3])
+	Scatter.forecourt(root, spots, 7)
 	# the hall behind the gate: stalls along both walls, an aisle down the middle
 	for k in 3:
 		var hx := -22.0 - k * 8.0
