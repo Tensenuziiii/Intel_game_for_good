@@ -3,21 +3,21 @@ extends Node
 
 signal clue_found(clue_id: String)
 
-## The four societies from the PRD. A society with no level files shows as "coming soon".
-## `pin` is where its marker sits on the stylised city map (0..1 of the map area).
+## The maps on the start screen: KR Market and CMR IT College, nothing else.
+## Other level files (e.g. spr_l1, SP Road) stay in content/ but don't show up here.
+## `pin` is where the marker sits on the stylised city map (0..1 of the map area).
 const SOCIETIES: Array = [
-	{"id": "general", "name": "General", "place": "A residential layout", "blurb": "Water, homes and everyday life.", "pin": Vector2(0.24, 0.30)},
-	{"id": "it", "name": "IT", "place": "Tech park, Outer Ring Road", "blurb": "Commutes, lakes and gridlock.", "pin": Vector2(0.78, 0.30)},
-	{"id": "markets_general", "name": "Markets, general", "place": "KR Market", "blurb": "Flowers, vegetables and a very old drain.", "pin": Vector2(0.45, 0.62)},
-	{"id": "markets_specialised", "name": "Markets, specialised", "place": "SP Road", "blurb": "Electronics, cables and black water.", "pin": Vector2(0.68, 0.74)},
+	{"id": "markets_general", "name": "KR Market", "place": "KR Market, old city", "blurb": "Flowers, vegetables and a very old drain.", "pin": Vector2(0.40, 0.60)},
+	{"id": "it", "name": "CMR IT College", "place": "ITPL Main Road, Kundalahalli", "blurb": "Classes at nine, buses at the gate.", "pin": Vector2(0.78, 0.36)},
 ]
 
-## Which level must be passed to open a level. The level files have no `next_level`
-## field yet, so this lives here (flagged in the hand-off notes).
+## Which level must be passed to open a level. Scoring at least the level's
+## `unlock_next_at` (100 points: one need met) in the earlier level opens it.
 const UNLOCK_AFTER: Dictionary = {
 	"krm_l2": "krm_l1",
 	"krm_l3": "krm_l2",
-	"spr_l1": "krm_l1",
+	"cmr_l1": "krm_l1",
+	"cmr_l2": "cmr_l1",
 }
 
 var current_level_id := ""

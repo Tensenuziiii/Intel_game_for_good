@@ -16,7 +16,42 @@ func _draw() -> void:
 	var line := Color("c8c4b0")
 	draw_rect(r, ground)
 	var id := zone_id
-	if "junction" in id:
+	if "courtyard" in id:
+		draw_rect(r, Color("5a5d68"))
+		for i in 8:
+			draw_rect(Rect2(4 + i * (s.x - 8) / 8.0, 6, (s.x - 8) / 8.0 - 3, s.y - 12), Color("6b6e7a"))
+		draw_rect(Rect2(s.x - 20, s.y * 0.3, 14, s.y * 0.4), Color("1c1f2a"))
+	elif "tank" in id:
+		draw_rect(Rect2(s.x * 0.36, s.y * 0.1, s.x * 0.28, s.y * 0.5), Color("4a8fd0"))
+		draw_rect(Rect2(s.x * 0.34, s.y * 0.06, s.x * 0.32, 4), Color("2e333d"))
+		draw_rect(Rect2(s.x * 0.38, s.y * 0.6, 4, s.y * 0.4), Color("2e333d"))
+		draw_rect(Rect2(s.x * 0.6 - 4, s.y * 0.6, 4, s.y * 0.4), Color("2e333d"))
+		draw_rect(Rect2(s.x * 0.64, s.y * 0.3, s.x * 0.2, 4), Color("9aa0ac"))
+	elif "canteen" in id:
+		draw_rect(Rect2(0, 0, s.x, s.y * 0.3), Color("7a5a3a"))
+		for i in 4:
+			draw_rect(Rect2(10 + i * s.x / 4.2, s.y * 0.5, s.x * 0.16, s.y * 0.14), Color("c9a46a"))
+			draw_rect(Rect2(14 + i * s.x / 4.2, s.y * 0.68, 4, s.y * 0.22), Color("3a3027"))
+	elif "borewell" in id:
+		draw_rect(Rect2(0, s.y * 0.28, s.x, s.y * 0.72), Color("4a3a2e"))
+		draw_rect(Rect2(s.x * 0.48, s.y * 0.1, 5, s.y * 0.85), Color("9aa0ac"))
+		draw_rect(Rect2(0, s.y * 0.8, s.x, s.y * 0.2), Color("2c4a68"))
+	elif "footpath" in id:
+		draw_rect(Rect2(0, s.y * 0.62, s.x, s.y * 0.38), road)
+		for i in 9:
+			draw_rect(Rect2(4 + i * (s.x - 8) / 9.0, 8, (s.x - 8) / 9.0 - 4, s.y * 0.5), Color("6f6a62"))
+	elif "gate" in id:
+		draw_rect(Rect2(0, s.y * 0.38, s.x, s.y * 0.62), road)
+		draw_rect(Rect2(0, 0, s.x, s.y * 0.3), Color("4a4f5c"))
+		draw_rect(Rect2(s.x * 0.4, 0, s.x * 0.2, s.y * 0.3), Color("2a3350"))
+		for i in 9:
+			draw_rect(Rect2(8 + i * s.x / 9.0, s.y * 0.68, 14, 2), line)
+	elif "bus" in id:
+		draw_rect(Rect2(0, 0, s.x, s.y * 0.6), road)
+		draw_rect(Rect2(s.x * 0.3, s.y * 0.66, s.x * 0.4, s.y * 0.1), Color("3d7bd6"))
+		draw_rect(Rect2(s.x * 0.32, s.y * 0.76, 3, s.y * 0.2), Color("c8c4b0"))
+		draw_rect(Rect2(s.x * 0.68 - 3, s.y * 0.76, 3, s.y * 0.2), Color("c8c4b0"))
+	elif "junction" in id:
 		draw_rect(Rect2(0, s.y * 0.32, s.x, s.y * 0.36), road)
 		draw_rect(Rect2(s.x * 0.42, 0, s.x * 0.16, s.y), road)
 		for i in 5:

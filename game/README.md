@@ -1,7 +1,7 @@
 # The game (Godot)
 
 **Engine:** Godot **4.8-stable** (official build, GDScript). Renderer: **Mobile** (falls back to OpenGL/Compatibility if Vulkan is missing).
-All art and sound is made by code (primitives, flat colours, generated audio), so there are **no third-party assets** and nothing to list in `docs/ASSETS.md`.
+The world art and all sound are made by code (primitives, flat colours, generated audio). The one exception is the front title panel, which uses the MIT-licensed widgets of godot-liquid-ui and the Bungee font (SIL OFL); see `assets/CREDITS_liquid_ui.md`.
 
 ## Run it
 
@@ -9,7 +9,7 @@ All art and sound is made by code (primitives, flat colours, generated audio), s
 2. Optional AI service: `python ai/mock_server.py` (or the real `python ai/server.py`). The game works without it.
 3. Open `game/` in Godot 4.8 and press F5. The main scene is the map (`scenes/map_screen.tscn`).
 
-Controls: **WASD** walk, **Shift** run, **mouse** look (click to capture), **E** talk, **N** notebook, **V** first/third person, **Esc** menu, **F3** demo overlay.
+Controls: **WASD** walk, **Shift** run, **mouse** look (click to capture), **E** talk, **N** notebook, **H** hint, **V** first/third person, **Esc** menu, **F3** demo overlay.
 
 ## How a level plays
 
@@ -18,6 +18,14 @@ Map -> pick a society -> level -> walk and talk -> events (rain) -> notebook -> 
 - Level files are the only content: `scenes/level_scene.tscn` is one reusable scene that builds the street, citizens, events and UI from the JSON.
 - Looks and positions of each level live in `scripts/world/layouts.gd` (`LOOKS` per citizen id, one layout function per level). A level id with no layout falls back to the KR Market one, so new data still plays.
 - Unlock chain is in `autoload/game_state.gd` (`UNLOCK_AFTER`) because the level files have no `next_level` field.
+  The start screen shows two maps, KR Market and CMR IT College (`SOCIETIES`). One attempt at or above a
+  level's `unlock_next_at` (100) opens the next: krm_l1 opens krm_l2 and cmr_l1, krm_l2 opens krm_l3, cmr_l1 opens cmr_l2 (inside the campus). The game starts on a title screen (PLAY, OPTIONS, QUIT) and then goes to the map.
+- Citizens always "think" for at least 3 s before answering (`Settings.min_reply_seconds`), even scripted ones.
+- **H / Hint button**: says the next step (who to talk to, what to watch, open the notebook), never the
+  answer. Logic in `scripts/logic/hints.gd`.
+- Both ends of every street have a ROAD CLOSED barricade at the edge of the walkable area, with a row of
+  buildings beyond it, instead of an invisible wall into fog. Vehicles that drive in stay hidden until
+  they are past it, and hidden props (the jam before the rain) have no collision.
 
 ## Works without the AI service
 
@@ -34,6 +42,13 @@ godot --path game --rendering-method gl_compatibility -s res://tests/flow_test.g
 ```
 
 Use `xvfb-run -a` on a machine without a display. `flow_test.gd` prints PASS/FAIL lines and exits with the number of failures.
+
+```
+# can the player reach everywhere, and every citizen? (optional PNG: green reachable, red closed off)
+godot --path game --rendering-method gl_compatibility -s res://tests/walk_check.gd -- krm_l1 [map.png]
+# the 3-second thinking pause and the Hint button
+godot --path game --rendering-method gl_compatibility -s res://tests/hint_test.gd -- krm_l1
+```
 
 ## Performance notes
 

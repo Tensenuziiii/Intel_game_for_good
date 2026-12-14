@@ -160,7 +160,7 @@
       }
     ]
   },
-  "scoring": {"x": 100, "y": 150, "z": 250, "unlock_next_at": 400},
+  "scoring": {"x": 100, "y": 150, "z": 250, "unlock_next_at": 100},
   "real_world_card": {
     "text": "In 2011, IISc researchers surveyed flood spots across Bengaluru during the rains and found solid waste, mostly plastic and cloth, choking the drains at almost 9 in 10 of them. KR Market alone produces about 70 tonnes of waste a day.",
     "source": "Shwetmala, H.N. Chanakya & T.V. Ramachandra (IISc), 'Assessment of solid wastes choking open sewers and vulnerability to urban flooding', ICONSWM 2011, https://wgbis.ces.iisc.ac.in/energy/paper/iconswm_urban_flooding/ufsw.pdf ; Deccan Herald, 22 Jun 2025, https://www.deccanherald.com/india/karnataka/bengaluru/install-cctv-cameras-at-kr-market-bbmp-zone-commissioner-2-3597059"
