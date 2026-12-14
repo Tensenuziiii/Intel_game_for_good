@@ -69,14 +69,10 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.9
-	body.material = mat
-	head.material = mat
-	hair.material = mat
-	legs.material = mat
-	var c_hair := _multimesh(root, hair, ppl.size())
-	var c_legs := _multimesh(root, legs, ppl.size())
-	var c_body := _multimesh(root, body, ppl.size())
-	var c_head := _multimesh(root, head, ppl.size())
+	var c_hair := _multimesh(root, hair, ppl.size(), mat)
+	var c_legs := _multimesh(root, legs, ppl.size(), mat)
+	var c_body := _multimesh(root, body, ppl.size(), mat)
+	var c_head := _multimesh(root, head, ppl.size(), mat)
 	var c_umb: MultiMesh = null
 	if q > 0:
 		var um := SphereMesh.new()
@@ -85,8 +81,7 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		um.is_hemisphere = true
 		um.radial_segments = 8
 		um.rings = 3
-		um.material = mat
-		c_umb = _multimesh(root, um, ppl.size())
+		c_umb = _multimesh(root, um, ppl.size(), mat)
 	for i in ppl.size():
 		c_hair.set_instance_color(i, HAIR[rng.randi() % HAIR.size()])
 		c_legs.set_instance_color(i, TROUSERS[rng.randi() % TROUSERS.size()])
@@ -135,7 +130,7 @@ static func _torso_with_arms() -> ArrayMesh:
 static func _person(_rng: RandomNumberGenerator, kind: int, base: Vector2, dir: float, speed: float, ph: float) -> Dictionary:
 	return {"kind": kind, "base": base, "dir": dir, "speed": speed, "ph": ph, "off": Vector2.ZERO, "umb": false}
 
-static func _multimesh(root: Node3D, mesh: Mesh, count: int) -> MultiMesh:
+static func _multimesh(root: Node3D, mesh: Mesh, count: int, mat: Material) -> MultiMesh:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -144,6 +139,7 @@ static func _multimesh(root: Node3D, mesh: Mesh, count: int) -> MultiMesh:
 	mm.custom_aabb = AABB(Vector3(-30, -1, -12), Vector3(60, 4, 24))
 	var mmi := MultiMeshInstance3D.new()
 	mmi.multimesh = mm
+	mmi.material_override = mat
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mmi)
 	return mm
