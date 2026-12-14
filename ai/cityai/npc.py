@@ -178,4 +178,6 @@ def scripted_reply(npc, clues_found, history, player_text=""):
         for shard in eligible_shards(npc, clues_found):
             return shard["text"], [shard["reveals_clue"]]
     lines = npc["scripted_lines"]
+    if tc.is_small_talk(player_text) and not history:
+        return lines[0], []   # the first "hi" gets the citizen's opening line
     return lines[len(history or []) % len(lines)], []

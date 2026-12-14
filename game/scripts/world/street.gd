@@ -25,6 +25,10 @@ const MOODS: Dictionary = {
 const CMR_MOOD := {"sky_top": Color("4f86d0"), "sky_hor": Color("ffe2b8"), "ground": Color("8a8070"), "ambient": Color("a9b6cc"), "ambient_e": 1.0,
 	"sun": Color("fff1d6"), "sun_e": 1.2, "sun_rot": Vector3(-24, 118, 0), "fog": Color("e9dcc6"), "fog_d": 0.008}
 
+## Midday inside the campus in summer: bright, dry and a little hazy.
+const CMC_MOOD := {"sky_top": Color("5a94dc"), "sky_hor": Color("fff0d0"), "ground": Color("9a8e78"), "ambient": Color("b4bfd0"), "ambient_e": 1.05,
+	"sun": Color("fff4dc"), "sun_e": 1.35, "sun_rot": Vector3(-52, 118, 0), "fog": Color("efe4cc"), "fog_d": 0.007}
+
 const RAIN_MOOD := {"sky_top": Color("3b434f"), "sky_hor": Color("8d949e"), "ground": Color("4c5058"), "ambient": Color("7c828e"), "ambient_e": 0.8,
 	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Color("8e969f"), "fog_d": 0.028}
 
@@ -33,6 +37,7 @@ const FACADES: Array[Color] = [Color("d4a373"), Color("c07a63"), Color("8fb0a2")
 const SHOP_NAMES := {
 	"krm": ["JASMINE STORES", "SRI LAKSHMI FLOWERS", "FRESH VEGETABLES", "BANGALORE TRADERS", "NEW AMBIKA STORES", "FRUIT CENTRE", "MARIGOLD TRADERS", "RAJU PROVISIONS", "SAI TEA CENTRE", "VINAYAKA STORES"],
 	"cmr": ["XEROX AND PRINTS", "JUICE CORNER", "STATIONERY MART", "TEA POINT", "BAKERY AND SWEETS", "MOBILE ACCESSORIES", "MEDICAL STORE", "BOOK CENTRE", "DARSHINI CAFE", "PG FOR STUDENTS"],
+	"cmc": ["CANTEEN", "CENTRAL LIBRARY", "HOSTEL BLOCK B", "ACADEMIC BLOCK A", "MAKERSPACE", "PLACEMENT CELL", "HOSTEL BLOCK A", "ACADEMIC BLOCK B", "CAFETERIA", "SPORTS ROOM"],
 	"spr": ["LAPTOP ZONE", "CCTV AND SECURITY", "CABLE HOUSE", "NEW MOBILE CARE", "PC PARTS", "RAM AND SSD", "COMPUTER SPARES", "POWER BANK HUB", "SERVICE CENTRE"],
 }
 
@@ -42,7 +47,13 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id)
 	var prefix := level_id.substr(0, 3)
-	var mood: Dictionary = CMR_MOOD if prefix == "cmr" else MOODS.get(level_id, MOODS["krm_l1"])
+	if level_id == "cmr_l2":
+		prefix = "cmc"   # inside the campus: blocks on both sides, no college wall and gate
+	var mood: Dictionary = MOODS.get(level_id, MOODS["krm_l1"])
+	if prefix == "cmr":
+		mood = CMR_MOOD
+	elif prefix == "cmc":
+		mood = CMC_MOOD
 	refs["mood"] = mood
 	_ground(root, refs, rng)
 	_buildings(root, rng, prefix)
@@ -247,9 +258,9 @@ static func _street_ends(root: Node3D, rng: RandomNumberGenerator, prefix: Strin
 			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[idx % names.size()]))
 			z += w + 0.1
 			idx += 1
-		_barricade(root, sx * (HALF_LEN + 0.15), sx)
+		_barricade(root, sx * (HALF_LEN + 0.15), sx, "NO ENTRY" if prefix == "cmc" else "ROAD CLOSED")
 
-static func _barricade(root: Node3D, x: float, facing: float) -> void:
+static func _barricade(root: Node3D, x: float, facing: float, sign_text: String = "ROAD CLOSED") -> void:
 	var yellow := Color("f2c230")
 	var black := Color("1f1f24")
 	for k in 7:
@@ -263,7 +274,7 @@ static func _barricade(root: Node3D, x: float, facing: float) -> void:
 				Kit.box(root, Vector3(x - facing * 0.035, y0 + board_y, zc - 0.78 + s * 0.52), Vector3(0.01, 0.22, 0.24), black)
 	var sign_x := x - facing * 0.06
 	Kit.box(root, Vector3(x, 1.6, 0.0), Vector3(0.06, 0.62, 3.6), Color("c0392b"))
-	Kit.label3d(root, Vector3(sign_x - facing * 0.01, 1.6, 0.0), "ROAD CLOSED", 40, Color("fff4d9"), -facing * PI / 2.0, 0.011)
+	Kit.label3d(root, Vector3(sign_x - facing * 0.01, 1.6, 0.0), sign_text, 40, Color("fff4d9"), -facing * PI / 2.0, 0.011)
 
 # ---- distant skyline ------------------------------------------------------------------------
 static func _backdrop(root: Node3D, rng: RandomNumberGenerator) -> void:
@@ -283,8 +294,8 @@ static func _backdrop(root: Node3D, rng: RandomNumberGenerator) -> void:
 static func _overhead(root: Node3D, rng: RandomNumberGenerator, mood: Dictionary, prefix: String = "krm") -> void:
 	var palette: Array[Color] = [Color("ffd27a"), Color("ff9a4a"), Color("fff0c0"), Color("ff7a5a")]
 	for i in 5:
-		if prefix == "cmr":
-			break   # no festival lights across a main road outside a college
+		if prefix == "cmr" or prefix == "cmc":
+			break   # no festival lights across a college road
 		var x := -20.0 + i * 10.0
 		Props.string_lights(root, Vector3(x, 6.2, -7.6), Vector3(x + 1.5, 6.2, 7.6), 0.9, 16, palette)
 	for i in 6:

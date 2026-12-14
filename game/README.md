@@ -1,7 +1,7 @@
 # The game (Godot)
 
 **Engine:** Godot **4.8-stable** (official build, GDScript). Renderer: **Mobile** (falls back to OpenGL/Compatibility if Vulkan is missing).
-All art and sound is made by code (primitives, flat colours, generated audio), so there are **no third-party assets** and nothing to list in `docs/ASSETS.md`.
+The world art and all sound are made by code (primitives, flat colours, generated audio). The one exception is the front title panel, which uses the MIT-licensed widgets of godot-liquid-ui and the Bungee font (SIL OFL); see `assets/CREDITS_liquid_ui.md`.
 
 ## Run it
 
@@ -19,7 +19,7 @@ Map -> pick a society -> level -> walk and talk -> events (rain) -> notebook -> 
 - Looks and positions of each level live in `scripts/world/layouts.gd` (`LOOKS` per citizen id, one layout function per level). A level id with no layout falls back to the KR Market one, so new data still plays.
 - Unlock chain is in `autoload/game_state.gd` (`UNLOCK_AFTER`) because the level files have no `next_level` field.
   The start screen shows two maps, KR Market and CMR IT College (`SOCIETIES`). One attempt at or above a
-  level's `unlock_next_at` (100) opens the next: krm_l1 opens krm_l2 and cmr_l1, krm_l2 opens krm_l3.
+  level's `unlock_next_at` (100) opens the next: krm_l1 opens krm_l2 and cmr_l1, krm_l2 opens krm_l3, cmr_l1 opens cmr_l2 (inside the campus). The game starts on a title screen (PLAY, OPTIONS, QUIT) and then goes to the map.
 - Citizens always "think" for at least 3 s before answering (`Settings.min_reply_seconds`), even scripted ones.
 - **H / Hint button**: says the next step (who to talk to, what to watch, open the notebook), never the
   answer. Logic in `scripts/logic/hints.gd`.

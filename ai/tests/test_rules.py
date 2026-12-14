@@ -103,7 +103,7 @@ def test_requirements_needed_to_unlock(level_id):
 
 def test_team_rule_100_points_unlocks_the_next_map():
     # Dec 2026 team decision: scoring at least 100 (one need met) opens the next level.
-    for level_id in ("krm_l1", "krm_l2", "krm_l3", "cmr_l1"):
+    for level_id in ("krm_l1", "krm_l2", "krm_l3", "cmr_l1", "cmr_l2"):
         level = load_level(level_id)
         assert level["scoring"]["unlock_next_at"] == 100
         assert rules.requirements_needed_to_unlock(level) == 1

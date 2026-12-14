@@ -211,6 +211,50 @@ static func truck(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	Kit.collider(n, Vector3(0, 1.3, 0.5), Vector3(2.5, 2.6, 7.2))
 	return n
 
+## A water tanker lorry: cab at the front (-Z), a horizontal steel tank behind it.
+static func water_tanker(parent: Node, pos: Vector3, yaw: float, label: String = "") -> Node3D:
+	var n := _node(parent, pos, yaw)
+	n.set_meta("half_len", 3.4)
+	Kit.blob_shadow(n, Vector3(0, 0, 0.4), 2.6, 0.5)
+	Kit.box(n, Vector3(0, 1.25, -2.3), Vector3(2.3, 1.7, 1.6), Color("e8873a"))
+	Kit.box(n, Vector3(0, 1.85, -3.05), Vector3(2.0, 0.8, 0.08), Color("1f2a38"))
+	Kit.box(n, Vector3(0, 0.75, 0.9), Vector3(2.2, 0.3, 5.0), Color("30343c"))
+	var tank := Kit.cyl(n, Vector3(0, 1.85, 0.9), 1.05, 4.6, Color("5b6f86"), -1.0, 14)
+	tank.rotation.x = PI / 2.0
+	for sz in [-1.1, 0.0, 1.1, 2.2, 3.3]:
+		var band := Kit.cyl(n, Vector3(0, 1.85, sz + 0.0), 1.07, 0.08, Color("3b4656"), -1.0, 14)
+		band.rotation.x = PI / 2.0
+	Kit.cyl(n, Vector3(0, 2.95, 0.4), 0.28, 0.2, Color("3b4656"), -1.0, 8)   # filler cap
+	Kit.box(n, Vector3(1.15, 1.0, 3.2), Vector3(0.12, 0.12, 0.9), Color("1f2329"))   # hose outlet
+	if label != "":
+		Kit.label3d(n, Vector3(1.12, 1.9, 0.9), label, 56, Color("fff4d9"), PI / 2.0, 0.012)
+		Kit.label3d(n, Vector3(-1.12, 1.9, 0.9), label, 56, Color("fff4d9"), -PI / 2.0, 0.012)
+	for sz in [-2.4, 0.4, 2.4]:
+		_wheel(n, Vector3(-1.1, 0.5, sz), 0.5, 0.28)
+		_wheel(n, Vector3(1.1, 0.5, sz), 0.5, 0.28)
+	for sx in [-0.8, 0.8]:
+		Kit.sphere(n, Vector3(sx, 0.95, -3.17), 0.12, Color("fff3c0"), 1.0, 8, 0.3, 0.8)
+	Kit.collider(n, Vector3(0, 1.4, 0.5), Vector3(2.4, 2.8, 7.0))
+	return n
+
+## A raised blue water tank on four legs, with a pipe down to the ground. `overflow` adds a wet patch.
+static func water_tank(parent: Node, pos: Vector3, overflow: bool = false) -> Node3D:
+	var n := _node(parent, pos, 0.0)
+	for sx in [-0.8, 0.8]:
+		for sz in [-0.8, 0.8]:
+			Kit.box(n, Vector3(sx, 1.4, sz), Vector3(0.12, 2.8, 0.12), Color("5a606c"))
+	Kit.box(n, Vector3(0, 2.85, 0), Vector3(2.0, 0.12, 2.0), Color("4a505c"))
+	Kit.cyl(n, Vector3(0, 3.55, 0), 0.95, 1.3, Color("2f7fc8"), -1.0, 14)
+	Kit.cyl(n, Vector3(0, 4.25, 0), 0.99, 0.1, Color("245f98"), -1.0, 14)
+	Kit.cyl(n, Vector3(1.1, 1.45, 0), 0.06, 2.9, Color("9aa0ac"), -1.0, 6)   # pipe
+	Kit.label3d(n, Vector3(0, 3.5, -0.98), "HOSTEL TANK", 48, Color("fff4d9"), PI, 0.011)
+	if overflow:
+		var wet := Kit.cyl(n, Vector3(0, 0.012, -1.2), 1.1, 0.01, Color("3a6a90"), -1.0, 14, 0.2)
+		wet.scale = Vector3(1.0, 1.0, 0.7)
+		Kit.box(n, Vector3(0.0, 1.9, -1.02), Vector3(0.06, 2.0, 0.02), Color("6fb4e8"), 0.0, 0.2)   # water running down
+	Kit.collider(n, Vector3(0, 1.4, 0), Vector3(2.0, 2.8, 2.0))
+	return n
+
 ## A city or college bus, about 10.5 m long. Faces -Z in local space; the door is on the left (-X).
 static func bus(parent: Node, pos: Vector3, yaw: float, body: Color = Color("3d7bd6"), label: String = "") -> Node3D:
 	var n := _node(parent, pos, yaw)
