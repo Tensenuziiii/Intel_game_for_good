@@ -133,7 +133,7 @@ static func rain_on(ctx: Node, refs: Dictionary, on: bool, seconds: float = 6.0,
 	var tw := ctx.create_tween()
 	var from := 0.0 if on else 1.0
 	var to := 1.0 if on else 0.0
-	tw.tween_method(func(a: float) -> void: Street.apply_rain_mood(refs, a), from, to, seconds)
+	tw.tween_method(func(a: float) -> void: Street.apply_rain_mood(refs, a), from, to, float(refs.get("rain_tween", seconds)))
 
 ## Runs one event effect. Returns {"banner": String, "seen": String}.
 static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
@@ -159,7 +159,7 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 				t2.tween_property(spill, "scale", Vector3.ONE, 3.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"water_pools_at_heap":
 			rain_on(ctx, refs, true, 5.0, DRIZZLE)
-			_rise_flood(ctx, refs, -0.12, 14.0)
+			_rise_flood(ctx, refs, float(refs.get("pool_offset", -0.12)), 14.0)
 		"class_rush_at_gate":
 			_class_rush(ctx, refs)
 		"tanker_at_canteen":
@@ -187,7 +187,7 @@ static func _bring_jam(ctx: Node, refs: Dictionary) -> void:
 	if jam == null:
 		return
 	jam.visible = true
-	var tw := _drive_in(ctx, jam, 40.0, 0.0, 7.0)
+	var tw := _drive_in(ctx, jam, 40.0, float(refs.get("jam_to", 0.0)), 7.0)
 	tw.tween_callback(func() -> void: Kit.set_solid(jam, true))   # solid once it has stopped
 	tw.tween_callback(func() -> void: Sfx.play("honk", -8.0))
 	tw.tween_interval(1.4)
@@ -197,10 +197,12 @@ static func _van_arrives(ctx: Node, refs: Dictionary) -> void:
 	var holder: Node3D = refs.get("world")
 	if holder == null:
 		return
-	var van := Props.van(holder, Vector3(34, 0, -3.1), PI / 2.0, Color("eceff4"), "FRESH FOODS")
+	var vz := float(refs.get("van_z", -3.1))      # the lane the van parks in and where it stops: a level can move them
+	var vx := float(refs.get("van_stop", 6.5))
+	var van := Props.van(holder, Vector3(34, 0, vz), PI / 2.0, Color("eceff4"), "FRESH FOODS")
 	refs["van"] = van
 	Kit.set_solid(van, false)
-	var tw := _drive_in(ctx, van, 34.0, 6.5, 5.0)
+	var tw := _drive_in(ctx, van, 34.0, vx, 5.0)
 	tw.tween_callback(func() -> void: Kit.set_solid(van, true))
 	tw.tween_callback(func() -> void: Sfx.play("honk", -9.0))
 	# two workers start unloading crates at the back of the van
@@ -209,10 +211,10 @@ static func _van_arrives(ctx: Node, refs: Dictionary) -> void:
 			var w := Person.new()
 			holder.add_child(w)
 			w.build({"skin": Color("a06b46"), "hair": Color("15110e"), "hair_style": "short", "top": Color("e8873a"), "bottom": Color("2a2d3a"), "outfit": "shirt"})
-			w.position = Vector3(9.0 + i * 1.0, 0.0, -2.6 + i * 0.6)
+			w.position = Vector3(vx + 2.5 + i * 1.0, 0.0, vz + 0.5 + i * 0.6)
 			w.rotation.y = Kit.yaw_to(-1.0, 0.0)
 			w.talking = true
-		Props.crate_stack(holder, Vector3(9.8, 0.0, -4.2), 0.0, 6, 7))
+		Props.crate_stack(holder, Vector3(vx + 3.3, 0.0, vz - 1.1), 0.0, 6, 7))
 	# the queue behind it
 	var jam: Node3D = refs.get("jam")
 	if jam != null:

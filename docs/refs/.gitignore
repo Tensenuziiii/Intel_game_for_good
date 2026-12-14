@@ -1,0 +1,6 @@
+# Reference photos are for internal comparison only (see README.md): never commit or ship them.
+*.jpg
+*.jpeg
+*.png
+*.webp
+!.gitignore
