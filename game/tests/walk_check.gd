@@ -10,10 +10,10 @@ extends SceneTree
 ## dark = blocked, blue = citizen, white = spawn. Exits with the number of problems.
 
 const STEP := 0.2
-const X0 := -26.4
-const X1 := 26.4
-const Z0 := -7.6
-const Z1 := 7.6
+var X0 := -26.4
+var X1 := 26.4
+var Z0 := -7.6
+var Z1 := 7.6   # the redesigned KR Market is bigger: set per level below
 const MIN_POCKET_CELLS := 6   # ignore specks smaller than ~0.24 m2
 
 var _problems := 0
@@ -24,6 +24,11 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var level_id: String = args[0] if args.size() > 0 else "krm_l1"
 	var out_png: String = args[1] if args.size() > 1 else ""
+	if level_id.begins_with("krm_"):
+		X0 = -48.0
+		X1 = 27.0
+		Z0 = -12.0
+		Z1 = 23.0
 	root.get_node("Settings").tutorial_done = true
 	root.get_node("GameState").start_level(level_id)
 	var scene: Node = load("res://scenes/level_scene.tscn").instantiate()

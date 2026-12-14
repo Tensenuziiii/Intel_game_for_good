@@ -352,31 +352,31 @@ static func _after_krm_l1(root: Node3D, refs: Dictionary) -> void:
 
 static func _after_krm_l2(root: Node3D, refs: Dictionary) -> void:
 	var bay := group(root, refs, "loading_bay_markings")
-	_outline(bay, Vector3(-8.0, 0.14, -5.3), Vector2(4.2, 2.2), Color("f2c230"))
-	Kit.box(bay, Vector3(-8.0, 0.14, -5.3), Vector3(3.9, 0.01, 1.9), Color("5a6a82"))
-	_sign(bay, Vector3(-10.3, 2.2, -4.4), Vector2(1.8, 0.8), "LOADING BAY\nOFF THE ROAD", 28, Color("1f4f8f"), Color("fff4d9"), 0.0)
+	_outline(bay, Vector3(14.0, 0.01, -3.6), Vector2(4.2, 2.2), Color("f2c230"))
+	Kit.box(bay, Vector3(14.0, 0.01, -3.6), Vector3(3.9, 0.01, 1.9), Color("5a6a82"))
+	_sign(bay, Vector3(11.7, 2.2, -4.6), Vector2(1.8, 0.8), "LOADING BAY\nOFF THE ROAD", 28, Color("1f4f8f"), Color("fff4d9"), 0.0)
 	var hours := group(root, refs, "unloading_hours_board")
-	_sign(hours, Vector3(4.5, 2.2, -4.9), Vector2(2.4, 1.0), "GOODS UNLOADING\n10 AM - 4 PM ONLY", 32, Color("8f2f2f"), Color("fff4d9"), 0.0)
+	_sign(hours, Vector3(9.0, 2.2, -4.8), Vector2(2.4, 1.0), "GOODS UNLOADING\n10 AM - 4 PM ONLY", 32, Color("8f2f2f"), Color("fff4d9"), 0.0)
 	var gate := group(root, refs, "parking_gate_open")
-	Kit.box(gate, Vector3(13.0, 2.85, 7.6), Vector3(3.8, 0.3, 0.12), Color("5a5f68"))   # shutter rolled up
-	_sign(gate, Vector3(13.0, 3.55, 7.55), Vector2(3.0, 0.6), "PARKING OPEN  -  RATES ON BOARD", 22, Color("1f5f48"), Color("fff4d9"), PI, false)
+	Kit.box(gate, Vector3(13.0, 2.85, 5.3), Vector3(3.8, 0.3, 0.12), Color("5a5f68"))   # shutter rolled up
+	_sign(gate, Vector3(13.0, 3.55, 5.25), Vector2(3.0, 0.6), "PARKING OPEN  -  RATES ON BOARD", 22, Color("1f5f48"), Color("fff4d9"), PI, false)
 
 static func _after_krm_l3(root: Node3D, refs: Dictionary) -> void:
 	var bins := group(root, refs, "wet_dry_bin_pairs")
-	for x in [-8.6, -0.4, 15.2]:
-		Props.bin(bins, Vector3(x, 0.12, 5.0), 0.0, Color("2f8f5f"))
-		Props.bin(bins, Vector3(x + 0.8, 0.12, 5.0), 0.0, Color("2f6fb0"))
+	for x in [-2.0, 4.0, 8.0]:
+		Props.bin(bins, Vector3(x, 0.0, 5.0), 0.0, Color("2f8f5f"))
+		Props.bin(bins, Vector3(x + 0.8, 0.0, 5.0), 0.0, Color("2f6fb0"))
 		Kit.label3d(bins, Vector3(x + 0.4, 1.35, 5.0), "WET   DRY", 22, Color("fff4d9"), PI, 0.01)
 	var unit := group(root, refs, "wet_waste_unit")
-	Kit.box(unit, Vector3(8.5, 1.1, -6.7), Vector3(3.2, 2.2, 1.6), Color("b9b2a0"))
-	Kit.box(unit, Vector3(8.5, 2.3, -6.7), Vector3(3.4, 0.12, 1.8), Color("6a5a4a"))
-	Kit.cyl(unit, Vector3(7.5, 1.2, -5.5), 0.7, 2.4, Color("3f9a5a"), -1.0, 12)
-	Kit.cyl(unit, Vector3(9.5, 1.2, -5.5), 0.7, 2.4, Color("3f9a5a"), -1.0, 12)
-	Kit.cyl(unit, Vector3(8.5, 2.6, -5.5), 0.06, 1.0, Color("9aa0ac"), -1.0, 6)
-	Kit.label3d(unit, Vector3(8.5, 1.6, -5.88), "WET WASTE UNIT\nCOMPOST + BIOGAS", 26, Color("1f2329"), 0.0, 0.011)
+	Kit.box(unit, Vector3(3.0, 1.1, -6.7), Vector3(3.2, 2.2, 1.6), Color("b9b2a0"))
+	Kit.box(unit, Vector3(3.0, 2.3, -6.7), Vector3(3.4, 0.12, 1.8), Color("6a5a4a"))
+	Kit.cyl(unit, Vector3(2.0, 1.2, -5.5), 0.7, 2.4, Color("3f9a5a"), -1.0, 12)
+	Kit.cyl(unit, Vector3(4.0, 1.2, -5.5), 0.7, 2.4, Color("3f9a5a"), -1.0, 12)
+	Kit.cyl(unit, Vector3(3.0, 2.6, -5.5), 0.06, 1.0, Color("9aa0ac"), -1.0, 6)
+	Kit.label3d(unit, Vector3(3.0, 1.6, -5.88), "WET WASTE UNIT\nCOMPOST + BIOGAS", 26, Color("1f2329"), 0.0, 0.011)
 	var pick := group(root, refs, "post_rush_pickup_truck")
-	Props.truck(pick, Vector3(-5.5, 0.0, -3.2), PI / 2.0)
-	_sign(pick, Vector3(-1.2, 2.1, -4.9), Vector2(2.2, 0.9), "PICKUP\n8:30 AM", 36, Color("1f4f8f"), Color("fff4d9"), 0.0)
+	Props.truck(pick, Vector3(-6.0, 0.0, -2.0), PI / 2.0)
+	_sign(pick, Vector3(-1.0, 2.1, -4.9), Vector2(2.2, 0.9), "PICKUP\n8:30 AM", 36, Color("1f4f8f"), Color("fff4d9"), 0.0)
 
 static func _after_cmr_l2(root: Node3D, refs: Dictionary) -> void:
 	var pits := group(root, refs, "recharge_pits")

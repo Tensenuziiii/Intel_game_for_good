@@ -426,7 +426,7 @@
       "audio": "murmur_up",
       "caption": "Every stall has a wet bin and a dry bin, so the waste is kept apart from the start.",
       "focus": [
-        -6.0,
+        2,
         4.5
       ]
     },
@@ -444,8 +444,8 @@
       "audio": "chime_up",
       "caption": "The wet waste is processed in the market instead of being trucked away mixed.",
       "focus": [
-        3.5,
-        -5.0
+        4,
+        -5.5
       ]
     },
     {
@@ -462,8 +462,8 @@
       "audio": "horns_off",
       "caption": "The pickup comes right after the morning rush, so no heap waits to spill onto the road.",
       "focus": [
-        3.0,
-        -2.0
+        9,
+        -2
       ]
     }
   ],
@@ -474,15 +474,15 @@
       "kind": "congestion",
       "path": [
         [
-          3.0,
+          9,
           -5.5
         ],
         [
-          3.0,
+          9,
           -3.4
         ],
         [
-          3.0,
+          9,
           -1.5
         ]
       ],
@@ -496,15 +496,15 @@
       "kind": "backflow",
       "path": [
         [
-          1.0,
-          -3.0
+          7,
+          -3
         ],
         [
-          4.0,
+          10,
           -4.5
         ],
         [
-          6.5,
+          12.5,
           -6.6
         ]
       ],
