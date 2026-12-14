@@ -38,6 +38,17 @@ const MOOD := {
 	"fog": Color("c6d2e2"), "fog_d": 0.004,
 }
 
+## After the drizzle (brief: sun -40%, grey-blue sky, saturation -10%, contrast -5%, blacks still lifted, 3 s tween).
+## The old rain mood cut the sun by 82% and made the fog seven times denser, which is what turned it into a milky wash.
+const RAIN_MOOD := {
+	"sky_top": Color("5d7590"), "sky_hor": Color("a3b0c0"), "ground": Color("6e6c68"),
+	"ambient": Color("8a9ab2"), "ambient_e": 0.98,
+	"sun": Color("dfe6f2"), "sun_e": 0.96,          # 1.6 * 0.6
+	"fog": Color("aebbca"), "fog_d": 0.0065,
+}
+const RAIN_GRADE := {"saturation": 1.08, "contrast": 0.95}   # 1.2 * 0.9 and 1.0 * 0.95
+const RAIN_TWEEN := 3.0
+
 ## Where background walkers and the crowd may drift: {x0, x1, z0, z1}. Walkable, away from stall counters.
 const LANES: Array = [
 	{"x0": -1.0, "x1": 25.0, "z0": -2.7, "z1": -1.7},      # approach street, north side of the lane
@@ -61,6 +72,9 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	var mood: Dictionary = MOOD
 	refs["mood"] = mood
 	refs["lanes"] = LANES
+	refs["rain_mood"] = RAIN_MOOD
+	refs["rain_grade"] = RAIN_GRADE
+	refs["rain_tween"] = RAIN_TWEEN
 	refs["kerb_z"] = 1000.0      # flat ground: crowd figures never step up onto a pavement
 	refs["jam_to"] = 0.0         # the queue stops on the approach street (positions are set in layouts.gd:_jam_krm)
 	refs["probe_box"] = {"center": Vector3(-10.0, 5.0, 4.0), "size": Vector3(90.0, 12.0, 46.0)}
