@@ -1,0 +1,95 @@
+extends RefCounted
+## Debug cameras plus the "take three shots and measure" routine.
+## Used by tools/capture.tscn (headless-friendly) and by the F10 key while playing (editor builds only).
+## Every claim about speed from this routine is only as good as the machine it ran on: software Vulkan
+## (lavapipe) gives valid draw calls / primitives / memory but NOT a usable frame rate.
+
+## Camera presets per layout. "baseline" = the original wide street. New layouts add an entry and set `layout`.
+const CAMS := {
+	"baseline": {
+		"CAM_GATE": {"pos": Vector3(9.0, 2.3, -1.8), "look": Vector3(25.0, 3.5, 0.0), "fov": 62.0},
+		"CAM_FLOWERS": {"pos": Vector3(-8.0, 1.7, 2.6), "look": Vector3(-8.0, 1.0, 7.0), "fov": 62.0},
+		"CAM_STREET": {"pos": Vector3(-21.0, 2.0, 0.5), "look": Vector3(0.0, 2.5, 0.0), "fov": 62.0},
+	},
+}
+static var layout := "baseline"
+
+static func out_dir(label: String) -> String:
+	return ProjectSettings.globalize_path("res://").path_join("../docs/shots/" + label).simplify_path()
+
+static func make_cameras(scene: Node3D) -> Dictionary:
+	var out := {}
+	var set: Dictionary = CAMS.get(layout, CAMS["baseline"])
+	for cam_name in set:
+		var c: Dictionary = set[cam_name]
+		var cam := Camera3D.new()
+		cam.name = cam_name
+		cam.fov = float(c["fov"])
+		cam.near = 0.06
+		cam.far = 140.0
+		scene.add_child(cam)
+		cam.global_position = c["pos"]
+		cam.look_at(c["look"])
+		out[cam_name] = cam
+	return out
+
+## Hide everything that is not the 3D world (intro card, HUD, tutorial) and freeze the player.
+static func prepare_scene(scene: Node) -> void:
+	if is_instance_valid(scene._intro):
+		scene._intro.queue_free()
+	scene.player.enabled = false
+	scene.player.person.visible = false   # the camera is not the player: keep the player body out of shot
+	scene._hud_root.visible = false
+	scene.tutorial.visible = false
+
+## Saves one PNG per debug camera to docs/shots/<label>/<CAM>_<suffix>.png and returns the metric rows.
+static func shoot_all(scene: Node3D, label: String, suffix: String, frames: int = 60) -> Array:
+	var tree := scene.get_tree()
+	var dir := out_dir(label)
+	DirAccess.make_dir_recursive_absolute(dir)
+	var prev: Camera3D = scene.get_viewport().get_camera_3d()
+	var cams := make_cameras(scene)
+	var rows: Array = []
+	for cam_name in cams:
+		(cams[cam_name] as Camera3D).make_current()
+		# the crowd steps aside / fades around the player, so stand the (hidden) player at the camera
+		var cp: Vector3 = (cams[cam_name] as Camera3D).global_position
+		scene.player.global_position = Vector3(cp.x, 0.0, cp.z)
+		for i in 5:
+			await tree.process_frame
+		var t0 := Time.get_ticks_usec()
+		for i in frames:
+			await tree.process_frame
+		var dt := maxf(float(Time.get_ticks_usec() - t0) / 1e6, 0.0001)
+		await RenderingServer.frame_post_draw
+		var img := scene.get_viewport().get_texture().get_image()
+		var file := "%s_%s.png" % [cam_name, suffix]
+		var err := img.save_png(dir.path_join(file))
+		rows.append({
+			"camera": cam_name, "file": file, "save_err": err,
+			"fps": snappedf(float(frames) / dt, 0.1),
+			"draw_calls": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			"primitives": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			"objects": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+			"video_mem_mb": snappedf(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED)) / 1048576.0, 0.1),
+			"renderer": RenderingServer.get_current_rendering_method(),
+			"adapter": RenderingServer.get_video_adapter_name(),
+		})
+	for c in cams.values():
+		(c as Node).queue_free()
+	if prev != null:
+		prev.make_current()
+	return rows
+
+## Appends rows to docs/shots/<label>/metrics.json (a JSON array), so several runs share one file.
+static func append_metrics(label: String, rows: Array) -> void:
+	var path := out_dir(label).path_join("metrics.json")
+	var all: Array = []
+	if FileAccess.file_exists(path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if parsed is Array:
+			all = parsed
+	all.append_array(rows)
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f != null:
+		f.store_string(JSON.stringify(all, "\t"))

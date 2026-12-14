@@ -37,6 +37,7 @@ func _register_inputs() -> void:
 	_key("toggle_overlay", [KEY_F3])
 	_key("debug_skip_event", [KEY_F9])
 	_key("toggle_view", [KEY_V])
+	_key("capture_shots", [KEY_F10])   # dev: save the three debug-camera shots (editor builds only)
 
 func _key(action: String, keys: Array) -> void:
 	if not InputMap.has_action(action):
