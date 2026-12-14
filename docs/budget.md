@@ -54,3 +54,16 @@ GODOT="C:/path/to/Godot_v4.8-stable_win64.exe" bash tools/run_capture_matrix.sh 
 (or run `res://tools/capture.tscn` by hand with `-- --label baseline_laptop --tier medium --weather dry`). Send me
 `docs/shots/baseline_laptop/metrics.json`: its `fps` column is real there. If bash is not available, running the scene
 once per tier and weather works the same.
+
+## Final numbers (Phase 4, commit after `49190bd`; full detail in `docs/final_report.md` and `docs/final_tables.md`)
+
+Forward+, software Vulkan, krm1_greybox, 4 cameras. Draw calls / primitives at CAM_STREET, the busiest ordinary view:
+
+| Tier | dry | rain | video MB (dry / rain) |
+|---|---|---|---|
+| Low | 396 / 253 k | 480 / 268 k | 129 / 129 |
+| Medium | 496 / 305 k | 562 / 324 k | 176 / 227 |
+| High | 536 / 337 k | 602 / 365 k | 179 / 230 |
+
+Peak: 602 draw calls (40% of 1,500), 365 k primitives (24% of 1.5 M). Rain used to add ~500 MB of video memory (reflection atlas); `reflection_count=4` cut it to ~50 MB.
+FPS on the laptop: UNVERIFIED. Hero (gate): about 3 k triangles (limit 15 k).
