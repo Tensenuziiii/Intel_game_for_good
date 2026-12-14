@@ -1,0 +1,12 @@
+# The 6 fixed camera poses for graphics comparison. One per line, fields separated by "|":
+#   name | level | POSE (x,z,yaw_deg,pitch_deg,dist) | extra environment | quality (0 Low, 1 Medium, 2 High)
+# POSE is read by tests/shot_pose.gd (dist below 0.5 = first person). Extra environment: FIRE=1 fires the level's rain event,
+# FIRE_WAIT=seconds to wait after it. HIDE_UI=1 is always set.
+# Poses are derived from the coordinates in scripts/world/layouts.gd (stall at -8,6.2; spawn at -20,0.5; gate at x=25).
+# They have NOT been looked at in a real render yet: check the first screenshots and adjust here if a pose frames badly.
+gate          | krm_l1 | 18,0,-90,-8,4.4      |                      | 1
+main_street   | krm_l1 | -20,0.5,-90,-10,4.4  |                      | 1
+flower_market | krm_l1 | -8,3.0,180,-8,3.5    |                      | 1
+stall_closeup | krm_l1 | -8,4.6,180,-12,0.3   |                      | 1
+rain_view     | krm_l1 | -20,0.5,-90,-10,4.4  | FIRE=1 FIRE_WAIT=14  | 1
+crowd_dense   | krm_l1 | -8,2.0,180,-6,6.0    |                      | 2

@@ -29,8 +29,14 @@ static func _inst(parent: Node, mesh: Mesh, pos: Vector3, c: Color, rough: float
 	mi.mesh = mesh
 	mi.material_override = mat(c, rough, emit)
 	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# casts sun shadows (they are only drawn when the sun has shadows on: Medium and High)
 	parent.add_child(mi)
+	return mi
+
+## Any mesh (for example one loaded from a .glb) with a flat colour, so the Batcher can still merge it.
+static func mesh(parent: Node, m: Mesh, pos: Vector3, c: Color, rot_y: float = 0.0, rough: float = 0.9) -> MeshInstance3D:
+	var mi := _inst(parent, m, pos, c, rough, 0.0)
+	mi.rotation.y = rot_y
 	return mi
 
 static func box(parent: Node, pos: Vector3, size: Vector3, c: Color, rot_y: float = 0.0, rough: float = 0.9, emit: float = 0.0) -> MeshInstance3D:

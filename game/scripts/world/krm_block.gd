@@ -25,6 +25,8 @@ static func build(n: Node3D, w: float, floors: int, rng: RandomNumberGenerator, 
 	for f in range(1, floors):
 		Kit.box(n, Vector3(0, GF + (f - 1) * STOREY - 0.05, -0.08), Vector3(w, 0.2, 0.2), col.darkened(0.16))  # floor bands
 	Kit.box(n, Vector3(0, h + 0.15, -0.14), Vector3(w + 0.4, 0.3, 0.5), col.lightened(0.12))          # cornice
+	Kit.box(n, Vector3(0, h - 0.3, -0.1), Vector3(w, 0.34, 0.1), col.lightened(0.28))                  # frieze band under it
+	Kit.box(n, Vector3(0, h - 0.3, -0.16), Vector3(w, 0.07, 0.06), col.darkened(0.35))                 # with a dark painted line
 	Kit.box(n, Vector3(0, h + 0.6, 0.15), Vector3(w, 0.6, 0.3), col.darkened(0.04))                   # parapet
 	# faded paint patches: a darker or lighter rectangle of old plaster
 	for i in rng.randi_range(1, 3):
@@ -48,15 +50,29 @@ static func _shop(n: Node3D, w: float, rng: RandomNumberGenerator, shop_name: St
 		Kit.box(n, Vector3(0, 2.62 - s * 0.07, -0.28), Vector3(open_w, 0.03, 0.04), front.darkened(0.3))    # slats
 	for i in 3:
 		Kit.box(n, Vector3(-open_w * 0.4 + i * open_w * 0.4, 0.7 + i * 0.1, -0.2), Vector3(open_w * 0.3, 0.5 + i * 0.1, 0.25), [Color("d9a441"), Color("c44a3a"), Color("5aa84a")][i], 0.0, 0.9)
+	# hanging cloth on a rail under the shutter drum, on two shops out of three
+	var seed_w := int(w * 10.0)
+	if seed_w % 3 != 0:
+		var count := maxi(3, int(open_w / 0.62))
+		Kit.box(n, Vector3(0, 2.5, -0.3), Vector3(open_w - 0.1, 0.04, 0.04), Color("2a2d33"))
+		for k in count:
+			var cx := -open_w * 0.5 + (open_w / count) * (k + 0.5)
+			var ch := 0.8 + 0.12 * float((seed_w + k * 5) % 4)
+			Kit.box(n, Vector3(cx, 2.5 - ch * 0.5, -0.31), Vector3(open_w / count * 0.8, ch, 0.03), CLOTH[(seed_w + k * 3) % CLOTH.size()])
 	var kn: bool = kn_name != ""
 	var sign_y := 3.5 if kn else 3.4
 	var sign_h := 0.9 if kn else 0.62
-	Kit.box(n, Vector3(0, sign_y, -0.18), Vector3(w - 0.5, sign_h, 0.12), Color("1f2430"))
+	Kit.box(n, Vector3(0, sign_y, -0.18), Vector3(w - 0.5, sign_h, 0.12), SIGN_COLS[absi(hash(shop_name)) % SIGN_COLS.size()])
 	if kn:
 		Kit.label3d(n, Vector3(0, sign_y + 0.2, -0.26), kn_name, 34, Color("ffe6a8"), PI, 0.011, Kit.kn_font())
 		Kit.label3d(n, Vector3(0, sign_y - 0.22, -0.26), shop_name, 26, Color("ffe6a8"), PI, 0.011)
 	else:
 		Kit.label3d(n, Vector3(0, sign_y, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
+
+## Bold painted signboards and hanging cloth, from the references (red, magenta and blue boards; saris and cloth on rails).
+## Chosen from the shop name and width, never from the random generator, so the layout stays exactly as it was.
+const SIGN_COLS: Array[Color] = [Color("a8242f"), Color("b02a63"), Color("1f5f8f"), Color("2a6a4a"), Color("7a2a1f"), Color("1f2430")]
+const CLOTH: Array[Color] = [Color("e8c63a"), Color("2fa8a0"), Color("d9487a"), Color("c8402f"), Color("f4efe0"), Color("6a5ab0"), Color("e58a2a")]
 
 const HANG_TEXT: Array[String] = ["LODGING", "TAILORS", "TEA", "MEDICAL", "SWEETS", "STORES", "HOTEL"]
 const HANG_COL: Array[Color] = [Color("2f6fb0"), Color("c0453a"), Color("e0a010"), Color("2f9e8f")]
@@ -80,6 +96,13 @@ static func _upper_floors(n: Node3D, w: float, floors: int, h: float, rng: Rando
 		for c in cols:
 			var wx := -w * 0.5 + (w / cols) * (c + 0.5)
 			Kit.box(n, Vector3(wx, y, -0.06), Vector3(1.0, 1.45, 0.12), Color("33291f"))                  # frame
+			# arched head over the window: a ring of seven stone blocks (voussoirs), lighter than the wall
+			var trim := col.lightened(0.3)
+			for k in 7:
+				var a := PI * (k + 0.5) / 7.0
+				var blk := Kit.box(n, Vector3(wx + cos(a) * 0.56, y + 0.72 + sin(a) * 0.38, -0.1), Vector3(0.22, 0.16, 0.12), trim)
+				blk.rotation.z = a - PI * 0.5
+			Kit.box(n, Vector3(wx, y - 0.78, -0.12), Vector3(1.25, 0.07, 0.22), trim)                      # stone sill
 			var lit := rng.randf() < 0.35
 			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.8, 1.25, 0.04), Color("ffcf7a") if lit else Color("3a4b66"), 0.0, 0.3, 0.7 if lit else 0.0)
 			if rng.randf() < 0.65:   # louvred shutters either side
@@ -91,6 +114,9 @@ static func _upper_floors(n: Node3D, w: float, floors: int, h: float, rng: Rando
 			var r := rng.randf()
 			if r < 0.4:   # balcony with an iron grille
 				Kit.box(n, Vector3(wx, y - 0.78, -0.45), Vector3(1.5, 0.1, 0.8), col.darkened(0.25))
+				for cs in [-0.62, 0.62]:   # carved corbels under the slab: a stepped bracket at each end
+					Kit.box(n, Vector3(wx + cs, y - 0.93, -0.3), Vector3(0.14, 0.2, 0.5), col.darkened(0.3))
+					Kit.box(n, Vector3(wx + cs, y - 1.07, -0.2), Vector3(0.14, 0.1, 0.28), col.darkened(0.3))
 				for k in 6:
 					Kit.box(n, Vector3(wx - 0.65 + k * 0.26, y - 0.32, -0.83), Vector3(0.035, 0.85, 0.035), Color("2a2d33"))
 				Kit.box(n, Vector3(wx, y + 0.1, -0.83), Vector3(1.5, 0.05, 0.05), Color("2a2d33"))

@@ -10,6 +10,8 @@ var _panel: PanelContainer
 var _ai_line: Label
 var _sys_line: Label
 var _fps_line: Label
+var _gfx_line: Label
+var _frame_ms := 0.0
 var _mode_line: Label
 var _telemetry: Dictionary = {}
 var _health_timer := 0.0
@@ -46,19 +48,25 @@ func _build() -> void:
 	_ai_line = UI.label("", 16, UI.JASMINE, true)
 	_mode_line = UI.label("", 14, UI.MIST)
 	_fps_line = UI.label("", 14, UI.MIST)
+	_gfx_line = UI.label("", 14, UI.MIST)
 	_sys_line = UI.label("", 13, UI.MIST)
-	for l in [_ai_line, _mode_line, _fps_line, _sys_line]:
+	for l in [_ai_line, _mode_line, _fps_line, _gfx_line, _sys_line]:
 		(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(l as Label).custom_minimum_size = Vector2(440, 0)
 		v.add_child(l)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("screenshot"):
+		_save_screenshot()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("toggle_overlay"):
 		_panel.visible = not _panel.visible
 		_refresh()
 		get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
+	_frame_ms = lerpf(_frame_ms, delta * 1000.0, 0.1)   # smoothed, so the number is readable
 	_health_timer += delta
 	if _health_timer >= HEALTH_EVERY:
 		_health_timer = 0.0
@@ -121,6 +129,21 @@ func _refresh() -> void:
 		avg += s
 	avg = avg / maxf(1.0, float(_fps_samples.size()))
 	_fps_line.text = "Game: %d fps (avg %d) · quality %s" % [Engine.get_frames_per_second(), int(avg), Settings.QUALITY_NAMES[Settings.quality]]
+	var draws := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	var objs := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME))
+	_gfx_line.text = "Frame: %.1f ms · draw calls %d · objects drawn %d" % [_frame_ms, draws, objs]
 	_sys_line.text = "%s · %d threads · graphics: %s (%s)" % [
 		OS.get_processor_name(), OS.get_processor_count(),
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method()]
+
+## F12: save the current view as screenshots/shot_<date>_<time>.png (next to the game folder when run from the
+## editor, next to the .exe in a build). The folder is created if it is missing.
+func _save_screenshot() -> void:
+	await RenderingServer.frame_post_draw   # wait until the frame is fully drawn
+	var base := ProjectSettings.globalize_path("res://").path_join("..") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir()
+	var dir := base.path_join("screenshots").simplify_path()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var path := dir.path_join("shot_%s.png" % stamp)
+	var err := get_viewport().get_texture().get_image().save_png(path)
+	print("screenshot ", path, " err=", err)

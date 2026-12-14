@@ -6,6 +6,8 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
+const Lighting := preload("res://scripts/world/lighting_presets.gd")
+const Surface := preload("res://scripts/world/surface_shader.gd")
 
 const HALF_LEN := 26.0
 const ROAD_HALF := 4.5
@@ -46,6 +48,7 @@ uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float detail : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 tint2 : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float tint_amt : hint_range(0.0, 1.0) = 0.0;
+uniform float slab_amt : hint_range(0.0, 1.0) = 0.0;   // 1 = stone-slab paving (KR Market floor), 0 = plain asphalt or dirt
 varying vec3 wpos;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -65,6 +68,30 @@ void fragment() {
 	vec3 base = mix(dry_color.rgb, tint2.rgb, smoothstep(0.35, 0.75, patch) * tint_amt);
 	vec3 col = mix(base, wet_color.rgb, wetness * 0.8);
 	col = mix(col, wet_color.rgb * 0.7, puddle);
+	// asphalt grain and pale chips of stone, fading out with distance so it never shimmers
+	float near = 1.0 - smoothstep(10.0, 32.0, length(VERTEX));
+	float g1 = vnoise(wpos.xz * 26.0);
+	float g2 = vnoise(wpos.xz * 7.0 + 31.0);
+	float chip = step(0.975, hash(floor(wpos.xz * 70.0)));
+	col *= 1.0 + ((g1 - 0.5) * 0.34 + (g2 - 0.5) * 0.24) * detail * near * (1.0 - 0.6 * wetness) * (1.0 - 0.7 * slab_amt);
+	col += vec3(0.05) * chip * detail * near * (1.0 - puddle) * (1.0 - slab_amt);
+	if (slab_amt > 0.01) {
+		// stone slabs 0.9 x 0.6 m in running bond: each its own warm shade, dark joints, worn and stained patches
+		vec2 q = wpos.xz / vec2(0.9, 0.6);
+		q.x += mod(floor(q.y), 2.0) * 0.5;
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		float edge = min(min(f.x, 1.0 - f.x) * 0.9, min(f.y, 1.0 - f.y) * 0.6);   // metres to the nearest joint
+		float h1 = hash(cell);
+		float h2 = hash(cell + 7.3);
+		vec3 shade = mix(vec3(1.0), vec3(1.10, 0.99, 0.86), h2);                  // some slabs more ochre, some greyer
+		float lum = mix(0.80, 1.20, h1);
+		float wear = vnoise(wpos.xz * 2.3 + cell) * 0.5 + 0.5;
+		vec3 slab = col * shade * lum * mix(0.86, 1.0, wear);
+		float joint = 1.0 - smoothstep(0.010, 0.032, edge);
+		slab = mix(slab, slab * 0.35, joint * 0.85 * clamp(near + 0.35, 0.0, 1.0));
+		col = mix(col, slab, slab_amt * (1.0 - puddle * 0.6));
+	}
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.92, 0.35, wetness), 0.05, puddle);
 	SPECULAR = mix(0.3, 0.9, puddle);
@@ -87,6 +114,7 @@ const SHOP_NAMES_KN := ["ಮಲ್ಲಿಗೆ ಅಂಗಡಿ", "ಶ್ರೀ �
 
 ## Builds the shared street into `root` and returns references the level needs.
 static func build(level_id: String, root: Node3D) -> Dictionary:
+	Surface.set_detail(0.0 if Settings.quality == 0 else 1.0)
 	var refs: Dictionary = {}
 	Props.stall_points.clear()
 	Props.flower_points.clear()
@@ -216,7 +244,9 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	# ground-floor shop opening
 	var open_w := w - 1.2
 	Kit.box(n, Vector3(0, 1.35, -0.05), Vector3(open_w, 2.5, 0.08), Color("1d1a18"))
-	Kit.box(n, Vector3(0, 1.3, -0.12), Vector3(open_w - 0.3, 2.2, 0.04), Color("ffcf7a"), 0.0, 0.9, 0.55)   # warm glow from inside
+	# inside the shop: a dim back wall with a warm lamp glow near the ceiling (not a flat bright panel)
+	Kit.box(n, Vector3(0, 0.75, -0.12), Vector3(open_w - 0.3, 1.5, 0.04), Color("5a3a22"), 0.0, 0.95)
+	Kit.box(n, Vector3(0, 1.95, -0.12), Vector3(open_w - 0.3, 0.9, 0.04), Color("e39a3a"), 0.0, 0.9, 0.32)
 	var shutter_col: Color = [Color("3d7bd6"), Color("e0574a"), Color("2f9e8f"), Color("7d4fa3"), Color("d8a02a")][rng.randi() % 5]
 	Kit.box(n, Vector3(0, 2.45, -0.14), Vector3(open_w, 0.55, 0.1), shutter_col)
 	for i in 3:
@@ -239,11 +269,23 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 			var wx := -w * 0.5 + (w / cols) * (c + 0.5)
 			var lit := rng.randf() < 0.5
 			Kit.box(n, Vector3(wx, y, -0.06), Vector3(0.95, 1.35, 0.1), Color("33291f"))
-			var glass: Color = Color("ffcf7a") if lit else Color("30425e")
-			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.8 if lit else 0.0)
+			var glass: Color = Color("f0b055") if lit else Color("30425e")
+			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.5 if lit else 0.0)
+			# frame detail (no random numbers used, so the street layout and colours stay as they were):
+			# a stone sill under every window and a pair of louvred shutters in a colour chosen per building
+			Kit.box(n, Vector3(wx, y - 0.7, -0.17), Vector3(1.15, 0.07, 0.22), col.lightened(0.25))
+			var shut: Color = [Color("3f6b5a"), Color("7a4a2a"), Color("2f4f7a"), Color("8a3a2a")][int(w * 10.0) % 4]
+			for sx in [-1.0, 1.0]:
+				Kit.box(n, Vector3(wx + sx * 0.6, y, -0.11), Vector3(0.32, 1.3, 0.04), shut)
+				for sl in 4:
+					Kit.box(n, Vector3(wx + sx * 0.6, y - 0.45 + sl * 0.3, -0.135), Vector3(0.28, 0.025, 0.02), shut.darkened(0.35))
 			if rng.randf() < 0.35:
 				Kit.box(n, Vector3(wx, y - 0.72, -0.4), Vector3(1.2, 0.08, 0.7), col.darkened(0.3))
 				Kit.box(n, Vector3(wx, y - 0.4, -0.72), Vector3(1.2, 0.7, 0.04), Color("3a3d44"))
+				# railing: a top rail and thin balusters along the front edge of the balcony slab
+				Kit.box(n, Vector3(wx, y - 0.05, -0.74), Vector3(1.24, 0.05, 0.05), Color("2a2d33"))
+				for bl in 6:
+					Kit.box(n, Vector3(wx - 0.5 + bl * 0.2, y - 0.3, -0.74), Vector3(0.03, 0.5, 0.03), Color("2a2d33"))
 				if rng.randf() < 0.5:
 					Kit.sphere(n, Vector3(wx + 0.3, y - 0.55, -0.5), 0.18, Color("4f9a45"), 0.8, 6)
 			elif rng.randf() < 0.18:
@@ -462,9 +504,8 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	var sun := DirectionalLight3D.new()
 	sun.light_color = mood["sun"]
 	sun.light_energy = float(mood["sun_e"])
-	sun.shadow_enabled = false
-	var r: Vector3 = mood["sun_rot"]
-	sun.rotation_degrees = r
+	Lighting.apply_sun(sun, Settings.quality)
+	sun.rotation_degrees = Lighting.sun_rotation(mood["sun_rot"])
 	root.add_child(sun)
 	refs["env"] = env
 	refs["sky_mat"] = sky_mat
@@ -494,6 +535,10 @@ static func apply_quality(refs: Dictionary) -> void:
 	var road: ShaderMaterial = refs.get("road_mat")
 	if road != null:
 		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
+	Surface.set_detail(0.0 if Settings.quality == 0 else 1.0)
+	var sun: DirectionalLight3D = refs.get("sun")
+	if sun != null:
+		Lighting.apply_sun(sun, Settings.quality)
 	_update_spill(refs)
 
 ## 0 = dry mood, 1 = full rain mood. Called while the drizzle fades in.

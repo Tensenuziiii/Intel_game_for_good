@@ -39,6 +39,7 @@ func _register_inputs() -> void:
 	_key("notebook", [KEY_N, KEY_TAB])
 	_key("toggle_overlay", [KEY_F3])
 	_key("debug_skip_event", [KEY_F9])
+	_key("screenshot", [KEY_F12])
 	_key("toggle_view", [KEY_V])
 	_key("hint", [KEY_H])
 	_key("lens", [KEY_Q])

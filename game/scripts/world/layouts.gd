@@ -37,7 +37,7 @@ const LOOKS: Dictionary = {
 	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
 }
 
-const PLAYER_LOOK := {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("20a89a"), "bottom": Color("2d3a5a"), "outfit": "shirt", "accessories": ["bag"]}
+const PLAYER_LOOK := {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("1f8f94"), "bottom": Color("2d3a5a"), "outfit": "kurta", "accessories": ["jhola", "glasses", "notebook"]}   # a field researcher: teal cotton kurta shirt, jeans, a cloth shoulder bag, round glasses, a notebook
 
 const BG_LOOKS: Array = [
 	{"skin": Color("b07850"), "hair": Color("15110e"), "hair_style": "short", "top": Color("5a7ab0"), "bottom": Color("2a2d3a"), "outfit": "shirt"},

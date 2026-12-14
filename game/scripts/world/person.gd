@@ -9,6 +9,7 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
+const Models := preload("res://scripts/world/models.gd")
 
 var spec: Dictionary = {}
 var walk_amount := 0.0      # 0 idle .. 1 walking
@@ -53,33 +54,69 @@ func build(s: Dictionary) -> Node3D:
 	var leg_color: Color = bottom if outfit != "saree" else Color(skin.r * 0.9, skin.g * 0.9, skin.b * 0.9)
 	if outfit == "lungi":
 		leg_color = skin
+	# body parts from tools/blender/build_person.py (tapered limbs, a shaped torso and head); capsules are the fallback
+	var m_leg := Models.mesh("person", "leg")
+	var m_shoe := Models.mesh("person", "shoe")
+	var m_torso := Models.mesh("person", "torso_f" if female else "torso_m")
+	var m_arm := Models.mesh("person", "arm")
+	var m_hand := Models.mesh("person", "hand")
+	var m_head := Models.mesh("person", "head")
+	var modelled := m_leg != null and m_shoe != null and m_torso != null and m_arm != null and m_hand != null and m_head != null
 	for leg in [_leg_l, _leg_r]:
-		Kit.capsule(leg, Vector3(0, -0.4, 0), 0.075 * stocky, 0.8, leg_color, 8)
-		Kit.box(leg, Vector3(0, -0.82, 0.04), Vector3(0.12, 0.07, 0.24), shoe)
+		if modelled:
+			Kit.mesh(leg, m_leg, Vector3.ZERO, leg_color).scale = Vector3(stocky, 1.0, stocky)
+			Kit.mesh(leg, m_shoe, Vector3(0, -0.84, 0.03), shoe)
+		else:
+			Kit.capsule(leg, Vector3(0, -0.4, 0), 0.075 * stocky, 0.8, leg_color, 8)
+			Kit.box(leg, Vector3(0, -0.82, 0.04), Vector3(0.12, 0.07, 0.24), shoe)
 
 	# Torso
 	_torso = Node3D.new()
 	_torso.position = Vector3(0, 1.13, 0)
 	_body_root.add_child(_torso)
 	var torso_w := (0.2 if female else 0.23) * stocky
-	var t := Kit.capsule(_torso, Vector3.ZERO, torso_w, 0.62, top, 10)
-	t.scale = Vector3(1.0, 1.0, 0.72)
+	if modelled:
+		Kit.mesh(_torso, m_torso, Vector3.ZERO, top).scale = Vector3(stocky, 1.0, stocky)
+	else:
+		var t := Kit.capsule(_torso, Vector3.ZERO, torso_w, 0.62, top, 10)
+		t.scale = Vector3(1.0, 1.0, 0.72)
 	# hips / lower garment
 	match outfit:
 		"saree":
-			var skirt := Kit.cyl(_body_root, Vector3(0, 0.55, 0), 0.27, 0.78, bottom, 0.17, 10)
-			skirt.scale = Vector3(1.0, 1.0, 0.85)
+			var g_sari := Models.mesh("garments", "sari_skirt")   # pleated wrap from tools/blender/build_garments.py
+			if g_sari != null:
+				Kit.mesh(_body_root, g_sari, Vector3(0, 0.55, 0), bottom)
+			else:
+				var skirt := Kit.cyl(_body_root, Vector3(0, 0.55, 0), 0.27, 0.78, bottom, 0.17, 10)
+				skirt.scale = Vector3(1.0, 1.0, 0.85)
 			# the pallu: a drape over one shoulder
 			var pallu := Kit.box(_torso, Vector3(-0.1, 0.0, 0.02), Vector3(0.18, 0.58, 0.3), bottom)
 			pallu.rotation.z = 0.15
+			# gold border along the hem and down the edge of the pallu, as on a real sari
+			var hem := Kit.cyl(_body_root, Vector3(0, 0.2, 0), 0.292, 0.07, Color("d9a441"), 0.285, 18)
+			hem.scale = Vector3(1.0, 1.0, 0.85)
+			var edge := Kit.box(_torso, Vector3(-0.018, 0.0, 0.17), Vector3(0.025, 0.58, 0.32), Color("d9a441"))
+			edge.rotation.z = 0.15
 		"lungi":
-			var lg := Kit.cyl(_body_root, Vector3(0, 0.5, 0), 0.24, 0.62, bottom, 0.18, 10)
-			lg.scale = Vector3(1.0, 1.0, 0.8)
+			var g_lungi := Models.mesh("garments", "lungi")
+			if g_lungi != null:
+				Kit.mesh(_body_root, g_lungi, Vector3(0, 0.5, 0), bottom)
+			else:
+				var lg := Kit.cyl(_body_root, Vector3(0, 0.5, 0), 0.24, 0.62, bottom, 0.18, 10)
+				lg.scale = Vector3(1.0, 1.0, 0.8)
 		"kurta":
-			var k := Kit.cyl(_body_root, Vector3(0, 0.74, 0), 0.25, 0.45, top, 0.2, 10)
-			k.scale = Vector3(1.0, 1.0, 0.8)
+			var g_kurta := Models.mesh("garments", "kurta")
+			if g_kurta != null:
+				Kit.mesh(_body_root, g_kurta, Vector3(0, 0.74, 0), top)
+			else:
+				var k := Kit.cyl(_body_root, Vector3(0, 0.74, 0), 0.25, 0.45, top, 0.2, 10)
+				k.scale = Vector3(1.0, 1.0, 0.8)
+			Kit.box(_body_root, Vector3(0, 0.78, 0.2), Vector3(0.03, 0.36, 0.02), top.darkened(0.3))   # the button placket
 		_:
-			Kit.capsule(_body_root, Vector3(0, 0.88, 0), 0.19 * stocky, 0.32, bottom, 10).scale = Vector3(1.0, 1.0, 0.75)
+			if modelled:   # the shaped torso ends at the hip, so the trouser top is a little smaller and lower
+				Kit.capsule(_body_root, Vector3(0, 0.85, 0), 0.172 * stocky, 0.30, bottom, 10).scale = Vector3(1.0, 1.0, 0.68)
+			else:
+				Kit.capsule(_body_root, Vector3(0, 0.88, 0), 0.19 * stocky, 0.32, bottom, 10).scale = Vector3(1.0, 1.0, 0.75)
 
 	# Arms (pivot at shoulder)
 	_arm_l = _limb_pivot(Vector3(-torso_w - 0.05, 1.38, 0))
@@ -88,25 +125,44 @@ func build(s: Dictionary) -> Node3D:
 	if outfit == "vest_tee" or "hivis" in acc:
 		sleeve = skin if outfit == "vest_tee" else top
 	for arm in [_arm_l, _arm_r]:
-		Kit.capsule(arm, Vector3(0, -0.22, 0), 0.058 * stocky, 0.5, sleeve, 8)
-		Kit.sphere(arm, Vector3(0, -0.5, 0), 0.055, skin, 1.0, 8)
+		if modelled:
+			Kit.mesh(arm, m_arm, Vector3.ZERO, sleeve).scale = Vector3(stocky, 1.0, stocky)
+			Kit.mesh(arm, m_hand, Vector3(0, -0.5, 0.0), skin)
+		else:
+			Kit.capsule(arm, Vector3(0, -0.22, 0), 0.058 * stocky, 0.5, sleeve, 8)
+			Kit.sphere(arm, Vector3(0, -0.5, 0), 0.055, skin, 1.0, 8)
 		if "gloves" in acc:
 			Kit.sphere(arm, Vector3(0, -0.5, 0), 0.07, Color("e8d24a"), 1.0, 8)
+		if female:   # glass bangles: a gold and a red ring at each wrist
+			Kit.torus(arm, Vector3(0, -0.44, 0), 0.052, 0.066, Color("d9a441"))
+			Kit.torus(arm, Vector3(0, -0.47, 0), 0.052, 0.066, Color("c8303a"))
 
 	# Neck + head
 	Kit.cyl(_torso, Vector3(0, 0.36, 0), 0.055, 0.14, skin, -1.0, 8)
 	_head = Node3D.new()
 	_head.position = Vector3(0, 0.52, 0)
 	_torso.add_child(_head)
-	var skull := Kit.sphere(_head, Vector3.ZERO, 0.15, skin, 1.08, 12)
-	skull.scale = Vector3(0.95, 1.08, 1.0)
+	if modelled:
+		Kit.mesh(_head, m_head, Vector3.ZERO, skin)
+	else:
+		var skull := Kit.sphere(_head, Vector3.ZERO, 0.15, skin, 1.08, 12)
+		skull.scale = Vector3(0.95, 1.08, 1.0)
 	# face: eyes, nose, brows
 	for sx in [-1.0, 1.0]:
-		Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.128), 0.017, Color("14110f"), 1.0, 6)
-		Kit.box(_head, Vector3(0.052 * sx, 0.06, 0.135), Vector3(0.05, 0.008, 0.01), hair)
+		if modelled:   # a white of the eye behind the dark pupil, and a heavier brow
+			var white := Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.122), 0.022, Color("f1ece0"), 1.0, 6)
+			white.scale = Vector3(1.0, 0.75, 0.6)
+			Kit.sphere(_head, Vector3(0.052 * sx, 0.024, 0.138), 0.012, Color("14110f"), 1.0, 6)
+			Kit.box(_head, Vector3(0.052 * sx, 0.06, 0.134), Vector3(0.056, 0.012, 0.012), hair)
+		else:
+			Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.128), 0.017, Color("14110f"), 1.0, 6)
+			Kit.box(_head, Vector3(0.052 * sx, 0.06, 0.135), Vector3(0.05, 0.008, 0.01), hair)
 	Kit.sphere(_head, Vector3(0, -0.015, 0.15), 0.02, Color(skin.r * 0.92, skin.g * 0.88, skin.b * 0.88), 1.0, 6)
 	Kit.box(_head, Vector3(0, -0.06, 0.135), Vector3(0.05, 0.008, 0.01), Color(0.35, 0.12, 0.1))
 	_hair(_head, s.get("hair_style", "short"), hair, skin)
+	if female:   # small gold earrings
+		for sx in [-1.0, 1.0]:
+			Kit.sphere(_head, Vector3(0.148 * sx, -0.05, 0.0), 0.017, Color("e0b040"), 1.0, 6, 0.4)
 
 	# Accessories
 	for a in acc:
@@ -140,31 +196,55 @@ func _limb_pivot(p: Vector3) -> Node3D:
 	return n
 
 func _hair(head: Node3D, style: String, hair: Color, skin: Color) -> void:
-	# ears
-	for sx in [-1.0, 1.0]:
-		var ear := Kit.sphere(head, Vector3(0.146 * sx, -0.005, 0.0), 0.03, skin, 1.0, 6)
-		ear.scale = Vector3(0.5, 1.0, 0.8)
+	# hair meshes from tools/blender/build_hair.py; the old domes and boxes are the fallback
+	var m_cap := Models.mesh("hair", "cap")
+	var m_bun := Models.mesh("hair", "bun")
+	var m_long := Models.mesh("hair", "long")
+	var m_turban := Models.mesh("hair", "turban")
+	var shaped := m_cap != null and m_bun != null and m_long != null and m_turban != null
+	if Models.mesh("person", "head") == null:   # the shaped head has its own ears
+		for sx in [-1.0, 1.0]:
+			var ear := Kit.sphere(head, Vector3(0.146 * sx, -0.005, 0.0), 0.03, skin, 1.0, 6)
+			ear.scale = Vector3(0.5, 1.0, 0.8)
 	match style:
 		"short":
-			Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
-			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
+			if shaped:
+				Kit.mesh(head, m_cap, Vector3.ZERO, hair)
+			else:
+				Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
+				Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
 		"bun":
-			Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
-			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
-			Kit.sphere(head, Vector3(0, 0.1, -0.14), 0.07, hair, 1.0, 8)
+			if shaped:
+				Kit.mesh(head, m_cap, Vector3.ZERO, hair)
+				Kit.mesh(head, m_bun, Vector3.ZERO, hair)
+			else:
+				Kit.dome(head, Vector3(0, 0.055, -0.012), 0.166, hair)
+				Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.27, 0.12, 0.07), hair)
+				Kit.sphere(head, Vector3(0, 0.1, -0.14), 0.07, hair, 1.0, 8)
 		"long":
-			Kit.dome(head, Vector3(0, 0.055, -0.01), 0.17, hair)
-			Kit.box(head, Vector3(0, -0.12, -0.105), Vector3(0.31, 0.36, 0.08), hair)
-			Kit.box(head, Vector3(-0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
-			Kit.box(head, Vector3(0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
+			if shaped:
+				Kit.mesh(head, m_cap, Vector3.ZERO, hair)
+				Kit.mesh(head, m_long, Vector3.ZERO, hair)
+			else:
+				Kit.dome(head, Vector3(0, 0.055, -0.01), 0.17, hair)
+				Kit.box(head, Vector3(0, -0.12, -0.105), Vector3(0.31, 0.36, 0.08), hair)
+				Kit.box(head, Vector3(-0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
+				Kit.box(head, Vector3(0.15, -0.02, -0.03), Vector3(0.03, 0.2, 0.14), hair)
 		"cap":
-			Kit.dome(head, Vector3(0, 0.06, -0.005), 0.172, Color("d8d2c0"))
+			if shaped:
+				var capm := Kit.mesh(head, m_cap, Vector3(0, 0.004, 0.004), Color("d8d2c0"))
+				capm.scale = Vector3(1.07, 1.07, 1.06)
+			else:
+				Kit.dome(head, Vector3(0, 0.06, -0.005), 0.172, Color("d8d2c0"))
 			Kit.box(head, Vector3(0, 0.07, 0.16), Vector3(0.22, 0.015, 0.13), Color("d8d2c0"))
 			Kit.box(head, Vector3(0, -0.01, -0.105), Vector3(0.26, 0.1, 0.06), hair)
 		"turban":
-			Kit.dome(head, Vector3(0, 0.05, -0.005), 0.185, Color("e8e2d0"))
-			var band := Kit.torus(head, Vector3(0, 0.055, 0), 0.03, 0.17, Color("e8e2d0"))
-			band.scale = Vector3(1.0, 1.0, 1.0)
+			if shaped:
+				Kit.mesh(head, m_turban, Vector3.ZERO, Color("e8e2d0"))
+			else:
+				Kit.dome(head, Vector3(0, 0.05, -0.005), 0.185, Color("e8e2d0"))
+				var band := Kit.torus(head, Vector3(0, 0.055, 0), 0.03, 0.17, Color("e8e2d0"))
+				band.scale = Vector3(1.0, 1.0, 1.0)
 		"bald":
 			Kit.box(head, Vector3(0, -0.005, -0.105), Vector3(0.22, 0.06, 0.06), hair)
 
@@ -185,6 +265,15 @@ func _accessory(a: String, top: Color, bottom: Color, skin: Color, hair: Color, 
 			Kit.box(_torso, Vector3(0, -0.02, -0.18), Vector3(0.3, 0.42, 0.14), Color("c26a2e"))
 			Kit.box(_torso, Vector3(-0.12, 0.12, 0.02), Vector3(0.03, 0.36, 0.34), Color("8a4a1c"))
 			Kit.box(_torso, Vector3(0.12, 0.12, 0.02), Vector3(0.03, 0.36, 0.34), Color("8a4a1c"))
+		"jhola":
+			# a cloth shoulder bag on a strap that crosses the chest and the back (the front of a person is +Z)
+			var strap_f := Kit.box(_torso, Vector3(-0.01, -0.02, torso_w * 0.72 + 0.012), Vector3(0.045, 0.78, 0.016), Color("5a3a22"))
+			strap_f.rotation.z = -0.55
+			var strap_b := Kit.box(_torso, Vector3(-0.01, -0.02, -torso_w * 0.72 - 0.012), Vector3(0.045, 0.78, 0.016), Color("5a3a22"))
+			strap_b.rotation.z = 0.55
+			Kit.box(_torso, Vector3(-torso_w - 0.075, -0.40, -0.02), Vector3(0.13, 0.30, 0.32), Color("d49a2a"))          # the bag
+			Kit.box(_torso, Vector3(-torso_w - 0.075, -0.27, -0.02), Vector3(0.145, 0.07, 0.335), Color("a8741c"))         # its flap
+			Kit.box(_torso, Vector3(-torso_w - 0.145, -0.40, -0.02), Vector3(0.012, 0.12, 0.12), Color("b0301f"))          # a patch of red cloth
 		"garland":
 			var g2 := Kit.torus(_torso, Vector3(0, 0.22, 0.02), 0.04, 0.2, Color("ff9a1f"))
 			g2.rotation.x = 0.5
