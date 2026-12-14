@@ -8,6 +8,8 @@ const Props := preload("res://scripts/world/props.gd")
 const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
 const Lighting := preload("res://scripts/world/lighting_presets.gd")
 const Surface := preload("res://scripts/world/surface_shader.gd")
+const Pal := preload("res://scripts/world/palette.gd")
+const KrmBlock := preload("res://scripts/world/krm_block.gd")
 
 const HALF_LEN := 26.0
 const ROAD_HALF := 4.5
@@ -15,25 +17,26 @@ const KERB_H := 0.12
 
 ## Mood presets per level (time of day). rain_* are the values the drizzle blends toward.
 const MOODS: Dictionary = {
-	"krm_l1": {"sky_top": Color("3a4a86"), "sky_hor": Color("ff9a5c"), "ground": Color("7a5a52"), "ambient": Color("8c7a92"), "ambient_e": 0.9,
-		"sun": Color("ffb066"), "sun_e": 1.15, "sun_rot": Vector3(-14, 62, 0), "fog": Color("e8a070"), "fog_d": 0.010},
-	"krm_l2": {"sky_top": Color("34477c"), "sky_hor": Color("f2a47e"), "ground": Color("72584f"), "ambient": Color("9a94a8"), "ambient_e": 0.95,
-		"sun": Color("ffb88a"), "sun_e": 1.05, "sun_rot": Vector3(-10, 58, 0), "fog": Color("e0b098"), "fog_d": 0.010},
-	"krm_l3": {"sky_top": Color("4a6aa8"), "sky_hor": Color("ffd0a0"), "ground": Color("8a7a78"), "ambient": Color("9aa4c0"), "ambient_e": 0.95,
-		"sun": Color("ffd9a8"), "sun_e": 1.0, "sun_rot": Vector3(-12, -70, 0), "fog": Color("f0d0b8"), "fog_d": 0.013},
-	"spr_l1": {"sky_top": Color("6c84ac"), "sky_hor": Color("e6dcc8"), "ground": Color("8a8478"), "ambient": Color("a6aab8"), "ambient_e": 1.0,
-		"sun": Color("fff0d0"), "sun_e": 0.95, "sun_rot": Vector3(-36, 40, 0), "fog": Color("d4ccbc"), "fog_d": 0.009},
+	# the KR Market levels use krm_world.gd's mood; these are kept for the other levels. All from palette.gd.
+	"krm_l1": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.2, "sun_rot": Vector3(-14, 62, 0), "fog": Pal.DAY_FOG, "fog_d": 0.010},
+	"krm_l2": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.15, "sun_rot": Vector3(-10, 58, 0), "fog": Pal.DAY_FOG, "fog_d": 0.010},
+	"krm_l3": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.1, "sun_rot": Vector3(-12, -70, 0), "fog": Pal.DAY_FOG, "fog_d": 0.013},
+	"spr_l1": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b4aca0"), "ambient_e": 1.0,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.1, "sun_rot": Vector3(-36, 40, 0), "fog": Pal.DAY_FOG, "fog_d": 0.009},
 }
 ## A clear weekday morning outside the college.
-const CMR_MOOD := {"sky_top": Color("4f86d0"), "sky_hor": Color("ffe2b8"), "ground": Color("8a8070"), "ambient": Color("a9b6cc"), "ambient_e": 1.0,
-	"sun": Color("fff1d6"), "sun_e": 1.2, "sun_rot": Vector3(-24, 118, 0), "fog": Color("e9dcc6"), "fog_d": 0.008}
+const CMR_MOOD := {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b4aca0"), "ambient_e": 1.0,
+	"sun": Pal.SUNLIGHT, "sun_e": 1.25, "sun_rot": Vector3(-24, 118, 0), "fog": Pal.DAY_FOG, "fog_d": 0.008}
 
 ## Midday inside the campus in summer: bright, dry and a little hazy.
-const CMC_MOOD := {"sky_top": Color("5a94dc"), "sky_hor": Color("fff0d0"), "ground": Color("9a8e78"), "ambient": Color("b4bfd0"), "ambient_e": 1.05,
-	"sun": Color("fff4dc"), "sun_e": 1.35, "sun_rot": Vector3(-52, 118, 0), "fog": Color("efe4cc"), "fog_d": 0.007}
+const CMC_MOOD := {"sky_top": Color("a2b4c2"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("bab0a2"), "ambient_e": 1.05,
+	"sun": Pal.SUNLIGHT, "sun_e": 1.4, "sun_rot": Vector3(-52, 118, 0), "fog": Pal.DAY_FOG, "fog_d": 0.007}
 
-const RAIN_MOOD := {"sky_top": Color("6a7078"), "sky_hor": Color("9aa0a7"), "ground": Color("565a61"), "ambient": Color("9097a2"), "ambient_e": 1.0,
-	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Color("949ca6"), "fog_d": 0.028}
+const RAIN_MOOD := {"sky_top": Color("7e8fa2"), "sky_hor": Pal.RAIN_SKY, "ground": Pal.DRAIN_STONE, "ambient": Color("8f9aa6"), "ambient_e": 1.0,
+	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Pal.RAIN_FOG, "fog_d": 0.022}
 ## Colour grade the drizzle blends toward (dry values are set in _environment): flatter and greyer.
 const RAIN_GRADE := {"saturation": 0.9, "contrast": 1.0}
 
@@ -99,7 +102,7 @@ void fragment() {
 }
 """
 
-const FACADES: Array[Color] = [Color("d4a373"), Color("c07a63"), Color("8fb0a2"), Color("e0cfa0"), Color("7f93b8"), Color("d198a4"), Color("c9b48a"), Color("a9c27f")]
+const FACADES: Array[Color] = Pal.WALLS
 
 const SHOP_NAMES := {
 	"krm": ["JASMINE STORES", "SRI LAKSHMI FLOWERS", "FRESH VEGETABLES", "BANGALORE TRADERS", "NEW AMBIKA STORES", "FRUIT CENTRE", "MARIGOLD TRADERS", "RAJU PROVISIONS", "SAI TEA CENTRE", "VINAYAKA STORES"],
@@ -156,8 +159,8 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 	road_shader.code = ROAD_SHADER
 	var road_mat := ShaderMaterial.new()
 	road_mat.shader = road_shader
-	road_mat.set_shader_parameter("dry_color", Color("3a3a40"))
-	road_mat.set_shader_parameter("wet_color", Color("23252b"))
+	road_mat.set_shader_parameter("dry_color", Pal.DRY_ASPHALT)
+	road_mat.set_shader_parameter("wet_color", Pal.WET_ASPHALT)
 	road_mat.set_shader_parameter("wetness", 0.0)
 	road_mat.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
 	var road := MeshInstance3D.new()
@@ -243,23 +246,22 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	Kit.box(n, Vector3(0, h + 0.1, -0.12), Vector3(w + 0.35, 0.3, 0.4), col.lightened(0.15))
 	# ground-floor shop opening
 	var open_w := w - 1.2
-	Kit.box(n, Vector3(0, 1.35, -0.05), Vector3(open_w, 2.5, 0.08), Color("1d1a18"))
+	Kit.box(n, Vector3(0, 1.35, -0.05), Vector3(open_w, 2.5, 0.08), Pal.DEEP_SHADOW)
 	# inside the shop: a dim back wall with a warm lamp glow near the ceiling (not a flat bright panel)
-	Kit.box(n, Vector3(0, 0.75, -0.12), Vector3(open_w - 0.3, 1.5, 0.04), Color("5a3a22"), 0.0, 0.95)
-	Kit.box(n, Vector3(0, 1.95, -0.12), Vector3(open_w - 0.3, 0.9, 0.04), Color("e39a3a"), 0.0, 0.9, 0.32)
-	var shutter_col: Color = [Color("3d7bd6"), Color("e0574a"), Color("2f9e8f"), Color("7d4fa3"), Color("d8a02a")][rng.randi() % 5]
+	Kit.box(n, Vector3(0, 0.75, -0.12), Vector3(open_w - 0.3, 1.5, 0.04), Pal.DARK_WOOD, 0.0, 0.95)
+	Kit.box(n, Vector3(0, 1.95, -0.12), Vector3(open_w - 0.3, 0.9, 0.04), Color("d9b070"), 0.0, 0.9, 0.30)
+	var shutter_col: Color = [Pal.SHUTTER_GREY, Pal.TARP_BLUE, Pal.RUSTED_IRON, Pal.TIN_SHEET, Pal.AUTO_GREEN][rng.randi() % 5]
 	Kit.box(n, Vector3(0, 2.45, -0.14), Vector3(open_w, 0.55, 0.1), shutter_col)
-	for i in 3:
-		Kit.box(n, Vector3(-open_w * 0.4 + i * open_w * 0.4, 0.7 + i * 0.1, -0.2), Vector3(open_w * 0.3, 0.5 + i * 0.1, 0.25), [Color("d9a441"), Color("c44a3a"), Color("5aa84a")][i], 0.0, 0.9)
 	# sign board
 	if kn_name == "":
-		Kit.box(n, Vector3(0, 3.35, -0.18), Vector3(w - 0.5, 0.62, 0.12), Color("1f2430"))
+		Kit.box(n, Vector3(0, 3.35, -0.18), Vector3(w - 0.5, 0.62, 0.12), KrmBlock.SIGN_COLS[absi(hash(shop_name)) % KrmBlock.SIGN_COLS.size()])
 		Kit.label3d(n, Vector3(0, 3.35, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
 	else:
 		# bilingual board: Kannada on top, English beneath
-		Kit.box(n, Vector3(0, 3.45, -0.18), Vector3(w - 0.5, 0.9, 0.12), Color("1f2430"))
+		Kit.box(n, Vector3(0, 3.45, -0.18), Vector3(w - 0.5, 0.9, 0.12), KrmBlock.SIGN_COLS[absi(hash(shop_name)) % KrmBlock.SIGN_COLS.size()])
 		Kit.label3d(n, Vector3(0, 3.65, -0.26), kn_name, 34, Color("ffe6a8"), PI, 0.011, Kit.kn_font())
 		Kit.label3d(n, Vector3(0, 3.22, -0.26), shop_name, 26, Color("ffe6a8"), PI, 0.011)
+	KrmBlock._shop_details(n, w, open_w, shop_name)   # shelves, counter, shrine, meter and the other small things (shared with the KR Market)
 	# upper floors: windows, balconies, a few AC boxes
 	var floors := int((h - 4.2) / 3.0)
 	var cols := maxi(2, int((w - 1.0) / 1.7))
@@ -268,13 +270,13 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 		for c in cols:
 			var wx := -w * 0.5 + (w / cols) * (c + 0.5)
 			var lit := rng.randf() < 0.5
-			Kit.box(n, Vector3(wx, y, -0.06), Vector3(0.95, 1.35, 0.1), Color("33291f"))
-			var glass: Color = Color("f0b055") if lit else Color("30425e")
+			Kit.box(n, Vector3(wx, y, -0.06), Vector3(0.95, 1.35, 0.1), Pal.DARK_WOOD)
+			var glass: Color = Color("d9b070") if lit else Color("3c4a54")
 			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.5 if lit else 0.0)
 			# frame detail (no random numbers used, so the street layout and colours stay as they were):
 			# a stone sill under every window and a pair of louvred shutters in a colour chosen per building
 			Kit.box(n, Vector3(wx, y - 0.7, -0.17), Vector3(1.15, 0.07, 0.22), col.lightened(0.25))
-			var shut: Color = [Color("3f6b5a"), Color("7a4a2a"), Color("2f4f7a"), Color("8a3a2a")][int(w * 10.0) % 4]
+			var shut: Color = [Pal.AUTO_GREEN, Pal.WEATHERED_WOOD, Pal.TARP_BLUE, Pal.RUSTED_IRON][int(w * 10.0) % 4]
 			for sx in [-1.0, 1.0]:
 				Kit.box(n, Vector3(wx + sx * 0.6, y, -0.11), Vector3(0.32, 1.3, 0.04), shut)
 				for sl in 4:
@@ -293,17 +295,17 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	# roof clutter
 	Kit.box(n, Vector3(0, h + 0.35, depth - 0.2), Vector3(w, 0.5, 0.3), col.darkened(0.2))
 	if rng.randf() < 0.6:
-		Kit.cyl(n, Vector3(rng.randf_range(-w * 0.3, w * 0.3), h + 0.9, 2.5), 0.6, 1.2, Color("2a6fb0"), -1.0, 8)
+		Kit.cyl(n, Vector3(rng.randf_range(-w * 0.3, w * 0.3), h + 0.9, 2.5), 0.6, 1.2, Pal.TARP_BLUE, -1.0, 8)
 	# hanging banner or flag now and then
 	if rng.randf() < 0.4:
-		Kit.box(n, Vector3(rng.randf_range(-w * 0.3, w * 0.3), 5.4, -0.55), Vector3(0.05, 1.3, 0.5), [Color("e0574a"), Color("f2b134"), Color("2f9e8f")][rng.randi() % 3])
+		Kit.box(n, Vector3(rng.randf_range(-w * 0.3, w * 0.3), 5.4, -0.55), Vector3(0.05, 1.3, 0.5), [Pal.TOMATO, Pal.MARIGOLD, Pal.AUTO_GREEN][rng.randi() % 3])
 
 # ---- the college side of the road (cmr levels) -------------------------------------------------
 ## A compound wall with a gate in the middle, trees inside, and the academic block behind.
 ## The gate is decoration: the level is about getting to it, so the player stays on the road side.
 static func _campus(root: Node3D, rng: RandomNumberGenerator) -> void:
-	var wall := Color("e6dcc4")
-	var coping := Color("a8442f")
+	var wall := Pal.LIMEWASH
+	var coping := Pal.RUSTED_IRON
 	for seg in [[-HALF_LEN - 3.5, -4.2], [4.2, HALF_LEN + 3.5]]:
 		var x0: float = seg[0]
 		var x1: float = seg[1]
@@ -315,9 +317,9 @@ static func _campus(root: Node3D, rng: RandomNumberGenerator) -> void:
 			Kit.box(root, Vector3(x0 + k * (x1 - x0) / n, 1.2, -8.1), Vector3(0.36, 2.4, 0.2), wall.darkened(0.08))
 	# the gate: two pillars, a name board, a raised boom barrier and the guard's cabin
 	for gx in [-4.0, 4.0]:
-		Kit.box(root, Vector3(gx, 1.7, -8.25), Vector3(0.9, 3.4, 0.9), Color("7a2e2a"))
+		Kit.box(root, Vector3(gx, 1.7, -8.25), Vector3(0.9, 3.4, 0.9), Pal.SIGNBOARD_RED.darkened(0.3))
 		Kit.box(root, Vector3(gx, 3.5, -8.25), Vector3(1.1, 0.2, 1.1), Color("d9b46a"))
-	Kit.box(root, Vector3(0, 3.95, -8.25), Vector3(8.8, 0.9, 0.3), Color("1f3b6e"))
+	Kit.box(root, Vector3(0, 3.95, -8.25), Vector3(8.8, 0.9, 0.3), Pal.TARP_BLUE)
 	Kit.label3d(root, Vector3(0, 3.95, -8.08), "CMR INSTITUTE OF TECHNOLOGY", 44, Color("fff4d9"), 0.0, 0.011)
 	Kit.box(root, Vector3(-3.4, 0.6, -8.0), Vector3(0.3, 1.2, 0.3), Color("30343c"))
 	var boom := Kit.box(root, Vector3(-3.4, 2.4, -8.0), Vector3(0.12, 3.6, 0.12), Color("e0574a"))
@@ -326,16 +328,16 @@ static func _campus(root: Node3D, rng: RandomNumberGenerator) -> void:
 	Kit.box(root, Vector3(5.6, 1.6, -8.79), Vector3(1.4, 0.8, 0.04), Color("1f2a38"))
 	Kit.box(root, Vector3(5.6, 2.7, -9.8), Vector3(2.3, 0.15, 2.3), coping)
 	# inside: driveway, trees, the academic block
-	Kit.box(root, Vector3(0, 0.005, -16.0), Vector3(7.6, 0.02, 15.0), Color("55524c"))
+	Kit.box(root, Vector3(0, 0.005, -16.0), Vector3(7.6, 0.02, 15.0), Pal.DRAIN_STONE)
 	for k in 12:
 		var tx := -27.0 + k * 4.9
 		if absf(tx) < 5.0:
 			continue
 		var tz := -10.6 - rng.randf() * 1.2
-		Kit.cyl(root, Vector3(tx, 1.4, tz), 0.18, 2.8, Color("6b4a32"), -1.0, 6)
-		Kit.sphere(root, Vector3(tx, 3.6, tz), rng.randf_range(1.5, 2.0), Color("3f7a3a"), 0.9, 8)
-		Kit.sphere(root, Vector3(tx + 0.6, 4.4, tz + 0.3), rng.randf_range(1.0, 1.4), Color("4f8f45"), 0.9, 8)
-	var block := Color("dcd4c2")
+		Kit.cyl(root, Vector3(tx, 1.4, tz), 0.18, 2.8, Pal.WEATHERED_WOOD, -1.0, 6)
+		Kit.sphere(root, Vector3(tx, 3.6, tz), rng.randf_range(1.5, 2.0), Pal.LEAFY.darkened(0.12), 0.9, 8)
+		Kit.sphere(root, Vector3(tx + 0.6, 4.4, tz + 0.3), rng.randf_range(1.0, 1.4), Pal.LEAFY, 0.9, 8)
+	var block := Pal.LIMEWASH
 	Kit.box(root, Vector3(0, 8.0, -27.0), Vector3(36.0, 16.0, 10.0), block)
 	Kit.box(root, Vector3(0, 16.2, -27.0), Vector3(36.4, 0.4, 10.4), block.darkened(0.15))
 	for row in 4:
@@ -352,7 +354,7 @@ static func _street_ends(root: Node3D, rng: RandomNumberGenerator, prefix: Strin
 	var names: Array = SHOP_NAMES.get(prefix, SHOP_NAMES["krm"])
 	for sx in [-1.0, 1.0]:
 		# the cross road and the far pavement
-		Kit.box(root, Vector3(sx * (HALF_LEN + 5.5), -0.1, 0), Vector3(7.0, 0.2, 50.0), Color("3a3a40"))
+		Kit.box(root, Vector3(sx * (HALF_LEN + 5.5), -0.1, 0), Vector3(7.0, 0.2, 50.0), Pal.DRY_ASPHALT)
 		Kit.box(root, Vector3(sx * (HALF_LEN + 9.0), KERB_H * 0.5, 0), Vector3(1.6, KERB_H, 50.0), Color("77726b"))
 		for i in 12:
 			Kit.box(root, Vector3(sx * (HALF_LEN + 5.5), 0.006, -22.0 + i * 4.0), Vector3(0.12, 0.012, 2.0), Color("e8e2c8"))
@@ -496,8 +498,8 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	env.glow_bloom = 0.08
 	env.glow_hdr_threshold = 1.05
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.0   # the palette sheet: keep saturation low
+	env.adjustment_contrast = 1.0
 	var we := WorldEnvironment.new()
 	we.environment = env
 	root.add_child(we)
@@ -557,8 +559,8 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	env.ambient_light_energy = lerpf(float(mood["ambient_e"]), float(rm["ambient_e"]), a)
 	env.fog_light_color = (mood["fog"] as Color).lerp(rm["fog"], a)
 	env.fog_density = lerpf(float(mood["fog_d"]), float(rm["fog_d"]), a)
-	env.adjustment_saturation = lerpf(float(refs.get("sat_dry", 1.12)), float(rg["saturation"]), a)
-	env.adjustment_contrast = lerpf(float(refs.get("con_dry", 1.06)), float(rg["contrast"]), a)
+	env.adjustment_saturation = lerpf(float(refs.get("sat_dry", 1.0)), float(rg["saturation"]), a)
+	env.adjustment_contrast = lerpf(float(refs.get("con_dry", 1.0)), float(rg["contrast"]), a)
 	sun.light_color = (mood["sun"] as Color).lerp(rm["sun"], a)
 	sun.light_energy = lerpf(float(mood["sun_e"]), float(rm["sun_e"]), a)
 	# wet road: darker and shinier

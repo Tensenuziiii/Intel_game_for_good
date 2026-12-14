@@ -68,3 +68,9 @@ static func mute(c: Color) -> Color:
 	if c.v > 0.9:
 		out.v = 0.9 + (c.v - 0.9) * 0.5
 	return out
+
+## A little more desaturated than `mute`: for clothing, which in real streets is worn cotton, not bright paint.
+static func soften(c: Color) -> Color:
+	var out := mute(c)
+	out.s = out.s * 0.85
+	return out
