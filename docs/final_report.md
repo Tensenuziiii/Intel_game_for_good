@@ -101,6 +101,12 @@ Rain particles, splashes, umbrellas on the crowd and the rain sounds were alread
 
 ![weather](shots/final/grid_weather.png)
 
+## Polish pass (after the tables above)
+
+Commit `52db976` added a goods van and a tempo, hanging shop signs, lane dirt and trodden petals, and lean, sway and nod on the crowd figures. Measured on Medium, Forward+, dry:
+CAM_STREET **504 draw calls (+8) and 306 k primitives**, look unchanged (median 52.2, std 23.1, p2 8.3, p98 94.6, saturation 0.37). The tier tables above were captured just before this pass, so their draw
+calls are about 8 lower than a re-run would give; the contracts check passes on the polished build. Captures: `docs/shots/polish/`.
+
 ## Renderer
 
 `project.godot` now defaults to **Forward+** (you said the game runs on a PC): SSAO, FSR scaling and the tiers need it. The Mobile renderer is one flag away
