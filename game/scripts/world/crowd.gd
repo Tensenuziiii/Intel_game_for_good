@@ -10,10 +10,10 @@ const Models := preload("res://scripts/world/models.gd")
 
 const TROUSERS: Array[Color] = [Color("2a2d3a"), Color("3b4a6a"), Color("efe6d2"), Color("4a3a2e"), Color("30343c"), Color("5a6a8a"), Color("f3eadb"), Color("efe6d2")]   # dark trousers, and cream dhoti / pyjama
 ## Clothing from the references: saffron, magenta, teal and turmeric saris and kurtas, white shirts, indigo, maroon, rose.
-const CLOTHES: Array[Color] = [Color("e8932a"), Color("c2306a"), Color("1f8f8a"), Color("efe6d2"), Color("e3b52a"), Color("8f2a2e"), Color("3a4a9a"), Color("4f8f3f"), Color("e0668a"), Color("6fa8d8"), Color("efe6d2"), Color("d8452f")]
+const CLOTHES: Array[Color] = [Color("e6e1d3"), Color("b8a88c"), Color("3f5f7a"), Color("9a6a5a"), Color("8a4f6a"), Color("5e7a3a"), Color("c9c1b0"), Color("c09040"), Color("a8443a"), Color("6e8790"), Color("e6e1d3"), Color("7a6a58")]   # worn cotton: cream, dusty clay, faded blue, olive, marigold, brick
 const SKIN: Array[Color] = [Color("b07850"), Color("a06b46"), Color("8a5a38"), Color("c08a62"), Color("96613c")]
 const HAIR: Array[Color] = [Color("15110e"), Color("1c1612"), Color("2a1f17"), Color("3a3a3e"), Color("15110e")]
-const UMBRELLAS: Array[Color] = [Color("e0574a"), Color("f2b134"), Color("2f9e8f"), Color("3d7bd6"), Color("e87aa6"), Color("2a2d3a")]
+const UMBRELLAS: Array[Color] = [Color("a8443a"), Color("d9a53a"), Color("4f7a3e"), Color("3f5f7a"), Color("8a4f6a"), Color("2a2d3a")]
 const FADE_NEAR := 4.2
 const FADE_FAR := 4.8
 const PUSH_R := 1.3

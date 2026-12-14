@@ -2,10 +2,14 @@ extends RefCounted
 ## Tiny helpers for building low-poly, flat-colour scenery from primitives.
 ## Materials are cached by colour so the whole street shares a handful of them.
 
+const Pal := preload("res://scripts/world/palette.gd")
+
 static var _mats: Dictionary = {}
 static var _blob_tex: GradientTexture2D = null
 
 static func mat(c: Color, rough: float = 0.9, emit: float = 0.0, unshaded: bool = false) -> StandardMaterial3D:
+	if not unshaded:
+		c = Pal.mute(c)   # the palette rule: nothing brighter than about 50% saturation
 	var key := "%s|%.2f|%.2f|%s" % [c.to_html(true), rough, emit, str(unshaded)]
 	if _mats.has(key):
 		return _mats[key]

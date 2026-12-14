@@ -4,11 +4,11 @@ extends RefCounted
 ## clear of the walking paths, stall counters and NPCs, so the player's lanes stay at least 2 m wide.
 ## Instance counts scale with the quality tier (Low 0.5x, Medium 1x, High 1.4x). Every mesh is <= 500 tris.
 
-const UMBRELLAS: Array[Color] = [Color("c8372b"), Color("e0961a"), Color("1f8a7c"), Color("2a5fb8"), Color("c8407f"), Color("8aa82a"), Color("6a3a8c")]
-const SACKS: Array[Color] = [Color("ece6d8"), Color("e2dac6"), Color("f2efe6"), Color("d9d3c0"), Color("e8e0cc")]
-const CRATES: Array[Color] = [Color("8a5a35"), Color("a06b3c"), Color("c9a063"), Color("7a4e2c")]
-const FLOWERS: Array[Color] = [Color("c8102e"), Color("e8467c"), Color("7d3a9c"), Color("ff9a1f"), Color("ffd23f"), Color("fffaf0"), Color("d8302a")]
-const TARPS: Array[Color] = [Color("1d56a0"), Color("2a63b8"), Color("1a4a88"), Color("2f72b8"), Color("1f7a68")]
+const UMBRELLAS: Array[Color] = [Color("a8443a"), Color("d9a53a"), Color("4f7a3e"), Color("3f5f7a"), Color("8a4f6a"), Color("7a8a3a"), Color("5a3f6a")]   # faded accents
+const SACKS: Array[Color] = [Color("9a8a70"), Color("a89878"), Color("c9c1b0"), Color("8e7f66"), Color("b5a58c")]   # gunny sack and limewash
+const CRATES: Array[Color] = [Color("6e5440"), Color("8a6a4a"), Color("a08a6c"), Color("5a4232")]   # weathered wood
+const FLOWERS: Array[Color] = [Color("a8383a"), Color("b0607e"), Color("6a3f7a"), Color("d99a38"), Color("dcb84a"), Color("e6e1d3"), Color("b04a33")]   # faded marigold, jasmine, rose
+const TARPS: Array[Color] = [Color("3f5f7a"), Color("456a86"), Color("35546e"), Color("4a7088"), Color("4f7a3e")]   # tarp blue, one faded green
 
 static var _mat: StandardMaterial3D = null
 static var _meshes: Dictionary = {}
@@ -126,7 +126,7 @@ static func _ffill_mesh() -> ArrayMesh:
 static func _garland_mesh() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := [[0.0, 0.2, Color("fffaf0")], [0.2, 0.42, Color("ff9a1f")], [0.42, 0.62, Color("ffd23f")], [0.62, 0.82, Color("e8467c")], [0.82, 0.98, Color("ff9a1f")]]
+	var rings := [[0.0, 0.2, Color("e6e1d3")], [0.2, 0.42, Color("d99a38")], [0.42, 0.62, Color("dcb84a")], [0.62, 0.82, Color("b0607e")], [0.82, 0.98, Color("d99a38")]]
 	var n := 18
 	for ring in rings:
 		var r0: float = ring[0]
