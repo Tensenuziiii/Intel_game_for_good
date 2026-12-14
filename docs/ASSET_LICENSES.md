@@ -10,3 +10,4 @@ Rule: only CC0 assets (Poly Haven, ambientCG). Add one row per asset: name, URL,
 | crowd_person.glb | built by `tools/blender/build_crowd_person.py` (Blender 4.0.2) | made by this project, no third-party content | `Crowd.build` |
 | stall.glb | built by `tools/blender/build_stall.py` (Blender 4.0.2) | made by this project, no third-party content | `Props.stall` |
 | auto.glb | built by `tools/blender/build_auto.py` (Blender 4.0.2) | made by this project, no third-party content | `Props.auto` |
+| person.glb | built by `tools/blender/build_person.py` (Blender 4.0.2) | made by this project, no third-party content | `Person.build` |

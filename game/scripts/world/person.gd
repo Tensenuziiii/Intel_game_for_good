@@ -9,6 +9,7 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
+const Models := preload("res://scripts/world/models.gd")
 
 var spec: Dictionary = {}
 var walk_amount := 0.0      # 0 idle .. 1 walking
@@ -53,17 +54,32 @@ func build(s: Dictionary) -> Node3D:
 	var leg_color: Color = bottom if outfit != "saree" else Color(skin.r * 0.9, skin.g * 0.9, skin.b * 0.9)
 	if outfit == "lungi":
 		leg_color = skin
+	# body parts from tools/blender/build_person.py (tapered limbs, a shaped torso and head); capsules are the fallback
+	var m_leg := Models.mesh("person", "leg")
+	var m_shoe := Models.mesh("person", "shoe")
+	var m_torso := Models.mesh("person", "torso_f" if female else "torso_m")
+	var m_arm := Models.mesh("person", "arm")
+	var m_hand := Models.mesh("person", "hand")
+	var m_head := Models.mesh("person", "head")
+	var modelled := m_leg != null and m_shoe != null and m_torso != null and m_arm != null and m_hand != null and m_head != null
 	for leg in [_leg_l, _leg_r]:
-		Kit.capsule(leg, Vector3(0, -0.4, 0), 0.075 * stocky, 0.8, leg_color, 8)
-		Kit.box(leg, Vector3(0, -0.82, 0.04), Vector3(0.12, 0.07, 0.24), shoe)
+		if modelled:
+			Kit.mesh(leg, m_leg, Vector3.ZERO, leg_color).scale = Vector3(stocky, 1.0, stocky)
+			Kit.mesh(leg, m_shoe, Vector3(0, -0.84, 0.03), shoe)
+		else:
+			Kit.capsule(leg, Vector3(0, -0.4, 0), 0.075 * stocky, 0.8, leg_color, 8)
+			Kit.box(leg, Vector3(0, -0.82, 0.04), Vector3(0.12, 0.07, 0.24), shoe)
 
 	# Torso
 	_torso = Node3D.new()
 	_torso.position = Vector3(0, 1.13, 0)
 	_body_root.add_child(_torso)
 	var torso_w := (0.2 if female else 0.23) * stocky
-	var t := Kit.capsule(_torso, Vector3.ZERO, torso_w, 0.62, top, 10)
-	t.scale = Vector3(1.0, 1.0, 0.72)
+	if modelled:
+		Kit.mesh(_torso, m_torso, Vector3.ZERO, top).scale = Vector3(stocky, 1.0, stocky)
+	else:
+		var t := Kit.capsule(_torso, Vector3.ZERO, torso_w, 0.62, top, 10)
+		t.scale = Vector3(1.0, 1.0, 0.72)
 	# hips / lower garment
 	match outfit:
 		"saree":
@@ -94,8 +110,12 @@ func build(s: Dictionary) -> Node3D:
 	if outfit == "vest_tee" or "hivis" in acc:
 		sleeve = skin if outfit == "vest_tee" else top
 	for arm in [_arm_l, _arm_r]:
-		Kit.capsule(arm, Vector3(0, -0.22, 0), 0.058 * stocky, 0.5, sleeve, 8)
-		Kit.sphere(arm, Vector3(0, -0.5, 0), 0.055, skin, 1.0, 8)
+		if modelled:
+			Kit.mesh(arm, m_arm, Vector3.ZERO, sleeve).scale = Vector3(stocky, 1.0, stocky)
+			Kit.mesh(arm, m_hand, Vector3(0, -0.5, 0.0), skin)
+		else:
+			Kit.capsule(arm, Vector3(0, -0.22, 0), 0.058 * stocky, 0.5, sleeve, 8)
+			Kit.sphere(arm, Vector3(0, -0.5, 0), 0.055, skin, 1.0, 8)
 		if "gloves" in acc:
 			Kit.sphere(arm, Vector3(0, -0.5, 0), 0.07, Color("e8d24a"), 1.0, 8)
 		if female:   # glass bangles: a gold and a red ring at each wrist
@@ -107,8 +127,11 @@ func build(s: Dictionary) -> Node3D:
 	_head = Node3D.new()
 	_head.position = Vector3(0, 0.52, 0)
 	_torso.add_child(_head)
-	var skull := Kit.sphere(_head, Vector3.ZERO, 0.15, skin, 1.08, 12)
-	skull.scale = Vector3(0.95, 1.08, 1.0)
+	if modelled:
+		Kit.mesh(_head, m_head, Vector3.ZERO, skin)
+	else:
+		var skull := Kit.sphere(_head, Vector3.ZERO, 0.15, skin, 1.08, 12)
+		skull.scale = Vector3(0.95, 1.08, 1.0)
 	# face: eyes, nose, brows
 	for sx in [-1.0, 1.0]:
 		Kit.sphere(_head, Vector3(0.052 * sx, 0.025, 0.128), 0.017, Color("14110f"), 1.0, 6)

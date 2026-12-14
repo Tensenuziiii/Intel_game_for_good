@@ -108,3 +108,8 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - First try looked like orange terracotta tiles; I made the base paler and less orange.
 - Checks: `weather_check` ALL PASS, `flow_test` krm_l1 0 fails, `walk_check` 0 problems on cmr_l1 and spr_l1 (other levels still load).
 - The rain look keeps the wet darkening and puddles (checked in a screenshot).
+
+**Loop 14 (characters) | Shaped bodies for the animated people | Why: vendors, citizens and workers were built from capsules and balls, so they had no shoulders, elbows, hands or jaw | Changed: new `tools/blender/build_person.py` (exports `person.glb`, 440 faces: male and female torso, tapered arm, hand with a thumb, leg with knee and calf, shoe, head with chin and ears), `person.gd` (uses the meshes in place of the capsules; the pivots, walk and talk animation, outfits, hair, accessories and the face details are unchanged; capsules remain as the fallback) | FPS: not measured; each limb is still merged into one or two draw calls, but each person has more faces | Kept**
+- Seen in a close shot: Ravi now has shoulders, hands with thumbs and an ear-to-chin head; Lakshmi's gold earrings and sari trim show.
+- Checks: `flow_test` 0 fails on krm_l1, spr_l1 and cmr_l2.
+- Not done: faces still have only eyes, brows, nose and mouth as small shapes; clothes still have no folds (saris and kurtas are cylinders); the crowd figures were not changed; the player character was not changed.
