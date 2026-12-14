@@ -8,8 +8,7 @@ extends RefCounted
 
 const CHUNK := 16.0   # merged meshes are cut into slices along the street so off-screen ones are culled
 const PERSON := "res://scripts/world/person.gd"
-
-static var _vc_mats: Dictionary = {}
+const Surface := preload("res://scripts/world/surface_shader.gd")
 
 ## Merge a whole static scene. Skipped: people, anything hidden (event props), and every node or
 ## material the level keeps a reference to in `keep` (flood water, manholes, the road...), because
@@ -30,7 +29,7 @@ static func merge_direct(parent: Node3D) -> void:
 	var victims: Array[Node] = []
 	for c in parent.get_children():
 		if c is MeshInstance3D and not c.has_meta("no_merge"):
-			_add(groups, victims, c as MeshInstance3D, (c as MeshInstance3D).transform, -9999, {})
+			_add(groups, victims, c as MeshInstance3D, (c as MeshInstance3D).transform, -9999, {}, false)
 	_emit(parent, groups, victims)
 
 ## Bake everything visible under `root` (a person who has stopped for good) into one mesh per material,
@@ -71,7 +70,11 @@ static func _emit(into: Node3D, groups: Dictionary, victims: Array[Node]) -> voi
 		var merged := MeshInstance3D.new()
 		merged.mesh = st.commit()
 		merged.material_override = g["mat"]
-		merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# the group keeps casting sun shadows; glowing or see-through groups do not
+		var gm: Material = g["mat"]
+		var glowing := gm is StandardMaterial3D and ((gm as StandardMaterial3D).emission_enabled or (gm as StandardMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
+		if glowing:
+			merged.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		into.add_child(merged)
 	for v in victims:
 		v.get_parent().remove_child(v)
@@ -105,8 +108,8 @@ static func _collect(node: Node, inv: Transform3D, groups: Dictionary, victims: 
 			_add(groups, victims, mi, t, int(floor(t.origin.x / CHUNK)), protect)
 		_collect(c, inv, groups, victims, protect)
 
-static func _add(groups: Dictionary, victims: Array[Node], mi: MeshInstance3D, t: Transform3D, chunk: int, protect: Dictionary) -> void:
-	if not (mi.mesh is PrimitiveMesh) or mi.material_override == null or mi.get_surface_override_material_count() > 1:
+static func _add(groups: Dictionary, victims: Array[Node], mi: MeshInstance3D, t: Transform3D, chunk: int, protect: Dictionary, textured: bool = true) -> void:
+	if not (mi.mesh is PrimitiveMesh or mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() != 1 or mi.material_override == null or mi.get_surface_override_material_count() > 1:
 		return
 	var mat: Material = mi.material_override
 	if protect.has(mat):
@@ -117,8 +120,8 @@ static func _add(groups: Dictionary, victims: Array[Node], mi: MeshInstance3D, t
 	if _is_plain(mat):
 		var sm := mat as StandardMaterial3D
 		mesh = _coloured(mi.mesh, sm.albedo_color)
-		use_mat = _vertex_material(sm)
-		key = "vc|%.2f|%d" % [sm.roughness, chunk]
+		use_mat = _vertex_material(sm, textured)
+		key = "vc%d|%.2f|%d" % [1 if textured else 0, sm.roughness, chunk]
 	else:
 		key = "m%d|%d" % [mat.get_instance_id(), chunk]
 	if not groups.has(key):
@@ -135,7 +138,12 @@ static func _is_plain(mat: Material) -> bool:
 		and m.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and m.albedo_texture == null \
 		and m.cull_mode == BaseMaterial3D.CULL_BACK and m.metallic < 0.05
 
-static func _vertex_material(src: StandardMaterial3D) -> StandardMaterial3D:
+static var _vc_mats: Dictionary = {}
+
+## Scenery gets the textured surface shader (walls, ground, props). People do not: wall grime on legs looks wrong.
+static func _vertex_material(src: StandardMaterial3D, textured: bool) -> Material:
+	if textured:
+		return Surface.material(src.roughness, src.metallic_specular)
 	var key := "%.2f" % src.roughness
 	if _vc_mats.has(key):
 		return _vc_mats[key]

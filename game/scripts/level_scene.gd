@@ -5,12 +5,14 @@ extends Node3D
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
+const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const Layouts := preload("res://scripts/world/layouts.gd")
 const Weather := preload("res://scripts/world/weather.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Crowd := preload("res://scripts/world/crowd.gd")
+const CaptureRig := preload("res://tools/capture_rig.gd")
 const PlayerScript := preload("res://scripts/world/player.gd")
 const LocalRules := preload("res://scripts/logic/local_rules.gd")
 const DialoguePanel := preload("res://scripts/ui/dialogue_panel.gd")
@@ -101,7 +103,7 @@ func _build_world() -> void:
 	world.name = "World"
 	add_child(world)
 	var level_id := str(level["id"])
-	refs = Street.build(level_id, world)
+	refs = KrmWorld.build_street(world, level_id) if level_id.begins_with("krm_") else Street.build(level_id, world)
 	refs["world"] = world
 	var lay: Dictionary = Layouts.build(level_id, world, refs)
 	WorldFx.build_after(level_id, world, refs)
@@ -628,11 +630,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("hint") and mode != Mode.PAUSED:
 		show_hint()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("capture_shots") and OS.has_feature("editor"):
+		_capture_shots()
 	elif event.is_action_pressed("debug_skip_event"):
 		debug_skip_event()
 	elif event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		_on_escape()
 		get_viewport().set_input_as_handled()
+
+## F10 (editor builds): save CAM_GATE / CAM_FLOWERS / CAM_STREET to docs/shots/play_<time>/ with the HUD hidden.
+func _capture_shots() -> void:
+	var label := "play_%d" % int(Time.get_unix_time_from_system())
+	var weather := "rain" if float(refs.get("wet", 0.0)) > 0.5 else "dry"
+	_hud_root.visible = false
+	var rows: Array = await CaptureRig.shoot_all(self, label, "%s_%s" % [weather, Settings.QUALITY_NAMES[Settings.quality].to_lower()], 30)
+	CaptureRig.append_metrics(label, rows)
+	_hud_root.visible = true
+	_toast("Saved %d shots to docs/shots/%s/" % [rows.size(), label])
 
 func _on_escape() -> void:
 	match mode:

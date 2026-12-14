@@ -1,0 +1,18 @@
+CELLS  free(player)=6707 reachable(player)=6215 | free(2m)=4506 reachable(2m)=4492
+PASS  spawn is on open ground (player capsule)
+PASS  spawn has 2 m of room around it
+PASS  NPC flower_seller is reachable and within talk range (3.7 m)
+PASS  NPC auto_driver is reachable and within talk range (3.7 m)
+PASS  NPC vegetable_vendor is reachable and within talk range (3.7 m)
+PASS  evidence 'waste heap' can be reached to within 5 m
+PASS  evidence 'clogged drain' can be reached to within 5 m
+PASS  route: approach street, mid is reachable with a 2 m wide body
+PASS  route: plaza centre is reachable with a 2 m wide body
+PASS  route: gate arch (3.6 m) is reachable with a 2 m wide body
+PASS  route: hall interior is reachable with a 2 m wide body
+PASS  route: flower market under the flyover is reachable with a 2 m wide body
+PASS  world is closed (0 reachable cells at the grid edge)
+PASS  flood water and the jam group exist for the road_floods event
+INFO   open cells cut off from the spawn: 492 (7.3% of open space)
+SAVED  /home/user/Intel_game_for_good/docs/shots/phase1/walkgrid.png
+RESULT ALL PASS

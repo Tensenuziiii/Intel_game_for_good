@@ -6,6 +6,8 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
+const Lighting := preload("res://scripts/world/lighting_presets.gd")
+const Surface := preload("res://scripts/world/surface_shader.gd")
 
 const HALF_LEN := 26.0
 const ROAD_HALF := 4.5
@@ -44,6 +46,9 @@ uniform vec4 dry_color : source_color = vec4(0.227, 0.227, 0.251, 1.0);
 uniform vec4 wet_color : source_color = vec4(0.137, 0.145, 0.169, 1.0);
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float detail : hint_range(0.0, 1.0) = 1.0;
+uniform vec4 tint2 : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float tint_amt : hint_range(0.0, 1.0) = 0.0;
+uniform float slab_amt : hint_range(0.0, 1.0) = 0.0;   // 1 = stone-slab paving (KR Market floor), 0 = plain asphalt or dirt
 varying vec3 wpos;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -59,8 +64,34 @@ void fragment() {
 	float n = vnoise(wpos.xz * 0.35) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 1.7), detail);
 	n += smoothstep(2.6, 4.4, abs(wpos.z)) * 0.22;
 	float puddle = smoothstep(1.02 - wetness * 0.5, 1.10 - wetness * 0.5, n) * step(0.01, wetness);
-	vec3 col = mix(dry_color.rgb, wet_color.rgb, wetness * 0.8);
+	float patch = vnoise(wpos.xz * 0.11) * 0.65 + vnoise(wpos.xz * 0.9) * 0.35;
+	vec3 base = mix(dry_color.rgb, tint2.rgb, smoothstep(0.35, 0.75, patch) * tint_amt);
+	vec3 col = mix(base, wet_color.rgb, wetness * 0.8);
 	col = mix(col, wet_color.rgb * 0.7, puddle);
+	// asphalt grain and pale chips of stone, fading out with distance so it never shimmers
+	float near = 1.0 - smoothstep(10.0, 32.0, length(VERTEX));
+	float g1 = vnoise(wpos.xz * 26.0);
+	float g2 = vnoise(wpos.xz * 7.0 + 31.0);
+	float chip = step(0.975, hash(floor(wpos.xz * 70.0)));
+	col *= 1.0 + ((g1 - 0.5) * 0.34 + (g2 - 0.5) * 0.24) * detail * near * (1.0 - 0.6 * wetness) * (1.0 - 0.7 * slab_amt);
+	col += vec3(0.05) * chip * detail * near * (1.0 - puddle) * (1.0 - slab_amt);
+	if (slab_amt > 0.01) {
+		// stone slabs 0.9 x 0.6 m in running bond: each its own warm shade, dark joints, worn and stained patches
+		vec2 q = wpos.xz / vec2(0.9, 0.6);
+		q.x += mod(floor(q.y), 2.0) * 0.5;
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		float edge = min(min(f.x, 1.0 - f.x) * 0.9, min(f.y, 1.0 - f.y) * 0.6);   // metres to the nearest joint
+		float h1 = hash(cell);
+		float h2 = hash(cell + 7.3);
+		vec3 shade = mix(vec3(1.0), vec3(1.10, 0.99, 0.86), h2);                  // some slabs more ochre, some greyer
+		float lum = mix(0.80, 1.20, h1);
+		float wear = vnoise(wpos.xz * 2.3 + cell) * 0.5 + 0.5;
+		vec3 slab = col * shade * lum * mix(0.86, 1.0, wear);
+		float joint = 1.0 - smoothstep(0.010, 0.032, edge);
+		slab = mix(slab, slab * 0.35, joint * 0.85 * clamp(near + 0.35, 0.0, 1.0));
+		col = mix(col, slab, slab_amt * (1.0 - puddle * 0.6));
+	}
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.92, 0.35, wetness), 0.05, puddle);
 	SPECULAR = mix(0.3, 0.9, puddle);
@@ -83,6 +114,7 @@ const SHOP_NAMES_KN := ["ಮಲ್ಲಿಗೆ ಅಂಗಡಿ", "ಶ್ರೀ �
 
 ## Builds the shared street into `root` and returns references the level needs.
 static func build(level_id: String, root: Node3D) -> Dictionary:
+	Surface.set_detail(0.0 if Settings.quality == 0 else 1.0)
 	var refs: Dictionary = {}
 	Props.stall_points.clear()
 	Props.flower_points.clear()
@@ -212,7 +244,9 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	# ground-floor shop opening
 	var open_w := w - 1.2
 	Kit.box(n, Vector3(0, 1.35, -0.05), Vector3(open_w, 2.5, 0.08), Color("1d1a18"))
-	Kit.box(n, Vector3(0, 1.3, -0.12), Vector3(open_w - 0.3, 2.2, 0.04), Color("ffcf7a"), 0.0, 0.9, 0.55)   # warm glow from inside
+	# inside the shop: a dim back wall with a warm lamp glow near the ceiling (not a flat bright panel)
+	Kit.box(n, Vector3(0, 0.75, -0.12), Vector3(open_w - 0.3, 1.5, 0.04), Color("5a3a22"), 0.0, 0.95)
+	Kit.box(n, Vector3(0, 1.95, -0.12), Vector3(open_w - 0.3, 0.9, 0.04), Color("e39a3a"), 0.0, 0.9, 0.32)
 	var shutter_col: Color = [Color("3d7bd6"), Color("e0574a"), Color("2f9e8f"), Color("7d4fa3"), Color("d8a02a")][rng.randi() % 5]
 	Kit.box(n, Vector3(0, 2.45, -0.14), Vector3(open_w, 0.55, 0.1), shutter_col)
 	for i in 3:
@@ -235,11 +269,23 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 			var wx := -w * 0.5 + (w / cols) * (c + 0.5)
 			var lit := rng.randf() < 0.5
 			Kit.box(n, Vector3(wx, y, -0.06), Vector3(0.95, 1.35, 0.1), Color("33291f"))
-			var glass: Color = Color("ffcf7a") if lit else Color("30425e")
-			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.8 if lit else 0.0)
+			var glass: Color = Color("f0b055") if lit else Color("30425e")
+			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.5 if lit else 0.0)
+			# frame detail (no random numbers used, so the street layout and colours stay as they were):
+			# a stone sill under every window and a pair of louvred shutters in a colour chosen per building
+			Kit.box(n, Vector3(wx, y - 0.7, -0.17), Vector3(1.15, 0.07, 0.22), col.lightened(0.25))
+			var shut: Color = [Color("3f6b5a"), Color("7a4a2a"), Color("2f4f7a"), Color("8a3a2a")][int(w * 10.0) % 4]
+			for sx in [-1.0, 1.0]:
+				Kit.box(n, Vector3(wx + sx * 0.6, y, -0.11), Vector3(0.32, 1.3, 0.04), shut)
+				for sl in 4:
+					Kit.box(n, Vector3(wx + sx * 0.6, y - 0.45 + sl * 0.3, -0.135), Vector3(0.28, 0.025, 0.02), shut.darkened(0.35))
 			if rng.randf() < 0.35:
 				Kit.box(n, Vector3(wx, y - 0.72, -0.4), Vector3(1.2, 0.08, 0.7), col.darkened(0.3))
 				Kit.box(n, Vector3(wx, y - 0.4, -0.72), Vector3(1.2, 0.7, 0.04), Color("3a3d44"))
+				# railing: a top rail and thin balusters along the front edge of the balcony slab
+				Kit.box(n, Vector3(wx, y - 0.05, -0.74), Vector3(1.24, 0.05, 0.05), Color("2a2d33"))
+				for bl in 6:
+					Kit.box(n, Vector3(wx - 0.5 + bl * 0.2, y - 0.3, -0.74), Vector3(0.03, 0.5, 0.03), Color("2a2d33"))
 				if rng.randf() < 0.5:
 					Kit.sphere(n, Vector3(wx + 0.3, y - 0.55, -0.5), 0.18, Color("4f9a45"), 0.8, 6)
 			elif rng.randf() < 0.18:
@@ -458,22 +504,41 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	var sun := DirectionalLight3D.new()
 	sun.light_color = mood["sun"]
 	sun.light_energy = float(mood["sun_e"])
-	sun.shadow_enabled = false
-	var r: Vector3 = mood["sun_rot"]
-	sun.rotation_degrees = r
+	Lighting.apply_sun(sun, Settings.quality)
+	sun.rotation_degrees = Lighting.sun_rotation(mood["sun_rot"])
 	root.add_child(sun)
 	refs["env"] = env
 	refs["sky_mat"] = sky_mat
 	refs["sun"] = sun
 
 ## Re-applies the parts of the look that depend on the Low/Medium/High setting.
-static func apply_quality(refs: Dictionary) -> void:
+## The parts of the look that depend on the quality tier, in one place:
+##   Low:    glow off, SSAO off, sun shadows 1024 (contact darkening comes from the wall overlay instead)
+##   Medium: glow, SSAO at half resolution, shadows 2048
+##   High:   glow, full-resolution SSAO, shadows 2048
+## SSAO exists only in the Forward+ renderer; a level opts in with refs["ssao_ok"].
+static func apply_tier(refs: Dictionary) -> void:
+	var q := Settings.quality
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][q], true)
 	var env: Environment = refs.get("env")
-	if env != null:
-		env.glow_enabled = Settings.quality > 0
+	if env == null:
+		return
+	env.glow_enabled = q > 0
+	if bool(refs.get("ssao_ok", false)):
+		var fp := RenderingServer.get_current_rendering_method() == "forward_plus"
+		env.ssao_enabled = fp and q > 0
+		if fp:
+			RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM if q < 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, q < 2, 0.5, 2, 50.0, 300.0)
+
+static func apply_quality(refs: Dictionary) -> void:
+	apply_tier(refs)
 	var road: ShaderMaterial = refs.get("road_mat")
 	if road != null:
 		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
+	Surface.set_detail(0.0 if Settings.quality == 0 else 1.0)
+	var sun: DirectionalLight3D = refs.get("sun")
+	if sun != null:
+		Lighting.apply_sun(sun, Settings.quality)
 	_update_spill(refs)
 
 ## 0 = dry mood, 1 = full rain mood. Called while the drizzle fades in.
@@ -483,17 +548,19 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	var sky_mat: ProceduralSkyMaterial = refs["sky_mat"]
 	var sun: DirectionalLight3D = refs["sun"]
 	var a := clampf(amount, 0.0, 1.0)
-	sky_mat.sky_top_color = (mood["sky_top"] as Color).lerp(RAIN_MOOD["sky_top"], a)
-	sky_mat.sky_horizon_color = (mood["sky_hor"] as Color).lerp(RAIN_MOOD["sky_hor"], a)
-	sky_mat.ground_horizon_color = (mood["ground"] as Color).lerp(RAIN_MOOD["ground"], a)
-	env.ambient_light_color = (mood["ambient"] as Color).lerp(RAIN_MOOD["ambient"], a)
-	env.ambient_light_energy = lerpf(float(mood["ambient_e"]), float(RAIN_MOOD["ambient_e"]), a)
-	env.fog_light_color = (mood["fog"] as Color).lerp(RAIN_MOOD["fog"], a)
-	env.fog_density = lerpf(float(mood["fog_d"]), float(RAIN_MOOD["fog_d"]), a)
-	env.adjustment_saturation = lerpf(1.12, float(RAIN_GRADE["saturation"]), a)
-	env.adjustment_contrast = lerpf(1.06, float(RAIN_GRADE["contrast"]), a)
-	sun.light_color = (mood["sun"] as Color).lerp(RAIN_MOOD["sun"], a)
-	sun.light_energy = lerpf(float(mood["sun_e"]), float(RAIN_MOOD["sun_e"]), a)
+	var rm: Dictionary = refs.get("rain_mood", RAIN_MOOD)    # a level can bring its own rain look (krm_world.gd)
+	var rg: Dictionary = refs.get("rain_grade", RAIN_GRADE)
+	sky_mat.sky_top_color = (mood["sky_top"] as Color).lerp(rm["sky_top"], a)
+	sky_mat.sky_horizon_color = (mood["sky_hor"] as Color).lerp(rm["sky_hor"], a)
+	sky_mat.ground_horizon_color = (mood["ground"] as Color).lerp(rm["ground"], a)
+	env.ambient_light_color = (mood["ambient"] as Color).lerp(rm["ambient"], a)
+	env.ambient_light_energy = lerpf(float(mood["ambient_e"]), float(rm["ambient_e"]), a)
+	env.fog_light_color = (mood["fog"] as Color).lerp(rm["fog"], a)
+	env.fog_density = lerpf(float(mood["fog_d"]), float(rm["fog_d"]), a)
+	env.adjustment_saturation = lerpf(float(refs.get("sat_dry", 1.12)), float(rg["saturation"]), a)
+	env.adjustment_contrast = lerpf(float(refs.get("con_dry", 1.06)), float(rg["contrast"]), a)
+	sun.light_color = (mood["sun"] as Color).lerp(rm["sun"], a)
+	sun.light_energy = lerpf(float(mood["sun_e"]), float(rm["sun_e"]), a)
 	# wet road: darker and shinier
 	(refs["road_mat"] as ShaderMaterial).set_shader_parameter("wetness", a)
 	refs["wet"] = a
@@ -533,6 +600,7 @@ uniform float wet : hint_range(0.0, 1.0) = 0.0;
 uniform float detail : hint_range(0.0, 1.0) = 0.0;
 varying vec3 wpos;
 varying float kind;
+varying float lat;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p);
@@ -543,13 +611,15 @@ float vnoise(vec2 p) {
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	kind = COLOR.r;
+	lat = mix(wpos.x, wpos.z, COLOR.g);   // COLOR.g = 1: the wall runs along z (a facade facing +x), not along x
 }
 void fragment() {
 	float a = 0.0;
 	if (kind < 0.5) {
 		// facade: streaks run downwards, so the noise is stretched along y; none on the ground floor
-		float n = vnoise(vec2(wpos.x * 3.2, wpos.y * 0.18)) * 0.7 + 0.3 * mix(0.5, vnoise(vec2(wpos.x * 9.0, wpos.y * 0.35)), detail);
+		float n = vnoise(vec2(lat * 3.2, wpos.y * 0.18)) * 0.7 + 0.3 * mix(0.5, vnoise(vec2(lat * 9.0, wpos.y * 0.35)), detail);
 		a = smoothstep(0.5, 0.8, n) * 0.4 * clamp((wpos.y - 2.8) / 1.5, 0.0, 1.0);
+		a += 0.4 * (1.0 - smoothstep(0.0, 1.8, wpos.y)) * (0.6 + 0.4 * vnoise(vec2(lat * 1.3, 0.5)));   // dirty wall base
 	} else {
 		// pavement: patchy stains, dirtier against the shop wall and along the gutter
 		float n = vnoise(wpos.xz * 0.8) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 3.1), detail);
@@ -563,18 +633,25 @@ void fragment() {
 }
 """
 
-static func _grime(root: Node3D, refs: Dictionary, shops: Array) -> void:
+## `pavement` = the old raised pavements (off for flat-ground layouts). `extra` = more wall quads {a, b, c, d: Vector3};
+## quads in the plane x = const set `along_z` so the streaks follow the wall. A shop entry may carry its own "z" (row
+## distance from the centre line) and "y0" (where the wall quad starts).
+static func _grime(root: Node3D, refs: Dictionary, shops: Array, pavement: bool = true, extra: Array = []) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for side in [-1.0, 1.0]:
-		_quad(st, Vector3(-29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 8.0), Vector3(-29.0, 0.13, side * 8.0), Color(1, 0, 0, 1))
-	if Settings.quality > 0:
+	if pavement:
+		for side in [-1.0, 1.0]:
+			_quad(st, Vector3(-29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 8.0), Vector3(-29.0, 0.13, side * 8.0), Color(1, 0, 0, 1))
+	if Settings.quality > 0 or not pavement:
 		for sh in shops:
-			var z: float = float(sh["side"]) * (8.0 - 0.012)
+			var z: float = float(sh["side"]) * (float(sh.get("z", 8.0)) - 0.012)
+			var y0: float = float(sh.get("y0", 3.0))
 			var x0: float = float(sh["x"]) - float(sh["bw"]) * 0.5
 			var x1: float = float(sh["x"]) + float(sh["bw"]) * 0.5
 			var h: float = sh["h"]
-			_quad(st, Vector3(x0, 3.0, z), Vector3(x1, 3.0, z), Vector3(x1, h, z), Vector3(x0, h, z), Color(0, 0, 0, 1))
+			_quad(st, Vector3(x0, y0, z), Vector3(x1, y0, z), Vector3(x1, h, z), Vector3(x0, h, z), Color(0, 0, 0, 1))
+		for q in extra:
+			_quad(st, q["a"], q["b"], q["c"], q["d"], Color(0, float(q.get("lat", 1.0)), 0, 1))
 	var m := ShaderMaterial.new()
 	var sd := Shader.new()
 	sd.code = GRIME_SHADER
@@ -675,8 +752,9 @@ static func _add_probe(refs: Dictionary) -> void:
 	if world == null or refs.has("probe"):
 		return
 	var pr := ReflectionProbe.new()
-	pr.size = Vector3(56.0, 10.0, 18.0)
-	pr.position = Vector3(0.0, 3.5, 0.0)
+	var box: Dictionary = refs.get("probe_box", {})
+	pr.size = box.get("size", Vector3(56.0, 10.0, 18.0))
+	pr.position = box.get("center", Vector3(0.0, 3.5, 0.0))
 	pr.box_projection = true
 	pr.ambient_mode = ReflectionProbe.AMBIENT_DISABLED   # reflections only: leave the scene's ambient light alone
 	pr.update_mode = ReflectionProbe.UPDATE_ONCE
