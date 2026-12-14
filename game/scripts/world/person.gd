@@ -10,6 +10,7 @@ extends Node3D
 const Kit := preload("res://scripts/world/kit.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
 const Models := preload("res://scripts/world/models.gd")
+const Pal := preload("res://scripts/world/palette.gd")
 
 var spec: Dictionary = {}
 var walk_amount := 0.0      # 0 idle .. 1 walking
@@ -32,8 +33,8 @@ func build(s: Dictionary) -> Node3D:
 	_phase = randf() * TAU
 	var skin: Color = s.get("skin", Color("b07850"))
 	var hair: Color = s.get("hair", Color("1e1612"))
-	var top: Color = s.get("top", Color("4f7fb8"))
-	var bottom: Color = s.get("bottom", Color("2c3350"))
+	var top: Color = Pal.soften(s.get("top", Color("4f7fb8")))        # worn cotton: a little more muted than the paint on the walls
+	var bottom: Color = Pal.soften(s.get("bottom", Color("2c3350")))
 	var shoe: Color = s.get("shoe", Color("1a1612"))
 	var outfit: String = s.get("outfit", "shirt")
 	var acc: Array = s.get("accessories", [])
