@@ -45,7 +45,7 @@ def main():
     grid(3, 2, cells, os.path.join(out, "grid_before_after.png"), col_labels=["before: original wide street (baseline)", "after: Phase 4 final"])
     cells = [(0, c, load("final", "CAM_STREET", "dry", t), f"CAM_STREET dry {t}") for c, t in enumerate(["low", "medium", "high"])]
     grid(1, 3, cells, os.path.join(out, "grid_tiers.png"), col_labels=["Low", "Medium", "High"])
-    cells = [(0, 0, load("final", "CAM_STREET", "dry", "medium"), "dry"), (0, 1, load("final", "CAM_STREET", "rain", "medium"), "rain (old grade: Phase 3 not done)")]
+    cells = [(0, 0, load("final", "CAM_STREET", "dry", "medium"), "dry"), (0, 1, load("final", "CAM_STREET", "rain", "medium"), "rain (Phase 3 rain look)")]
     grid(1, 2, cells, os.path.join(out, "grid_weather.png"), col_labels=["dry", "rain"])
 
 if __name__ == "__main__":

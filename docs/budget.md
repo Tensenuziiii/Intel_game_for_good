@@ -61,7 +61,7 @@ Forward+, software Vulkan, krm1_greybox, 4 cameras. Draw calls / primitives at C
 
 | Tier | dry | rain | video MB (dry / rain) |
 |---|---|---|---|
-| Low | 396 / 253 k | 480 / 268 k | 129 / 129 |
+| Low | 396 / 253 k | 483 / 268 k | 129 / 129 |
 | Medium | 496 / 305 k | 562 / 324 k | 176 / 227 |
 | High | 536 / 337 k | 602 / 365 k | 179 / 230 |
 
