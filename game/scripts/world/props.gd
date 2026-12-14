@@ -169,6 +169,16 @@ static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", s
 	return n
 
 # ---- vehicles -----------------------------------------------------------------------
+## Wheel arches over big wheels (the "fender" half ring from tools/blender/build_vehicle_parts.py, scaled up). `r` = wheel radius.
+static func _arches(n: Node3D, wheels: Array, r: float, c: Color) -> void:
+	var arch := Models.mesh("vehicle_parts", "fender")
+	if arch == null:
+		return
+	var k := r / 0.27
+	for w in wheels:
+		var mi := Kit.mesh(n, arch, w as Vector3, c, 0.0, 0.7)
+		mi.scale = Vector3(1.0 + (k - 1.0) * 0.6, k, k)
+
 static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a"), lower: Color = Color("2f7a4a")) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 1.5)
@@ -217,8 +227,15 @@ static func van(parent: Node, pos: Vector3, yaw: float, body: Color = Color("ece
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 2.3)
 	Kit.blob_shadow(n, Vector3(0, 0, 0), 2.3, 0.5)
-	Kit.box(n, Vector3(0, 1.2, 0.5), Vector3(2.0, 1.7, 3.1), body)
-	Kit.box(n, Vector3(0, 0.85, -1.55), Vector3(1.9, 1.0, 1.0), body)
+	var v_body := Models.mesh("vehicle_shells", "van_body")   # rounded shells from tools/blender/build_vehicle_shells.py
+	var v_cab := Models.mesh("vehicle_shells", "van_cab")
+	if v_body != null and v_cab != null:
+		Kit.mesh(n, v_body, Vector3.ZERO, body, 0.0, 0.6)
+		Kit.mesh(n, v_cab, Vector3.ZERO, body, 0.0, 0.5)
+		_arches(n, [Vector3(-0.98, 0.4, -1.4), Vector3(0.98, 0.4, -1.4), Vector3(-0.98, 0.4, 1.4), Vector3(0.98, 0.4, 1.4)], 0.4, body.darkened(0.25))
+	else:
+		Kit.box(n, Vector3(0, 1.2, 0.5), Vector3(2.0, 1.7, 3.1), body)
+		Kit.box(n, Vector3(0, 0.85, -1.55), Vector3(1.9, 1.0, 1.0), body)
 	Kit.box(n, Vector3(0, 1.55, -1.45), Vector3(1.8, 0.7, 0.9), Color("1f2a38"))   # cab glass
 	Kit.box(n, Vector3(0, 0.38, -2.05), Vector3(1.95, 0.2, 0.2), Color("30343c"))  # bumper
 	Kit.box(n, Vector3(0, 0.3, 0.5), Vector3(2.02, 0.12, 3.1), Color("30343c"))
@@ -238,7 +255,12 @@ static func truck(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 3.7)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.5), 2.8, 0.5)
-	Kit.box(n, Vector3(0, 1.3, -2.4), Vector3(2.3, 1.7, 1.7), Color("2563b8"))
+	var t_cab := Models.mesh("vehicle_shells", "truck_cab")
+	if t_cab != null:
+		Kit.mesh(n, t_cab, Vector3.ZERO, Color("2563b8"), 0.0, 0.5)
+		_arches(n, [Vector3(-1.1, 0.5, -2.4), Vector3(1.1, 0.5, -2.4)], 0.5, Color("1c4a8a"))
+	else:
+		Kit.box(n, Vector3(0, 1.3, -2.4), Vector3(2.3, 1.7, 1.7), Color("2563b8"))
 	Kit.box(n, Vector3(0, 1.9, -3.1), Vector3(2.0, 0.8, 0.08), Color("1f2a38"))
 	Kit.box(n, Vector3(0, 0.75, 0.9), Vector3(2.4, 0.3, 5.0), Color("30343c"))
 	for sx in [-1.2, 1.2]:
@@ -262,7 +284,12 @@ static func water_tanker(parent: Node, pos: Vector3, yaw: float, label: String =
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 3.4)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.4), 2.6, 0.5)
-	Kit.box(n, Vector3(0, 1.25, -2.3), Vector3(2.3, 1.7, 1.6), Color("e8873a"))
+	var tk_cab := Models.mesh("vehicle_shells", "truck_cab")
+	if tk_cab != null:
+		Kit.mesh(n, tk_cab, Vector3(0, -0.05, 0.1), Color("e8873a"), 0.0, 0.5)
+		_arches(n, [Vector3(-1.1, 0.5, -2.4), Vector3(1.1, 0.5, -2.4)], 0.5, Color("b8601e"))
+	else:
+		Kit.box(n, Vector3(0, 1.25, -2.3), Vector3(2.3, 1.7, 1.6), Color("e8873a"))
 	Kit.box(n, Vector3(0, 1.85, -3.05), Vector3(2.0, 0.8, 0.08), Color("1f2a38"))
 	Kit.box(n, Vector3(0, 0.75, 0.9), Vector3(2.2, 0.3, 5.0), Color("30343c"))
 	var tank := Kit.cyl(n, Vector3(0, 1.85, 0.9), 1.05, 4.6, Color("5b6f86"), -1.0, 14)
@@ -306,7 +333,12 @@ static func bus(parent: Node, pos: Vector3, yaw: float, body: Color = Color("3d7
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 5.4)
 	Kit.blob_shadow(n, Vector3(0, 0, 0), 5.4, 0.5)
-	Kit.box(n, Vector3(0, 1.75, 0), Vector3(2.5, 2.7, 10.4), body)
+	var b_body := Models.mesh("vehicle_shells", "bus_body")
+	if b_body != null:
+		Kit.mesh(n, b_body, Vector3.ZERO, body, 0.0, 0.55)
+		_arches(n, [Vector3(-1.2, 0.5, -3.4), Vector3(1.2, 0.5, -3.4), Vector3(-1.2, 0.5, 3.2), Vector3(1.2, 0.5, 3.2)], 0.5, body.darkened(0.3))
+	else:
+		Kit.box(n, Vector3(0, 1.75, 0), Vector3(2.5, 2.7, 10.4), body)
 	Kit.box(n, Vector3(0, 0.62, 0), Vector3(2.52, 0.5, 10.42), Color("e8e4d6"))      # lower band
 	Kit.box(n, Vector3(0, 2.3, 0.4), Vector3(2.54, 0.85, 8.4), Color("1f2a38"))       # side windows
 	Kit.box(n, Vector3(0, 2.1, -5.21), Vector3(2.3, 1.3, 0.04), Color("1f2a38"))      # windscreen
@@ -331,7 +363,12 @@ static func tempo(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 2.2)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.3), 1.8, 0.5)
-	Kit.box(n, Vector3(0, 1.0, -1.1), Vector3(1.6, 1.4, 1.2), Color("2f8f6a"))
+	var tm_cab := Models.mesh("vehicle_shells", "tempo_cab")
+	if tm_cab != null:
+		Kit.mesh(n, tm_cab, Vector3.ZERO, Color("2f8f6a"), 0.0, 0.5)
+		_arches(n, [Vector3(-0.8, 0.33, -1.1), Vector3(0.8, 0.33, -1.1)], 0.33, Color("1f6a4c"))
+	else:
+		Kit.box(n, Vector3(0, 1.0, -1.1), Vector3(1.6, 1.4, 1.2), Color("2f8f6a"))
 	Kit.box(n, Vector3(0, 1.3, -1.72), Vector3(1.4, 0.6, 0.05), Color("1f2a38"))
 	Kit.box(n, Vector3(0, 0.62, 0.9), Vector3(1.7, 0.1, 2.1), Color("30343c"))
 	for sx in [-0.85, 0.85]:
@@ -352,7 +389,11 @@ static func scooter(parent: Node, pos: Vector3, yaw: float, c: Color = Color("c0
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 0.9)
 	Kit.blob_shadow(n, Vector3.ZERO, 0.9, 0.45)
-	Kit.box(n, Vector3(0, 0.5, 0.15), Vector3(0.38, 0.35, 1.0), c)
+	var sc_shell := Models.mesh("vehicle_shells", "scooter_shell")
+	if sc_shell != null:
+		Kit.mesh(n, sc_shell, Vector3(0, 0, 0.0), c, 0.0, 0.45)
+	else:
+		Kit.box(n, Vector3(0, 0.5, 0.15), Vector3(0.38, 0.35, 1.0), c)
 	Kit.box(n, Vector3(0, 0.74, 0.35), Vector3(0.34, 0.1, 0.6), Color("1e2127"))
 	Kit.box(n, Vector3(0, 0.75, -0.45), Vector3(0.12, 0.7, 0.12), c)
 	Kit.box(n, Vector3(0, 1.1, -0.45), Vector3(0.7, 0.05, 0.05), Color("30343c"))

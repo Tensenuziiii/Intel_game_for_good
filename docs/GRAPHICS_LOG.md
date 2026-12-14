@@ -140,3 +140,9 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - The black rectangle on the autos was the "side posts": 0.05 thick but 1.2 long, so from the side they were a solid wall.
 - Checks: `flow_test` 0 fails on krm_l1, krm_l2, krm_l3 and spr_l1; `weather_check` ALL PASS.
 - Not done: the van, bus, truck, tempo and scooter are still boxes; the auto has no mirrors, number plate or tail lights; spoked wheels are only on handcarts.
+
+**Loop 20 (vehicles) | Van, bus, truck, tanker, tempo and scooter | Why: after the autos, the remaining vehicles were still plain boxes | Changed: new `tools/blender/build_vehicle_shells.py` (exports `vehicle_shells.glb`, 294 faces: rounded shells for the van body and cab, the bus, the truck and tanker cab, the tempo cab and a step-through scooter), `props.gd` (each vehicle uses its shell, the shell sits where the old box was; big wheel arches are added to the van, bus, truck, tanker and tempo; windows, bumpers, wheels, labels, colliders, `half_len` and all driving and jam logic are untouched; old boxes remain as the fallback) | FPS: not measured; a few hundred faces per vehicle | Kept**
+- Seen: the scooters (rows of them along the college shops and in the KR lane) now have curved step-through bodies; the autos beside them are green and yellow; rain scenes still look right.
+- Not seen directly: the bus from outside (my test camera was inside its side panel, then out of frame) and the van and truck cab from close up. They load and pass the tests; please check them on your machine.
+- Checks: `flow_test` 0 fails on krm_l2, krm_l3, cmr_l1, cmr_l2 and spr_l1; `walk_check` cmr_l1 0 problems.
+- Not done: no mirrors, number plates, tail lights or wipers on any vehicle; the truck load and tanker barrel are still primitive.
