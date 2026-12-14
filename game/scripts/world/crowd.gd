@@ -19,7 +19,7 @@ const WALK_LIMIT := 24.0
 
 static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 	var q := Settings.quality
-	var n: int = [20, 52, 84][q]
+	var n: int = [26, 72, 112][q]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id) + 99
 	var stalls: Array[Vector3] = Props.stall_points
