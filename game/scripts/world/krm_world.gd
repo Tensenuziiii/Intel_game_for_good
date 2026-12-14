@@ -33,10 +33,10 @@ const WORLD_Z1 := 30.0
 ## Daylight grade for KR Market, aimed at the POLYGON-City references (docs/refs/look/g2, g3): a warm sun at ~48 degrees
 ## against a cool sky, so lit surfaces go warm and shadowed ones go cool. Targets are in docs/look/00_baseline.md.
 const MOOD := {
-	"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT,
+	"sky_top": Pal.CLEAR_SKY_TOP, "sky_hor": Pal.CLEAR_SKY_HOR, "ground": Pal.DUSTY_PAVEMENT,
 	"ambient": Color("b8ab9a"), "ambient_e": 0.98,
 	"sun": Pal.SUNLIGHT, "sun_e": 1.7, "sun_rot": Vector3(-46.0, 40.0, 0.0),
-	"fog": Pal.DAY_FOG, "fog_d": 0.0085,
+	"fog": Pal.DAY_FOG, "fog_d": Pal.CLEAR_AIR,
 }
 
 ## After the drizzle (brief: sun -40%, grey-blue sky, saturation -10%, contrast -5%, blacks still lifted, 3 s tween).

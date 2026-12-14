@@ -18,22 +18,22 @@ const KERB_H := 0.12
 ## Mood presets per level (time of day). rain_* are the values the drizzle blends toward.
 const MOODS: Dictionary = {
 	# the KR Market levels use krm_world.gd's mood; these are kept for the other levels. All from palette.gd.
-	"krm_l1": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
-		"sun": Pal.SUNLIGHT, "sun_e": 1.2, "sun_rot": Vector3(-14, 62, 0), "fog": Pal.DAY_FOG, "fog_d": 0.010},
-	"krm_l2": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
-		"sun": Pal.SUNLIGHT, "sun_e": 1.15, "sun_rot": Vector3(-10, 58, 0), "fog": Pal.DAY_FOG, "fog_d": 0.010},
-	"krm_l3": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
-		"sun": Pal.SUNLIGHT, "sun_e": 1.1, "sun_rot": Vector3(-12, -70, 0), "fog": Pal.DAY_FOG, "fog_d": 0.013},
-	"spr_l1": {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b4aca0"), "ambient_e": 1.0,
-		"sun": Pal.SUNLIGHT, "sun_e": 1.1, "sun_rot": Vector3(-36, 40, 0), "fog": Pal.DAY_FOG, "fog_d": 0.009},
+	"krm_l1": {"sky_top": Pal.CLEAR_SKY_TOP, "sky_hor": Pal.CLEAR_SKY_HOR, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.2, "sun_rot": Vector3(-14, 62, 0), "fog": Pal.DAY_FOG, "fog_d": Pal.CLEAR_AIR},
+	"krm_l2": {"sky_top": Pal.CLEAR_SKY_TOP, "sky_hor": Pal.CLEAR_SKY_HOR, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.15, "sun_rot": Vector3(-10, 58, 0), "fog": Pal.DAY_FOG, "fog_d": Pal.CLEAR_AIR},
+	"krm_l3": {"sky_top": Pal.CLEAR_SKY_TOP, "sky_hor": Pal.CLEAR_SKY_HOR, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b8ab9a"), "ambient_e": 0.98,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.1, "sun_rot": Vector3(-12, -70, 0), "fog": Pal.DAY_FOG, "fog_d": Pal.CLEAR_AIR},
+	"spr_l1": {"sky_top": Pal.CLEAR_SKY_TOP, "sky_hor": Pal.CLEAR_SKY_HOR, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b4aca0"), "ambient_e": 1.0,
+		"sun": Pal.SUNLIGHT, "sun_e": 1.1, "sun_rot": Vector3(-36, 40, 0), "fog": Pal.DAY_FOG, "fog_d": Pal.CLEAR_AIR},
 }
 ## A clear weekday morning outside the college.
-const CMR_MOOD := {"sky_top": Color("9db0bf"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b4aca0"), "ambient_e": 1.0,
-	"sun": Pal.SUNLIGHT, "sun_e": 1.25, "sun_rot": Vector3(-24, 118, 0), "fog": Pal.DAY_FOG, "fog_d": 0.008}
+const CMR_MOOD := {"sky_top": Pal.CLEAR_SKY_TOP, "sky_hor": Pal.CLEAR_SKY_HOR, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("b4aca0"), "ambient_e": 1.0,
+	"sun": Pal.SUNLIGHT, "sun_e": 1.25, "sun_rot": Vector3(-24, 118, 0), "fog": Pal.DAY_FOG, "fog_d": Pal.CLEAR_AIR}
 
 ## Midday inside the campus in summer: bright, dry and a little hazy.
-const CMC_MOOD := {"sky_top": Color("a2b4c2"), "sky_hor": Pal.HAZY_SKY, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("bab0a2"), "ambient_e": 1.05,
-	"sun": Pal.SUNLIGHT, "sun_e": 1.4, "sun_rot": Vector3(-52, 118, 0), "fog": Pal.DAY_FOG, "fog_d": 0.007}
+const CMC_MOOD := {"sky_top": Pal.CLEAR_SKY_TOP, "sky_hor": Pal.CLEAR_SKY_HOR, "ground": Pal.DUSTY_PAVEMENT, "ambient": Color("bab0a2"), "ambient_e": 1.05,
+	"sun": Pal.SUNLIGHT, "sun_e": 1.4, "sun_rot": Vector3(-52, 118, 0), "fog": Pal.DAY_FOG, "fog_d": Pal.CLEAR_AIR}
 
 const RAIN_MOOD := {"sky_top": Color("7e8fa2"), "sky_hor": Pal.RAIN_SKY, "ground": Pal.DRAIN_STONE, "ambient": Color("8f9aa6"), "ambient_e": 1.0,
 	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Pal.RAIN_FOG, "fog_d": 0.022}
@@ -396,13 +396,13 @@ static func _backdrop(root: Node3D, rng: RandomNumberGenerator) -> void:
 		var x := -70.0 + i * 5.5
 		for side in [-1.0, 1.0]:
 			var h := rng.randf_range(14.0, 34.0)
-			var c := Color(0.22, 0.26, 0.36).lerp(Color(0.34, 0.3, 0.38), rng.randf())
+			var c := Color("8f9aa3").lerp(Color("a9a398"), rng.randf())   # distant buildings in clear air: light neutral stone, not dark blocks
 			Kit.box(root, Vector3(x, h * 0.5, side * rng.randf_range(24.0, 36.0)), Vector3(rng.randf_range(4, 8), h, rng.randf_range(4, 8)), c)
 			for k in 3:
 				Kit.box(root, Vector3(x + rng.randf_range(-2, 2), rng.randf_range(4, h - 1), side * 24.0 - side * 3.0), Vector3(0.7, 0.9, 0.1), Color("ffcf7a"), 0.0, 0.5, 0.9)
 	# the street ends: cross-buildings far away at both ends
-	Kit.box(root, Vector3(-44, 8, 0), Vector3(8, 16, 40), Color("39425c"))
-	Kit.box(root, Vector3(46, 10, 0), Vector3(8, 20, 40), Color("39425c"))
+	Kit.box(root, Vector3(-44, 8, 0), Vector3(8, 16, 40), Color("8a949c"))
+	Kit.box(root, Vector3(46, 10, 0), Vector3(8, 20, 40), Color("8a949c"))
 
 # ---- flyover landmark -----------------------------------------------------------------------------------
 ## A concrete flyover crossing the far end of the market street beyond the gate (x = +36), seen above the
