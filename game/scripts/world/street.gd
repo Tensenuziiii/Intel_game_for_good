@@ -5,6 +5,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
+const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
 
 const HALF_LEN := 26.0
 const ROAD_HALF := 4.5
@@ -70,6 +71,7 @@ const SHOP_NAMES := {
 static func build(level_id: String, root: Node3D) -> Dictionary:
 	var refs: Dictionary = {}
 	Props.stall_points.clear()
+	Props.flower_points.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id)
 	var prefix := level_id.substr(0, 3)
@@ -86,6 +88,7 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	_flood(root, refs)
 	_spill(root, refs, shops)
 	_grime(root, refs, shops)
+	_decals(root, shops, level_id)
 	_boundaries(root)
 	return refs
 
@@ -458,6 +461,78 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 	for v in [a, b, c, a, c, d]:
 		st.set_color(col)
 		st.add_vertex(v)
+
+# ---- stuck-on details: petals, stains, posters ----------------------------------------------------------------
+## Flat alpha quads from one generated atlas, all in one mesh (one draw call). Quads rather than `Decal` nodes:
+## the ground and facades are huge merged meshes and the Mobile renderer caps decals per mesh (UNVERIFIED limit).
+## Low: stains only. Medium: + petals at flower stalls + posters on 25% of buildings. High: more of each.
+static func _decals(root: Node3D, shops: Array, level_id: String) -> void:
+	var q := Settings.quality
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(level_id) + 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# oil and water stains on the road and pavement
+	var n_stain: int = [6, 10, 14][q]
+	for i in n_stain:
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var x := rng.randf_range(-23.0, 23.0)
+		if i % 2 == 0:
+			_decal_quad(st, Vector3(x, 0.014, rng.randf_range(-3.6, 3.6)), rng.randf_range(1.0, 2.2), rng.randf() * TAU, DecalAtlas.STAIN, true)
+		else:
+			_decal_quad(st, Vector3(x, 0.14, side * rng.randf_range(5.0, 7.4)), rng.randf_range(0.9, 1.8), rng.randf() * TAU, DecalAtlas.STAIN, true)
+	if q > 0:
+		# trampled petals in front of each flower stall and along the kerb
+		for p in Props.flower_points:
+			var zs := signf(p.z)
+			_decal_quad(st, Vector3(p.x, 0.136, p.z - zs * 1.1), 1.7, rng.randf() * TAU, DecalAtlas.PETALS, true)
+			_decal_quad(st, Vector3(p.x + rng.randf_range(-0.6, 0.6), 0.136, zs * 4.9), 1.2, rng.randf() * TAU, DecalAtlas.PETALS, true)
+			if q > 1:
+				_decal_quad(st, Vector3(p.x + rng.randf_range(1.0, 1.6), 0.136, p.z - zs * 0.7), 1.3, rng.randf() * TAU, DecalAtlas.PETALS, true)
+		# posters on the wall piers between shop openings
+		var chance := 0.25 if q == 1 else 0.5
+		for sh in shops:
+			if rng.randf() < chance:
+				var pier := -1.0 if rng.randf() < 0.5 else 1.0
+				var px: float = float(sh["x"]) + pier * (float(sh["bw"]) * 0.5 - 0.3)
+				var side2: float = sh["side"]
+				var tile := DecalAtlas.POSTER_A if rng.randf() < 0.5 else DecalAtlas.POSTER_B
+				_decal_quad(st, Vector3(px, 1.7 + rng.randf_range(-0.15, 0.25), side2 * (8.0 - 0.015)), 0.6, rng.randf_range(-0.08, 0.08), tile, false)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = DecalAtlas.texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.9
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+## A square quad of side `size`. Flat quads lie on the ground (`rot` = yaw, normal up). Upright quads face the
+## street (toward z = 0) with `rot` as a small tilt.
+static func _decal_quad(st: SurfaceTool, c: Vector3, size: float, rot: float, tile: int, flat: bool) -> void:
+	var r: Rect2 = DecalAtlas.uv(tile)
+	var h := size * 0.5
+	var corners := [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]
+	var pts: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	var normal := Vector3.UP
+	if not flat:
+		normal = Vector3(0, 0, -signf(c.z))
+	for k in 4:
+		var l: Vector2 = corners[k]
+		if flat:
+			pts.append(c + Basis(Vector3.UP, rot) * Vector3(l.x, 0.0, l.y))
+		else:
+			# upright: local x runs along the street, local y is up (v runs the other way)
+			pts.append(c + Basis(Vector3(0, 0, 1), rot) * Vector3(l.x, -l.y, 0.0))
+		uvs.append(r.position + Vector2((l.x / size + 0.5) * r.size.x, (l.y / size + 0.5) * r.size.y))
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(normal)
+		st.set_uv(uvs[i])
+		st.add_vertex(pts[i])
 
 # ---- shop light spilling onto wet ground -----------------------------------------------------------------
 ## One mesh (one draw call) of soft warm streaks in front of every shop opening, on the pavement and a
