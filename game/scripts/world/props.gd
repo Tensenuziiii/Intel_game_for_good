@@ -35,8 +35,14 @@ static func stall(parent: Node, pos: Vector3, yaw: float, kind: String, seed_i: 
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i * 977
 	# counter
-	Kit.box(n, Vector3(0, 0.45, 0), Vector3(2.6, 0.9, 0.9), WOOD)
-	Kit.box(n, Vector3(0, 0.92, 0), Vector3(2.7, 0.06, 1.0), WOOD_DARK)
+	var counter := Models.mesh("stall", "counter")   # plank-built counter from tools/blender/build_stall.py
+	var top := Models.mesh("stall", "top")
+	if counter != null and top != null:
+		Kit.mesh(n, counter, Vector3(0, 0.45, 0), WOOD.darkened(fmod(seed_i * 0.37, 1.0) * 0.12))   # tint from the seed: keeps the stall's random sequence unchanged
+		Kit.mesh(n, top, Vector3(0, 0.92, 0), WOOD_DARK)
+	else:
+		Kit.box(n, Vector3(0, 0.45, 0), Vector3(2.6, 0.9, 0.9), WOOD)
+		Kit.box(n, Vector3(0, 0.92, 0), Vector3(2.7, 0.06, 1.0), WOOD_DARK)
 	Kit.collider(n, Vector3(0, 0.6, 0), Vector3(2.7, 1.2, 1.0))
 	# poles and awning
 	for sx in [-1.3, 1.3]:

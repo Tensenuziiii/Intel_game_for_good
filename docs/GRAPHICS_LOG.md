@@ -4,9 +4,9 @@
 
 **Setup changed:** Godot 4.8 and Blender 4.0.2 are now installed in the dev container, and the game renders here with the Mobile renderer through software Vulkan (lavapipe). Screenshots are real. **FPS from this path is meaningless**, and per your instruction FPS is not tracked for now.
 
-**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept), Loop 4 (first Blender models: crates and barrels, kept), Loop 5 (crowd people, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
+**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept), Loop 4 (first Blender models: crates and barrels, kept), Loop 5 (crowd people, kept), Loop 6 (plank stall counters, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
 **Not done / blocked:** nothing blocked. No FPS numbers, so the performance score is not given. F3 and F12 are still untested by a human.
-**3 best next steps:** (1) the stalls and carts themselves from Blender (same pipeline); (2) building details: balconies, arches, rooftop tanks, hanging cloth and signs; (3) the full-rig people (vendors, NPCs) are still primitive, and the crowd does not face where it walks.
+**3 best next steps:** (1) carts, autos and the stall awning poles from Blender (same pipeline); (2) building details: balconies, arches, rooftop tanks, hanging cloth and signs; (3) the full-rig people (vendors, NPCs) are still primitive, and the crowd does not face where it walks.
 
 Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose ...]` (Linux) or `tools/capture_poses.ps1` (Windows).
 
@@ -17,7 +17,7 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 | Lighting | 1 (flat, no shadows, one soft gradient) | 2 (sun shadows on road and people; walls still evenly lit) |
 | Ground materials | 1 (flat brown, noise only when wet) | 2 (asphalt grit and soft patches; pavement has grain; still no cracks or kerb paint) |
 | Wall materials | 1 (flat colour boxes) | 2 (plaster grain, rain streaks, dirty bases; still no arches, balconies or peeling paint) |
-| Stalls and props | 2 (recognisable shapes, flat colour) | 2.5 (crates and barrels are real shapes now; stalls and carts are still boxes) |
+| Stalls and props | 2 (recognisable shapes, flat colour) | 3 (crates, barrels and plank-built stall counters; carts, vehicles and goods are still simple) |
 | Clutter density | 2 | 3 (barrels in krm_l1, and a believable crowd of people at the stalls) |
 | Atmosphere | 2 (warm haze good, rain view is the best shot) | 2 |
 | Performance | not scored (FPS not tracked) | not scored |
@@ -61,3 +61,8 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 - Not solved: the crowd does not turn to face where it walks (the figure is nearly front-back symmetric to hide this), and arms and legs do not swing.
 - Tests: `flow_test` krm_l2 0 fails, `walk_check` cmr_l1 0 problems, `hint_test` no failures.
 - Learned: the biggest jump per hour came from replacing a few repeated shapes, not from adding more detail everywhere. Meshes that repeat many times (crowd, crates, barrels) are the best things to model first.
+
+**Loop 6 | Stall counters | Why: stalls are the heart of the market, and their counters were plain boxes | Changed: new `tools/blender/build_stall.py` (exports `stall.glb`: "counter" with vertical planks, corner posts and rails, "top" with six boards), `props.gd` (`stall` uses it, same size and place as the old boxes, falls back to boxes) | FPS before/after: not measured; about 290 faces per stall, merged into the street meshes | Scores: props 2.5 to 3 | Kept**
+- My first version changed the awning colours and goods: a call to the random generator shifted the stall's sequence. I now tint the wood from the seed instead, so the stalls look exactly as before except for the counters.
+- Colliders, `stall_points`, goods and awning are untouched. Tests: `walk_check` 0 problems on krm_l1, krm_l3 and spr_l1; `flow_test` krm_l3 0 fails.
+- Learned: when adding a visual to an existing function, never draw from the function's random generator, or everything after it changes.
