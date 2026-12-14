@@ -138,7 +138,7 @@ def check_reply(reply, npc, level, revealed_shard=None):
     if cause:
         own = set()
         reaction_lines = [r["says"] for r in npc.get("clue_reactions", [])]
-        for line in [s["text"] for s in npc["knowledge_shards"]] + npc.get("scripted_lines", []) + reaction_lines:
+        for line in [s["text"] for s in npc["knowledge_shards"]] + npc.get("scripted_lines", []) + npc.get("greetings", []) + reaction_lines:
             own |= tc.content_stems(line)
         answer_words = tc.content_stems(cause["label"]) - own
         if len(answer_words) >= 3 and len(answer_words & tc.content_stems(reply)) >= 3:
@@ -183,6 +183,9 @@ def scripted_reply(npc, clues_found, history, player_text=""):
     if not tc.is_small_talk(player_text):
         for shard in eligible_shards(npc, clues_found):
             return shard["text"], [shard["reveals_clue"]]
+    greetings = npc.get("greetings") or []
+    if greetings and tc.is_small_talk(player_text):
+        return greetings[(len(history or []) // 2) % len(greetings)], []   # hi gets a greeting back
     lines = npc["scripted_lines"]
     if tc.is_small_talk(player_text) and not history:
         return lines[0], []   # the first "hi" gets the citizen's opening line

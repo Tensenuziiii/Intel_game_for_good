@@ -30,7 +30,7 @@ static func uv(tile: int) -> Rect2:
 static func _petals(img: Image, ox: int, oy: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 41
-	var cols: Array[Color] = [Color("ff9a1f"), Color("ffd23f"), Color("fffaf0"), Color("e8467c"), Color("ff9a1f")]
+	var cols: Array[Color] = [Color("d99a38"), Color("dcb84a"), Color("e6e1d3"), Color("b0607e"), Color("d99a38")]
 	for k in 60:
 		var c := Vector2(rng.randf_range(10.0, 118.0), rng.randf_range(10.0, 118.0))
 		var col: Color = cols[rng.randi() % cols.size()]

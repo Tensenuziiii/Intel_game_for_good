@@ -73,3 +73,27 @@ Colours are read by eye and from sampled pixels, so they are approximate.
 | Wet roads and puddles | Already a road shader and one reflection probe. Keep it to one probe. |
 | Crowds | Keep MultiMesh crowds and full rigs only for the few people close by. |
 | Distant buildings | Simple boxes with a facade texture, and hide them beyond a set distance. |
+
+## UPDATE: the realistic palette (supersedes the warm saturated colours above)
+
+From the team's "Realistic game palette" sheet. All the hex codes are in one file, `game/scripts/world/palette.gd`; change a colour there.
+
+**Rules from the sheet**
+- Keep saturation low: every colour under about 50% saturation (the sheet's accents go up to about 73%).
+- Accents only on small things: signs, fruit, flowers, autos, tarps. Walls and ground always come from the neutral groups.
+- Rain: wet surfaces about 30% darker, so wet asphalt instead of dry, and the rain fog.
+- Tint textures, not flat colours: the hex codes are albedo tints; the surface shader adds the dirt and variation.
+
+**Palette**
+- Ground and road: dry asphalt `#4A4743`, wet asphalt `#2E2C2A`, dusty pavement `#8C8273`, mud and silt `#6B5640`, drain stone `#5A5650`, gutter grime `#3A3631`
+- Walls: old plaster `#B5A58C`, sandstone `#A08A6C`, faded limewash `#C9C1B0`, stained concrete `#7E7A72`, faded ochre `#B08A55`, faded blue wash `#6E8790`
+- Wood and metal: weathered wood `#6E5440`, dark wood `#3B2A1E`, rusted iron `#7A4A2E`, tin sheet `#8E9294`, shutter grey `#55504A`, gunny sack `#9A8A70`
+- Light and atmosphere: sunlight `#F2DDB8`, day fog `#D9D3C7`, hazy sky `#C8CCC8`, rain sky `#8A9096`, rain fog `#5C6670`, deep shadow `#2A2420`
+- Faded accents: signboard red `#A8443A`, marigold `#D9A53A`, jasmine `#E6E1D3`, tomato `#B04A33`, leafy greens `#5E7A3A`, auto green `#4F7A3E`, auto yellow `#D4B23A`, tarp blue `#3F5F7A`, faded poster `#8A4F6A`
+
+**Small details of a real shop front (built in `krm_block.gd`)**
+- Shelves along the back with jars, tins, sacks and packets, a tube light, a wooden counter with a weighing scale, a ledger or cash tin
+- A lemon and chillies hung on the door jamb, a framed god picture with a marigold garland and incense
+- An electricity meter and its conduit on the wall pillar
+- On the pavement: a bucket and broom, a sack with a tied neck, or a pot of tulsi
+- Hanging bananas, a chalk price board, hanging cloth, a rolling-shutter drum, a painted sign

@@ -550,6 +550,14 @@
             "type": "string"
           }
         },
+        "greetings": {
+          "type": "array",
+          "description": "Optional. What this citizen says back to small talk (hi, hello, how are you). They take turns. Must not reveal clues. If absent, the scripted lines are used.",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "clue_reactions": {
           "type": "array",
           "description": "Optional. What this citizen says when the player presents a clue found elsewhere (cross-examination). `says` is the fact they admit; it is also the scripted fallback reply and the notebook text of the link clue. `reveals_clue` is an optional link clue (never a required one).",
