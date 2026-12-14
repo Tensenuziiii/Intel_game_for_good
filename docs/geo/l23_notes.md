@@ -39,3 +39,14 @@ All below the level-1 peak (602 / 365 k), so well inside the budget. Laptop FPS:
 ## Look
 Same grade as level 1: dry street median 40.5 (level 2, a darker street) and 57.3 (level 3, the white truck and bright stalls), saturation 0.32 and 0.43. Level 3's sat is 0.43 (+23%)
 because of the red-orange waste, sacks and heap colours in frame.
+
+## Tier matrix for levels 2 and 3 (Low, Medium, High; dry and with every event fired)
+
+Full tables: `docs/l23_tables.md`; captures `docs/shots/final_l2/` and `final_l3/`. Peaks over every tier, weather and camera (software Vulkan, Forward+):
+
+| Level | Peak draw calls | Peak primitives | Budget |
+|---|---|---|---|
+| 2 | 323 (CAM_GATE, High, dry) | 234 k | 1,500 and 1.5 M |
+| 3 | 580 (CAM_TOP, High, rain) | 329 k | same |
+
+Both stay below level 1's peak (602 draw calls, 365 k primitives). The grade is the same on every tier, as on level 1 (see the look tables in `docs/l23_tables.md`). Laptop FPS: UNVERIFIED.
