@@ -117,10 +117,13 @@ func apply_quality(vp: Viewport) -> void:
 	match quality:
 		0:
 			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			vp.scaling_3d_scale = 0.7
 		1:
 			vp.msaa_3d = Viewport.MSAA_DISABLED
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA   # thin wires and string lights
 			vp.scaling_3d_scale = 0.85
 		_:
 			vp.msaa_3d = Viewport.MSAA_2X
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
 			vp.scaling_3d_scale = 1.0

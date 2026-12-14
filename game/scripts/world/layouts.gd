@@ -72,8 +72,13 @@ static func _gate(root: Node3D, x: float, text: String) -> void:
 		Kit.collider(root, Vector3(x, 3.0, sz), Vector3(1.4, 6.0, 1.4))
 	Kit.box(root, Vector3(x, 6.0, 0), Vector3(1.0, 1.5, 15.0), Color("a8442f"))
 	Kit.box(root, Vector3(x, 6.85, 0), Vector3(1.2, 0.3, 15.4), Color("f2b134"))
+	var kn_gate := Settings.quality > 1 and text == "KR MARKET" and Kit.kn_font() != null   # High: bilingual gate
 	for sgn in [-1.0, 1.0]:
-		Kit.label3d(root, Vector3(x + sgn * 0.55, 6.05, 0), text, 120, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012)
+		if kn_gate:
+			Kit.label3d(root, Vector3(x + sgn * 0.55, 6.32, 0), text, 72, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012)
+			Kit.label3d(root, Vector3(x + sgn * 0.55, 5.62, 0), "ಕೆ.ಆರ್. ಮಾರುಕಟ್ಟೆ", 72, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012, Kit.kn_font())
+		else:
+			Kit.label3d(root, Vector3(x + sgn * 0.55, 6.05, 0), text, 120, Color("ffe6a8"), PI / 2.0 * (-sgn), 0.012)
 	# marigold bunting on the arch
 	for i in 24:
 		var z := -7.0 + i * 0.6
@@ -84,6 +89,8 @@ static func _bg_vendor(root: Node3D, pos: Vector3, face_z: float, idx: int, refs
 	var p := preload("res://scripts/world/person.gd").new()
 	root.add_child(p)
 	p.build(look)
+	if Settings.quality > 0 and idx % 2 == 0:
+		p.pose = "sort"
 	p.position = pos
 	p.rotation.y = Kit.yaw_to(0.0, face_z)
 
@@ -91,10 +98,20 @@ static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) ->
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i
 	var list: Array = []
-	for i in count:
+	var total := maxi(2, int(round(count * [0.5, 1.0, 1.3][Settings.quality])))   # full-rig walkers by quality
+	for i in total:
 		var p := preload("res://scripts/world/person.gd").new()
 		root.add_child(p)
-		p.build(BG_LOOKS[i % BG_LOOKS.size()])
+		var look: Dictionary = BG_LOOKS[i % BG_LOOKS.size()]
+		var carries := Settings.quality > 0 and i % 3 == 1
+		if carries:
+			look = look.duplicate(true)
+			var acc: Array = look.get("accessories", []).duplicate()
+			acc.append("bundle")
+			look["accessories"] = acc
+		p.build(look)
+		if carries:
+			p.pose = "headload"
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := side * rng.randf_range(5.3, 6.0)
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0

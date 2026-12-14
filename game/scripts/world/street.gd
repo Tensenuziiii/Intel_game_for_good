@@ -5,6 +5,7 @@ extends RefCounted
 
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
+const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
 
 const HALF_LEN := 26.0
 const ROAD_HALF := 4.5
@@ -29,8 +30,43 @@ const CMR_MOOD := {"sky_top": Color("4f86d0"), "sky_hor": Color("ffe2b8"), "grou
 const CMC_MOOD := {"sky_top": Color("5a94dc"), "sky_hor": Color("fff0d0"), "ground": Color("9a8e78"), "ambient": Color("b4bfd0"), "ambient_e": 1.05,
 	"sun": Color("fff4dc"), "sun_e": 1.35, "sun_rot": Vector3(-52, 118, 0), "fog": Color("efe4cc"), "fog_d": 0.007}
 
-const RAIN_MOOD := {"sky_top": Color("3b434f"), "sky_hor": Color("8d949e"), "ground": Color("4c5058"), "ambient": Color("7c828e"), "ambient_e": 0.8,
-	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Color("8e969f"), "fog_d": 0.028}
+const RAIN_MOOD := {"sky_top": Color("6a7078"), "sky_hor": Color("9aa0a7"), "ground": Color("565a61"), "ambient": Color("9097a2"), "ambient_e": 1.0,
+	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Color("949ca6"), "fog_d": 0.028}
+## Colour grade the drizzle blends toward (dry values are set in _environment): flatter and greyer.
+const RAIN_GRADE := {"saturation": 0.9, "contrast": 1.0}
+
+## Road surface. `wetness` 0..1 (driven by the drizzle) darkens the asphalt and grows irregular, glossy
+## puddles from a world-space noise mask, biased towards the kerbs. `detail` adds a second noise octave
+## (0 on Low). No textures: the mask is computed, so there is nothing to license.
+const ROAD_SHADER := """
+shader_type spatial;
+uniform vec4 dry_color : source_color = vec4(0.227, 0.227, 0.251, 1.0);
+uniform vec4 wet_color : source_color = vec4(0.137, 0.145, 0.169, 1.0);
+uniform float wetness : hint_range(0.0, 1.0) = 0.0;
+uniform float detail : hint_range(0.0, 1.0) = 1.0;
+varying vec3 wpos;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float n = vnoise(wpos.xz * 0.35) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 1.7), detail);
+	n += smoothstep(2.6, 4.4, abs(wpos.z)) * 0.22;
+	float puddle = smoothstep(1.02 - wetness * 0.5, 1.10 - wetness * 0.5, n) * step(0.01, wetness);
+	vec3 col = mix(dry_color.rgb, wet_color.rgb, wetness * 0.8);
+	col = mix(col, wet_color.rgb * 0.7, puddle);
+	ALBEDO = col;
+	ROUGHNESS = mix(mix(0.92, 0.35, wetness), 0.05, puddle);
+	SPECULAR = mix(0.3, 0.9, puddle);
+	METALLIC = 0.0;
+}
+"""
 
 const FACADES: Array[Color] = [Color("d4a373"), Color("c07a63"), Color("8fb0a2"), Color("e0cfa0"), Color("7f93b8"), Color("d198a4"), Color("c9b48a"), Color("a9c27f")]
 
@@ -41,9 +77,14 @@ const SHOP_NAMES := {
 	"spr": ["LAPTOP ZONE", "CCTV AND SECURITY", "CABLE HOUSE", "NEW MOBILE CARE", "PC PARTS", "RAM AND SSD", "COMPUTER SPARES", "POWER BANK HUB", "SERVICE CENTRE"],
 }
 
+## Kannada for the KR Market boards, in the same order as SHOP_NAMES["krm"]. Plain trade words.
+const SHOP_NAMES_KN := ["ಮಲ್ಲಿಗೆ ಅಂಗಡಿ", "ಶ್ರೀ ಲಕ್ಷ್ಮಿ ಹೂವಿನ ಅಂಗಡಿ", "ತಾಜಾ ತರಕಾರಿ", "ಬೆಂಗಳೂರು ಟ್ರೇಡರ್ಸ್", "ನ್ಯೂ ಅಂಬಿಕಾ ಸ್ಟೋರ್ಸ್", "ಹಣ್ಣಿನ ಕೇಂದ್ರ", "ಚೆಂಡು ಹೂವು ಟ್ರೇಡರ್ಸ್", "ರಾಜು ದಿನಸಿ ಅಂಗಡಿ", "ಸಾಯಿ ಟೀ ಸೆಂಟರ್", "ವಿನಾಯಕ ಸ್ಟೋರ್ಸ್"]
+
 ## Builds the shared street into `root` and returns references the level needs.
 static func build(level_id: String, root: Node3D) -> Dictionary:
 	var refs: Dictionary = {}
+	Props.stall_points.clear()
+	Props.flower_points.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id)
 	var prefix := level_id.substr(0, 3)
@@ -56,13 +97,18 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 		mood = CMC_MOOD
 	refs["mood"] = mood
 	_ground(root, refs, rng)
-	_buildings(root, rng, prefix)
+	var shops := _buildings(root, rng, prefix)
 	_street_ends(root, rng, prefix)
 	_backdrop(root, rng)
+	if prefix == "krm":
+		_flyover(root)
 	_overhead(root, rng, mood, prefix)
 	_lamps(root)
 	_environment(root, refs, mood)
-	_flood_and_puddles(root, refs, rng)
+	_flood(root, refs)
+	_spill(root, refs, shops)
+	_grime(root, refs, shops)
+	_decals(root, shops, level_id)
 	_boundaries(root)
 	return refs
 
@@ -71,10 +117,14 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 	# far ground so the world never ends in a void
 	Kit.box(root, Vector3(0, -0.35, 0), Vector3(240, 0.3, 240), Color("2a2622"))
 	# road, with a material we can darken and make shiny when it rains
-	var road_mat := StandardMaterial3D.new()
-	road_mat.albedo_color = Color("3a3a40")
-	road_mat.roughness = 0.92
-	road_mat.metallic_specular = 0.3
+	var road_shader := Shader.new()
+	road_shader.code = ROAD_SHADER
+	var road_mat := ShaderMaterial.new()
+	road_mat.shader = road_shader
+	road_mat.set_shader_parameter("dry_color", Color("3a3a40"))
+	road_mat.set_shader_parameter("wet_color", Color("23252b"))
+	road_mat.set_shader_parameter("wetness", 0.0)
+	road_mat.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
 	var road := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(HALF_LEN * 2.0 + 6.0, 0.2, ROAD_HALF * 2.0)
@@ -83,7 +133,6 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 	road.material_override = road_mat
 	root.add_child(road)
 	refs["road_mat"] = road_mat
-	refs["road_base_color"] = road_mat.albedo_color
 	# physics floor (flat; kerbs are ramps)
 	Kit.collider(root, Vector3(0, -0.5, 0), Vector3(HALF_LEN * 2.0 + 10.0, 1.0, 60.0))
 	# lane markings
@@ -123,7 +172,8 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 			Props.drain_grate(root, Vector3(-22.0 + i * 5.6, 0.0, side * 4.28), 1.1, 0.0, false)
 
 # ---- buildings ----------------------------------------------------------------------------
-static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String) -> void:
+static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String) -> Array:
+	var shops: Array = []   # [{"x": centre, "side": +-1, "w": opening width}] for the wet-ground light spill
 	var names: Array = SHOP_NAMES.get(prefix, SHOP_NAMES["krm"])
 	for side in [1.0, -1.0]:
 		if prefix == "cmr" and side < 0.0:
@@ -138,12 +188,18 @@ static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String)
 			holder.position = Vector3(x + w * 0.5, 0, side * 8.0)
 			holder.rotation.y = 0.0 if side > 0 else PI
 			root.add_child(holder)
-			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[(idx + (0 if side > 0 else 3)) % names.size()]))
+			var ni := (idx + (0 if side > 0 else 3)) % names.size()
+			var kn := ""
+			if prefix == "krm" and Settings.quality > 0 and Kit.kn_font() != null:
+				kn = SHOP_NAMES_KN[ni % SHOP_NAMES_KN.size()]
+			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[ni]), kn)
+			shops.append({"x": x + w * 0.5, "side": side, "w": w - 1.2, "bw": w, "h": h})
 			x += w + 0.1
 			idx += 1
+	return shops
 
 ## One building, facing -Z in local space (its front face is the plane z = 0).
-static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator, col: Color, shop_name: String) -> void:
+static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator, col: Color, shop_name: String, kn_name: String = "") -> void:
 	var depth := 9.0
 	Kit.box(n, Vector3(0, h * 0.5, depth * 0.5), Vector3(w, h, depth), col)
 	Kit.collider(n, Vector3(0, h * 0.5, depth * 0.5 - 0.5), Vector3(w, h, depth - 1.0))
@@ -159,8 +215,14 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	for i in 3:
 		Kit.box(n, Vector3(-open_w * 0.4 + i * open_w * 0.4, 0.7 + i * 0.1, -0.2), Vector3(open_w * 0.3, 0.5 + i * 0.1, 0.25), [Color("d9a441"), Color("c44a3a"), Color("5aa84a")][i], 0.0, 0.9)
 	# sign board
-	Kit.box(n, Vector3(0, 3.35, -0.18), Vector3(w - 0.5, 0.62, 0.12), Color("1f2430"))
-	Kit.label3d(n, Vector3(0, 3.35, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
+	if kn_name == "":
+		Kit.box(n, Vector3(0, 3.35, -0.18), Vector3(w - 0.5, 0.62, 0.12), Color("1f2430"))
+		Kit.label3d(n, Vector3(0, 3.35, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
+	else:
+		# bilingual board: Kannada on top, English beneath
+		Kit.box(n, Vector3(0, 3.45, -0.18), Vector3(w - 0.5, 0.9, 0.12), Color("1f2430"))
+		Kit.label3d(n, Vector3(0, 3.65, -0.26), kn_name, 34, Color("ffe6a8"), PI, 0.011, Kit.kn_font())
+		Kit.label3d(n, Vector3(0, 3.22, -0.26), shop_name, 26, Color("ffe6a8"), PI, 0.011)
 	# upper floors: windows, balconies, a few AC boxes
 	var floors := int((h - 4.2) / 3.0)
 	var cols := maxi(2, int((w - 1.0) / 1.7))
@@ -290,6 +352,48 @@ static func _backdrop(root: Node3D, rng: RandomNumberGenerator) -> void:
 	Kit.box(root, Vector3(-44, 8, 0), Vector3(8, 16, 40), Color("39425c"))
 	Kit.box(root, Vector3(46, 10, 0), Vector3(8, 20, 40), Color("39425c"))
 
+# ---- flyover landmark -----------------------------------------------------------------------------------
+## A concrete flyover crossing the far end of the market street beyond the gate (x = +36), seen above the
+## arch from the junction. It is outside the invisible walls, so it has no collision. Low: deck and 4 piers.
+## Medium: 6 piers, parapets, lamps. High: 8 piers, rain stains, tall vehicles with lights on top.
+static func _flyover(root: Node3D) -> void:
+	var q := Settings.quality
+	var fx := 36.0
+	var top := 8.45          # road surface on the deck
+	var concrete := Color("8b8a86")
+	Kit.box(root, Vector3(fx, top - 0.45, 0), Vector3(9.0, 0.9, 64.0), concrete)
+	var pier_z: Array = [-24.0, -8.0, 8.0, 24.0]
+	if q == 1:
+		pier_z = [-25.0, -15.0, -5.0, 5.0, 15.0, 25.0]
+	elif q > 1:
+		pier_z = [-28.0, -20.0, -12.0, -4.0, 4.0, 12.0, 20.0, 28.0]
+	for pz in pier_z:
+		Kit.box(root, Vector3(fx, 0.2, pz), Vector3(2.0, 0.4, 2.0), Color("6a6965"))
+		Kit.box(root, Vector3(fx, 3.45, pz), Vector3(1.6, 6.9, 1.6), Color("7d7c78"))
+		Kit.box(root, Vector3(fx, 7.1, pz), Vector3(6.5, 0.9, 2.0), concrete.darkened(0.08))   # T cap beam
+		if q > 1:
+			for k in 2:
+				var sh := 2.5 + (k * 1.7 + absf(pz) * 0.37) - floorf(k * 1.7 + absf(pz) * 0.37)
+				Kit.box(root, Vector3(fx - 0.81, 6.4 - sh * 0.5, pz - 0.5 + k * 0.9), Vector3(0.02, sh, 0.14), Color("4a4946"))
+	if q > 0:
+		for sx in [-4.3, 4.3]:
+			Kit.box(root, Vector3(fx + sx, top + 0.55, 0), Vector3(0.4, 1.1, 64.0), Color("a09e98"))
+			Kit.box(root, Vector3(fx + sx, top + 1.16, 0), Vector3(0.6, 0.12, 64.0), Color("b4b2ac"))
+			for i in 8:
+				var lz := -28.0 + i * 8.0
+				Kit.cyl(root, Vector3(fx + sx * 0.85, top + 1.6, lz), 0.05, 0.9, Color("2e333d"), -1.0, 6)
+				Kit.sphere(root, Vector3(fx + sx * 0.85, top + 2.15, lz), 0.14, Color("ffd9a0"), 0.7, 6, 0.3, 2.4)
+	if q > 1:
+		# a few tall vehicles crossing: their roofs and lights show over the parapet from the street
+		var vr := RandomNumberGenerator.new()
+		vr.seed = 36
+		var tints: Array[Color] = [Color("5a6f8a"), Color("a8442f"), Color("7a8a5a")]
+		for i in 4:
+			var vz := -26.0 + i * 15.0 + vr.randf_range(-3.0, 3.0)
+			var lane := -1.8 if i % 2 == 0 else 1.8
+			Kit.box(root, Vector3(fx + lane, top + 1.6, vz), Vector3(2.3, 3.0, 8.5), tints[i % tints.size()])
+			Kit.box(root, Vector3(fx + lane, top + 0.9, vz + (4.26 if i % 2 == 0 else -4.26)), Vector3(1.8, 0.25, 0.06), Color("ffcf7a"), 0.0, 0.5, 1.8)
+
 # ---- wires, bunting, string lights ---------------------------------------------------------------
 static func _overhead(root: Node3D, rng: RandomNumberGenerator, mood: Dictionary, prefix: String = "krm") -> void:
 	var palette: Array[Color] = [Color("ffd27a"), Color("ff9a4a"), Color("fff0c0"), Color("ff7a5a")]
@@ -335,7 +439,7 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	env.fog_light_color = mood["fog"]
 	env.fog_density = float(mood["fog_d"])
 	env.fog_sky_affect = 0.5
-	env.glow_enabled = true
+	env.glow_enabled = Settings.quality > 0   # Low: no glow
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.08
 	env.glow_hdr_threshold = 1.05
@@ -356,6 +460,16 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	refs["sky_mat"] = sky_mat
 	refs["sun"] = sun
 
+## Re-applies the parts of the look that depend on the Low/Medium/High setting.
+static func apply_quality(refs: Dictionary) -> void:
+	var env: Environment = refs.get("env")
+	if env != null:
+		env.glow_enabled = Settings.quality > 0
+	var road: ShaderMaterial = refs.get("road_mat")
+	if road != null:
+		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
+	_update_spill(refs)
+
 ## 0 = dry mood, 1 = full rain mood. Called while the drizzle fades in.
 static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	var mood: Dictionary = refs["mood"]
@@ -370,18 +484,22 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	env.ambient_light_energy = lerpf(float(mood["ambient_e"]), float(RAIN_MOOD["ambient_e"]), a)
 	env.fog_light_color = (mood["fog"] as Color).lerp(RAIN_MOOD["fog"], a)
 	env.fog_density = lerpf(float(mood["fog_d"]), float(RAIN_MOOD["fog_d"]), a)
+	env.adjustment_saturation = lerpf(1.12, float(RAIN_GRADE["saturation"]), a)
+	env.adjustment_contrast = lerpf(1.06, float(RAIN_GRADE["contrast"]), a)
 	sun.light_color = (mood["sun"] as Color).lerp(RAIN_MOOD["sun"], a)
 	sun.light_energy = lerpf(float(mood["sun_e"]), float(RAIN_MOOD["sun_e"]), a)
 	# wet road: darker and shinier
-	var road: StandardMaterial3D = refs["road_mat"]
-	road.roughness = lerpf(0.92, 0.22, a)
-	road.albedo_color = (refs["road_base_color"] as Color).lerp(Color("23252b"), a)
-	for p in refs.get("puddles", []):
-		(p as MeshInstance3D).visible = a > 0.05
-		((p as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.a = 0.78 * a
+	(refs["road_mat"] as ShaderMaterial).set_shader_parameter("wetness", a)
+	refs["wet"] = a
+	if a >= 0.98 and Settings.quality > 0:
+		_add_probe(refs)
+	_update_spill(refs)
+	var grime: ShaderMaterial = refs.get("grime_mat")
+	if grime != null:
+		grime.set_shader_parameter("wet", a)
 
-# ---- flood water and puddles ---------------------------------------------------------------------------
-static func _flood_and_puddles(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) -> void:
+# ---- flood water (puddles are in the road shader) ---------------------------------------------------------------------------
+static func _flood(root: Node3D, refs: Dictionary) -> void:
 	var wm := StandardMaterial3D.new()
 	wm.albedo_color = Color(0.30, 0.24, 0.17, 0.82)
 	wm.roughness = 0.06
@@ -397,28 +515,214 @@ static func _flood_and_puddles(root: Node3D, refs: Dictionary, rng: RandomNumber
 	flood.visible = false
 	root.add_child(flood)
 	refs["flood"] = flood
-	var puddles: Array = []
-	for i in 9:
-		var pm := StandardMaterial3D.new()
-		pm.albedo_color = Color(0.1, 0.12, 0.16, 0.0)
-		pm.roughness = 0.04
-		pm.metallic = 0.2
-		pm.metallic_specular = 1.0
-		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var pud := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = rng.randf_range(0.6, 1.8)
-		cm.bottom_radius = cm.top_radius
-		cm.height = 0.01
-		cm.radial_segments = 14
-		pud.mesh = cm
-		pud.scale = Vector3(1.0, 1.0, rng.randf_range(0.5, 0.9))
-		pud.position = Vector3(rng.randf_range(-22.0, 22.0), 0.012, rng.randf_range(-3.5, 3.5))
-		pud.material_override = pm
-		pud.visible = false
-		root.add_child(pud)
-		puddles.append(pud)
-	refs["puddles"] = puddles
+
+# ---- grime: rain streaks on facades, stained pavement -------------------------------------------------------
+## One transparent overlay mesh (one draw call) with a computed noise pattern, so nothing is textured and the
+## merged flat-colour geometry underneath is untouched. COLOR.r picks the surface: 0 = facade, 1 = pavement.
+## Low: pavement only. Medium: pavement and facades. High: adds a finer second noise layer.
+const GRIME_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float wet : hint_range(0.0, 1.0) = 0.0;
+uniform float detail : hint_range(0.0, 1.0) = 0.0;
+varying vec3 wpos;
+varying float kind;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	kind = COLOR.r;
+}
+void fragment() {
+	float a = 0.0;
+	if (kind < 0.5) {
+		// facade: streaks run downwards, so the noise is stretched along y; none on the ground floor
+		float n = vnoise(vec2(wpos.x * 3.2, wpos.y * 0.18)) * 0.7 + 0.3 * mix(0.5, vnoise(vec2(wpos.x * 9.0, wpos.y * 0.35)), detail);
+		a = smoothstep(0.5, 0.8, n) * 0.4 * clamp((wpos.y - 2.8) / 1.5, 0.0, 1.0);
+	} else {
+		// pavement: patchy stains, dirtier against the shop wall and along the gutter
+		float n = vnoise(wpos.xz * 0.8) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 3.1), detail);
+		float az = abs(wpos.z);
+		a = smoothstep(0.5, 0.85, n) * 0.3;
+		a += 0.25 * smoothstep(7.0, 7.9, az);
+		a += 0.3 * (1.0 - smoothstep(4.6, 5.2, az));
+	}
+	ALBEDO = vec3(0.07, 0.065, 0.06);
+	ALPHA = clamp(a * (1.0 + 0.4 * wet), 0.0, 0.7);
+}
+"""
+
+static func _grime(root: Node3D, refs: Dictionary, shops: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		_quad(st, Vector3(-29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 8.0), Vector3(-29.0, 0.13, side * 8.0), Color(1, 0, 0, 1))
+	if Settings.quality > 0:
+		for sh in shops:
+			var z: float = float(sh["side"]) * (8.0 - 0.012)
+			var x0: float = float(sh["x"]) - float(sh["bw"]) * 0.5
+			var x1: float = float(sh["x"]) + float(sh["bw"]) * 0.5
+			var h: float = sh["h"]
+			_quad(st, Vector3(x0, 3.0, z), Vector3(x1, 3.0, z), Vector3(x1, h, z), Vector3(x0, h, z), Color(0, 0, 0, 1))
+	var m := ShaderMaterial.new()
+	var sd := Shader.new()
+	sd.code = GRIME_SHADER
+	m.shader = sd
+	m.set_shader_parameter("detail", 1.0 if Settings.quality > 1 else 0.0)
+	m.set_shader_parameter("wet", 0.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	refs["grime"] = mi
+	refs["grime_mat"] = m
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	for v in [a, b, c, a, c, d]:
+		st.set_color(col)
+		st.add_vertex(v)
+
+# ---- stuck-on details: petals, stains, posters ----------------------------------------------------------------
+## Flat alpha quads from one generated atlas, all in one mesh (one draw call). Quads rather than `Decal` nodes:
+## the ground and facades are huge merged meshes and the Mobile renderer caps decals per mesh (UNVERIFIED limit).
+## Low: stains only. Medium: + petals at flower stalls + posters on 25% of buildings. High: more of each.
+static func _decals(root: Node3D, shops: Array, level_id: String) -> void:
+	var q := Settings.quality
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(level_id) + 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# oil and water stains on the road and pavement
+	var n_stain: int = [6, 10, 14][q]
+	for i in n_stain:
+		var side := -1.0 if rng.randf() < 0.5 else 1.0
+		var x := rng.randf_range(-23.0, 23.0)
+		if i % 2 == 0:
+			_decal_quad(st, Vector3(x, 0.014, rng.randf_range(-3.6, 3.6)), rng.randf_range(1.0, 2.2), rng.randf() * TAU, DecalAtlas.STAIN, true)
+		else:
+			_decal_quad(st, Vector3(x, 0.14, side * rng.randf_range(5.0, 7.4)), rng.randf_range(0.9, 1.8), rng.randf() * TAU, DecalAtlas.STAIN, true)
+	if q > 0:
+		# trampled petals in front of each flower stall and along the kerb
+		for p in Props.flower_points:
+			var zs := signf(p.z)
+			_decal_quad(st, Vector3(p.x, 0.136, p.z - zs * 1.1), 1.7, rng.randf() * TAU, DecalAtlas.PETALS, true)
+			_decal_quad(st, Vector3(p.x + rng.randf_range(-0.6, 0.6), 0.136, zs * 4.9), 1.2, rng.randf() * TAU, DecalAtlas.PETALS, true)
+			if q > 1:
+				_decal_quad(st, Vector3(p.x + rng.randf_range(1.0, 1.6), 0.136, p.z - zs * 0.7), 1.3, rng.randf() * TAU, DecalAtlas.PETALS, true)
+		# posters on the wall piers between shop openings
+		var chance := 0.25 if q == 1 else 0.5
+		for sh in shops:
+			if rng.randf() < chance:
+				var pier := -1.0 if rng.randf() < 0.5 else 1.0
+				var px: float = float(sh["x"]) + pier * (float(sh["bw"]) * 0.5 - 0.3)
+				var side2: float = sh["side"]
+				var tile := DecalAtlas.POSTER_A if rng.randf() < 0.5 else DecalAtlas.POSTER_B
+				_decal_quad(st, Vector3(px, 1.7 + rng.randf_range(-0.15, 0.25), side2 * (8.0 - 0.015)), 0.6, rng.randf_range(-0.08, 0.08), tile, false)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = DecalAtlas.texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.9
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+## A square quad of side `size`. Flat quads lie on the ground (`rot` = yaw, normal up). Upright quads face the
+## street (toward z = 0) with `rot` as a small tilt.
+static func _decal_quad(st: SurfaceTool, c: Vector3, size: float, rot: float, tile: int, flat: bool) -> void:
+	var r: Rect2 = DecalAtlas.uv(tile)
+	var h := size * 0.5
+	var corners := [Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]
+	var pts: Array[Vector3] = []
+	var uvs: Array[Vector2] = []
+	var normal := Vector3.UP
+	if not flat:
+		normal = Vector3(0, 0, -signf(c.z))
+	for k in 4:
+		var l: Vector2 = corners[k]
+		if flat:
+			pts.append(c + Basis(Vector3.UP, rot) * Vector3(l.x, 0.0, l.y))
+		else:
+			# upright: local x runs along the street, local y is up (v runs the other way)
+			pts.append(c + Basis(Vector3(0, 0, 1), rot) * Vector3(l.x, -l.y, 0.0))
+		uvs.append(r.position + Vector2((l.x / size + 0.5) * r.size.x, (l.y / size + 0.5) * r.size.y))
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(normal)
+		st.set_uv(uvs[i])
+		st.add_vertex(pts[i])
+
+# ---- reflection probe for the wet road ---------------------------------------------------------------------
+## One ReflectionProbe, added the first time the rain mood is fully in (so it captures the grey wet look,
+## not the dry sunset) and updated once. Medium/High only; never created on levels where it does not rain.
+## The capture renders the scene 6 times once, so expect a brief hitch at that moment (not measured).
+static func _add_probe(refs: Dictionary) -> void:
+	var world: Node3D = refs.get("world")
+	if world == null or refs.has("probe"):
+		return
+	var pr := ReflectionProbe.new()
+	pr.size = Vector3(56.0, 10.0, 18.0)
+	pr.position = Vector3(0.0, 3.5, 0.0)
+	pr.box_projection = true
+	pr.ambient_mode = ReflectionProbe.AMBIENT_DISABLED   # reflections only: leave the scene's ambient light alone
+	pr.update_mode = ReflectionProbe.UPDATE_ONCE
+	world.add_child(pr)
+	refs["probe"] = pr
+
+# ---- shop light spilling onto wet ground -----------------------------------------------------------------
+## One mesh (one draw call) of soft warm streaks in front of every shop opening, on the pavement and a
+## little way onto the road. Hidden when dry and on Low; fades in with the rain.
+static func _spill(root: Node3D, refs: Dictionary, shops: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var warm := Color(1.0, 0.78, 0.42)
+	for sh in shops:
+		var x: float = sh["x"]
+		var side: float = sh["side"]
+		var w: float = float(sh["w"]) * 0.9
+		# pavement part: bright at the shop, gone at the kerb
+		_streak(st, x, side * 7.9, side * 4.7, 0.135, w, w * 0.65, Color(warm, 0.9), Color(warm, 0.0))
+		# road part: fainter, tapering
+		_streak(st, x, side * 4.45, side * 1.9, 0.02, w * 0.7, w * 0.4, Color(warm, 0.45), Color(warm, 0.0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(1, 1, 1, 0.0)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	root.add_child(mi)
+	refs["spill_streaks"] = mi
+	refs["spill_mat"] = m
+
+static func _streak(st: SurfaceTool, x: float, z0: float, z1: float, y: float, w0: float, w1: float, c0: Color, c1: Color) -> void:
+	var v := [Vector3(x - w0 * 0.5, y, z0), Vector3(x + w0 * 0.5, y, z0), Vector3(x + w1 * 0.5, y, z1), Vector3(x - w1 * 0.5, y, z1)]
+	var c := [c0, c0, c1, c1]
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_color(c[i])
+		st.add_vertex(v[i])
+
+static func _update_spill(refs: Dictionary) -> void:
+	var mi: MeshInstance3D = refs.get("spill_streaks")
+	if mi == null:
+		return
+	var a: float = float(refs.get("wet", 0.0))
+	mi.visible = Settings.quality > 0 and a > 0.05
+	# with a real reflection probe in place the fake streaks are dialled back so they do not stack on it
+	(refs["spill_mat"] as StandardMaterial3D).albedo_color.a = (0.35 if refs.has("probe") else 0.55) * a
 
 # ---- invisible walls so the player stays in the block ------------------------------------------------------------
 static func _boundaries(root: Node3D) -> void:

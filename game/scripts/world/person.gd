@@ -13,6 +13,7 @@ const Batcher := preload("res://scripts/world/batcher.gd")
 var spec: Dictionary = {}
 var walk_amount := 0.0      # 0 idle .. 1 walking
 var talking := false
+var pose := ""              # "" | "sort" (bent over goods) | "headload" (carrying a bundle on the head)
 var look_at_point: Variant = null   # Vector3 or null
 var _t := 0.0
 var _phase := 0.0
@@ -198,6 +199,9 @@ func _accessory(a: String, top: Color, bottom: Color, skin: Color, hair: Color, 
 				Kit.sphere(_head, Vector3(-0.08 + i * 0.032, 0.13 - absf(i - 2.5) * 0.012, -0.12), 0.025, Color("fffaf0"), 1.0, 6, 0.6, 0.3)
 		"bindi":
 			Kit.sphere(_head, Vector3(0, 0.06, 0.145), 0.014, Color("c01818"), 1.0, 6)
+		"bundle":
+			Kit.sphere(_head, Vector3(0, 0.2, 0), 0.17, Color("c9a35a"), 0.7, 8)
+			Kit.box(_head, Vector3(0, 0.3, 0), Vector3(0.16, 0.05, 0.16), Color("8a5a35"))
 		"notebook":
 			var nb := Kit.box(_arm_r, Vector3(0, -0.52, 0.06), Vector3(0.12, 0.16, 0.025), Color("f0c36a"))
 			nb.rotation.x = -0.3
@@ -223,6 +227,15 @@ func _process(delta: float) -> void:
 		_head.rotation.x = lerpf(_head.rotation.x, 0.0, 0.1)
 		_arm_l.rotation.x = lerpf(_arm_l.rotation.x, 0.0, 0.1)
 		_arm_r.rotation.x = lerpf(_arm_r.rotation.x, 0.0, 0.1)
+	# idle variety: sorting goods, or carrying a bundle on the head
+	if pose == "sort" and walk_amount < 0.1 and not talking:
+		_torso.rotation.x = lerpf(_torso.rotation.x, 0.4, 0.1)
+		_arm_l.rotation.x = -1.0 + sin(_t * 3.0 + _phase) * 0.3
+		_arm_r.rotation.x = -1.0 + sin(_t * 3.0 + _phase + PI) * 0.3
+		_head.rotation.x = 0.25
+	elif pose == "headload":
+		_arm_l.rotation.x = -2.7
+		_arm_r.rotation.x = -2.7
 	# head follows the look target (the player) a little
 	if look_at_point != null and _head:
 		var p: Vector3 = look_at_point

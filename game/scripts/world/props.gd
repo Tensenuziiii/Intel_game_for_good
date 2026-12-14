@@ -22,7 +22,14 @@ static func _wheel(parent: Node, pos: Vector3, r: float, w: float) -> void:
 	hub.rotation.z = PI / 2.0
 
 # ---- stalls and carts -----------------------------------------------------------------
+## Where stalls were placed this level (read by the sound set-up; cleared by Street.build).
+static var stall_points: Array[Vector3] = []
+static var flower_points: Array[Vector3] = []
+
 static func stall(parent: Node, pos: Vector3, yaw: float, kind: String, seed_i: int = 1) -> Node3D:
+	stall_points.append(pos)
+	if kind == "flowers":
+		flower_points.append(pos)
 	var n := _node(parent, pos, yaw)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i * 977
@@ -37,10 +44,18 @@ static func stall(parent: Node, pos: Vector3, yaw: float, kind: String, seed_i: 
 	var ca: Color = CANVAS[rng.randi() % CANVAS.size()]
 	var cb := Color("f6f0e0")
 	for i in 9:
-		var strip := Kit.box(n, Vector3(-1.4 + i * 0.35, 2.25, 0.5), Vector3(0.35, 0.04, 2.2), ca if i % 2 == 0 else cb)
-		strip.rotation.x = 0.17
+		# Medium/High: the cloth sags between the poles and no two strips lie quite alike
+		var t := (i - 4) / 4.0
+		var sag := 0.07 * (1.0 - t * t) if Settings.quality > 0 else 0.0
+		var strip := Kit.box(n, Vector3(-1.4 + i * 0.35, 2.25 - sag, 0.5), Vector3(0.35, 0.04, 2.2), ca if i % 2 == 0 else cb)
+		strip.rotation.x = 0.17 + (sin(i * 2.3 + seed_i) * 0.03 if Settings.quality > 0 else 0.0)
 	var valance := Kit.box(n, Vector3(0, 2.07, -0.58), Vector3(3.15, 0.18, 0.04), ca)
 	valance.rotation.x = 0.0
+	if Settings.quality > 1:
+		# High: a brick tied on a rope at each end holds the tarp down
+		for sx in [-1.5, 1.5]:
+			Kit.box(n, Vector3(sx, 1.9, -0.6), Vector3(0.02, 0.3, 0.02), Color("3a3326"))
+			Kit.box(n, Vector3(sx, 1.72, -0.6), Vector3(0.14, 0.07, 0.09), Color("9a5a44"))
 	match kind:
 		"flowers":
 			_flower_goods(n, rng)
@@ -409,13 +424,28 @@ static func crate_stack(parent: Node, pos: Vector3, yaw: float = 0.0, count: int
 	Kit.collider(n, Vector3(0, 0.4, 0), Vector3(0.9, 0.8, 1.2))
 	return n
 
+## A leaning pile of slumped grain/flower sacks with folded necks. Low: plain mounds; Medium: necks and
+## mixed colours; High: one extra sack on top. The pile is built from the seed, so it never changes.
 static func sacks(parent: Node, pos: Vector3, count: int = 4, seed_i: int = 1) -> Node3D:
 	var n := _node(parent, pos, 0.0)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i
-	for i in count:
-		var s := Kit.sphere(n, Vector3((i % 2) * 0.55, 0.22 + (i / 2) * 0.35, (i / 2) * 0.1), 0.3, Color("d9c79a").darkened(rng.randf() * 0.1), 0.7, 8)
+	var palette: Array[Color] = [Color("d9c79a"), Color("c9b48a"), Color("d9c79a"), Color("e8e2cf"), Color("8fa4b8"), Color("9db38a")]
+	var total := count + (1 if Settings.quality > 1 else 0)
+	for i in total:
+		var row := int(i * 0.5)
+		var c: Color = palette[rng.randi() % palette.size()] if Settings.quality > 0 else Color("d9c79a")
+		if row == 0:
+			c = c.darkened(0.12)   # bottom row is grubby from the wet pavement
+		var x := (i % 2) * 0.55 + row * 0.12 + rng.randf_range(-0.06, 0.06)
+		var y := 0.22 + row * 0.33
+		var z := row * 0.1 + rng.randf_range(-0.05, 0.05)
+		var s := Kit.sphere(n, Vector3(x, y, z), 0.3, c.darkened(rng.randf() * 0.1), 0.7, 8)
 		s.scale = Vector3(1.0, 0.72, 0.78)
+		s.rotation = Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(-0.6, 0.6), rng.randf_range(-0.2, 0.2))
+		if Settings.quality > 0:
+			var neck := Kit.cyl(n, Vector3(x, y + 0.24, z), 0.07, 0.14, c.darkened(0.15), 0.04, 6)
+			neck.rotation = Vector3(rng.randf_range(-0.3, 0.3), 0.0, rng.randf_range(-0.4, 0.4))
 	Kit.collider(n, Vector3(0.25, 0.3, 0.0), Vector3(1.0, 0.6, 0.7))
 	return n
 
