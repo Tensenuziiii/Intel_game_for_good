@@ -11,6 +11,7 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
+const KrmGate := preload("res://scripts/world/krm_gate.gd")
 
 const STREET_E := 26.0      # far end of the approach street (the barricade; jam vehicles appear from behind it)
 const STREET_W := -2.0      # where the approach street opens into the plaza
@@ -134,27 +135,11 @@ static func _masses(root: Node3D, rng: RandomNumberGenerator) -> void:
 	_mass(root, WORLD_X0, 4.0, 24.0, WORLD_Z1, 12.0, f[6])
 	_mass(root, WORLD_X0, HALL_END - 0.25, WORLD_Z0, WORLD_Z1, 12.0, f[5])
 
-# ---- the heritage gate ---------------------------------------------------------------------------------------
+# ---- the heritage gate (visuals live in krm_gate.gd; only the colliders are here) ----------------------------------------------
 static func _gate(root: Node3D) -> void:
-	var red := Color("c9553d")
-	var white := Color("e8e2d4")
-	var tile := Color("b9553a")
 	for s in [-1.0, 1.0]:
-		var c := Vector3(GATE_X - 1.8, 4.5, s * 5.4)
-		Kit.box(root, c, Vector3(3.6, 9.0, 7.2), red)
-		Kit.collider(root, c, Vector3(3.6, 9.0, 7.2))
-		# tower, pyramid roof and finial
-		Kit.box(root, Vector3(GATE_X - 1.8, 7.0, s * 6.6), Vector3(3.6, 14.0, 3.6), red)
-		var roof := Kit.cyl(root, Vector3(GATE_X - 1.8, 15.2, s * 6.6), 2.9, 2.4, tile, 0.12, 4)
-		roof.rotation.y = PI / 4.0
-		Kit.sphere(root, Vector3(GATE_X - 1.8, 16.6, s * 6.6), 0.22, Color("8a3a28"), 1.0, 6)
-		# white stone bands across the facade front
-		for y in [3.2, 6.6, 9.2]:
-			Kit.box(root, Vector3(GATE_X + 0.04, y, s * 5.4), Vector3(0.1, 0.5, 7.4), white)
-	# the lintel over the arch, the passage walls are the two blocks above
-	Kit.box(root, Vector3(GATE_X - 1.8, 6.7, 0.0), Vector3(3.6, 4.6, 3.6), red)
-	Kit.box(root, Vector3(GATE_X + 0.04, 8.2, 0.0), Vector3(0.2, 1.4, 1.4), white)      # clock
-	Kit.cyl(root, Vector3(GATE_X + 1.0, 5.0, -8.6), 0.05, 10.0, Color("2e333d"), -1.0, 6)  # flag pole
+		Kit.collider(root, Vector3(GATE_X - 1.8, 4.5, s * 5.4), Vector3(3.6, 9.0, 7.2))   # the wall block beside the 3.6 m passage
+	KrmGate.build(root, GATE_X)
 
 # ---- the arched market hall behind the gate -------------------------------------------------------------------
 static func _hall(root: Node3D) -> void:
@@ -169,11 +154,6 @@ static func _hall(root: Node3D) -> void:
 	Kit.box(root, Vector3(HALL_END, 4.0, 0.0), Vector3(0.5, 8.0, 18.5), wall)
 	Kit.collider(root, Vector3(HALL_END, 4.0, 0.0), Vector3(0.5, 8.0, 18.5))
 	Kit.box(root, Vector3(cx, 8.2, 0.0), Vector3(len, 0.4, 18.5), Color("5a5a5e"))
-	# roof bays: simple blocks for now, real barrel vaults come with the zone work
-	var bays := 4
-	for i in bays:
-		var bx := x0 - (len / bays) * (i + 0.5)
-		Kit.box(root, Vector3(bx, 9.0, 0.0), Vector3(len / bays - 0.4, 1.4, 18.5), Color("3d8a92"))
 
 # ---- the flyover over the flower market ----------------------------------------------------------------------------
 static func _flyover(root: Node3D) -> void:
