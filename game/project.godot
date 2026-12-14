@@ -17,10 +17,10 @@ config/icon="res://icon.svg"
 
 [autoload]
 
-ContentDB="*uid://ci3i1x5gmd1v7"
-AiClient="*uid://dudasuffu7adn"
-GameState="*uid://bjdokswiq4vgt"
-SaveGame="*uid://dqhwg7ooddj2q"
+ContentDB="*res://autoload/content_db.gd"
+AiClient="*res://autoload/ai_client.gd"
+GameState="*res://autoload/game_state.gd"
+SaveGame="*res://autoload/save_game.gd"
 Settings="*res://autoload/settings.gd"
 UI="*res://autoload/ui.gd"
 Sfx="*res://autoload/sfx.gd"

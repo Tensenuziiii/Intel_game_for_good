@@ -23,6 +23,9 @@ const ZONE_HINTS: Dictionary = {
 	"manholes": "The sewer manholes in the road.",
 	"side_lanes": "The narrow lanes off the main road.",
 	"shop_fronts": "The shop fronts and their customers.",
+	"footpath": "The footpath from the bus stop to the college gate.",
+	"gate_crossing": "The stretch of road in front of the college gate.",
+	"bus_stop": "The bus stop across the road from the college.",
 }
 
 var level: Dictionary = {}

@@ -33,32 +33,24 @@ Invoke-RestMethod http://127.0.0.1:8765/telemetry
 
 ## Hitesh's open points, from the AI/scoring side
 
-**1. Unlock rule: best single attempt, never a sum.** This is my recommendation as the
-scoring owner, and it's what `rules.unlocks_next()` implements. The service scores each
-`/solution/evaluate` call on its own and keeps no running total. Summing would break the
-design: submitting the same 2-of-3 plan twice would unlock **every** level.
+**1. Unlock rule: best single attempt, never a sum.** `rules.unlocks_next()` compares the
+best single attempt with the level's `unlock_next_at`; the service never adds attempts up.
+The game does the same (`game/autoload/game_state.gd`).
 
-| Level | 2 of 3 scores | Unlock at | 2-of-3 tries to unlock if summed | 1-of-3 tries if summed |
-|---|---|---|---|---|
-| krm_l1 | 250 | 400 | 2 | 4 |
-| krm_l2 | 275 | 450 | 2 | 5 |
-| krm_l3 | 300 | 500 | 2 | 5 |
-| spr_l1 | 275 | 450 | 2 | 5 |
-
-**Vignesh still needs to confirm** that progression compares the best attempt. No
-contract change is needed: the game already gets `points` per attempt.
-
-**2. 3 of 3 to unlock, aiming for 2-3 tries.** Tests confirm every level's perfect plan
-scores the maximum and unlocks, and that two 2-of-3 attempts never unlock. To help a
-player get from 2 to 3 without giving it away, the service now:
+**2. 100 points unlocks the next level (Anirudh's call, Dec 14; Hitesh and Vignesh to confirm).** Every playable level now
+has `unlock_next_at: 100`, so meeting one of the three needs is enough to move on: KR Market
+L1 opens KR Market L2 and CMR IT College, and L2 opens L3. The full 500+ score is still there
+to chase. This replaces Hitesh's earlier "3 of 3 to unlock" balance, so his
+`docs/scoring_balance.md` needs updating. To help players reach the full score without giving
+it away, the service:
 - says in a requirement's `why` when the right card was placed **in the wrong zone**
   ("Part of your plan points at this, but not in the place that needs it"), matching
-  tutorial line T8. This makes levels a little easier; **watch it in playtests**;
+  tutorial line T8;
 - mentions decoy cards the player used ("didn't help with the cause"), Hitesh's tuning
   knob 4;
 - hints at what's still open in the feedback, without naming the card or zone.
 
-To measure the "2-3 tries" target, see *Playtests* below.
+To measure how players do, see *Playtests* below.
 
 **3. Level 2's weak source:** Hitesh's content (`content/facts/`); not touched here.
 

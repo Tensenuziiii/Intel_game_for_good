@@ -16,7 +16,22 @@ func _draw() -> void:
 	var line := Color("c8c4b0")
 	draw_rect(r, ground)
 	var id := zone_id
-	if "junction" in id:
+	if "footpath" in id:
+		draw_rect(Rect2(0, s.y * 0.62, s.x, s.y * 0.38), road)
+		for i in 9:
+			draw_rect(Rect2(4 + i * (s.x - 8) / 9.0, 8, (s.x - 8) / 9.0 - 4, s.y * 0.5), Color("6f6a62"))
+	elif "gate" in id:
+		draw_rect(Rect2(0, s.y * 0.38, s.x, s.y * 0.62), road)
+		draw_rect(Rect2(0, 0, s.x, s.y * 0.3), Color("4a4f5c"))
+		draw_rect(Rect2(s.x * 0.4, 0, s.x * 0.2, s.y * 0.3), Color("2a3350"))
+		for i in 9:
+			draw_rect(Rect2(8 + i * s.x / 9.0, s.y * 0.68, 14, 2), line)
+	elif "bus" in id:
+		draw_rect(Rect2(0, 0, s.x, s.y * 0.6), road)
+		draw_rect(Rect2(s.x * 0.3, s.y * 0.66, s.x * 0.4, s.y * 0.1), Color("3d7bd6"))
+		draw_rect(Rect2(s.x * 0.32, s.y * 0.76, 3, s.y * 0.2), Color("c8c4b0"))
+		draw_rect(Rect2(s.x * 0.68 - 3, s.y * 0.76, 3, s.y * 0.2), Color("c8c4b0"))
+	elif "junction" in id:
 		draw_rect(Rect2(0, s.y * 0.32, s.x, s.y * 0.36), road)
 		draw_rect(Rect2(s.x * 0.42, 0, s.x * 0.16, s.y), road)
 		for i in 5:

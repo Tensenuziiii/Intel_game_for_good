@@ -20,6 +20,9 @@ const LOOKS: Dictionary = {
 	"repair_counter": {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "long", "top": Color("7d4fa3"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["glasses", "dupatta", "lanyard"]},
 	"cart_puller": {"skin": Color("7a4c30"), "hair": Color("15110e"), "hair_style": "none", "top": Color("d8d2c0"), "bottom": Color("3a4a6a"), "outfit": "vest_tee", "accessories": ["towel"]},
 	"tea_stall": {"skin": Color("a06b46"), "hair": Color("9a9a9a"), "hair_style": "bun", "top": Color("c44a3a"), "bottom": Color("e0b43a"), "outfit": "saree", "female": true, "accessories": ["bindi", "apron"]},
+	"student_commuter": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("7a5ad0"), "bottom": Color("2d3a5a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "lanyard", "dupatta"]},
+	"gate_guard": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "cap", "top": Color("3a4f7a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "stocky": true, "accessories": ["moustache", "lanyard"]},
+	"bus_driver": {"skin": Color("9a6440"), "hair": Color("15110e"), "hair_style": "short", "top": Color("b9a46a"), "bottom": Color("3a3f4a"), "outfit": "shirt", "accessories": ["moustache", "towel"]},
 	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
 }
 
@@ -50,6 +53,7 @@ static func build(level_id: String, root: Node3D, refs: Dictionary) -> Dictionar
 		"krm_l2": return _krm_l2(root, refs)
 		"krm_l3": return _krm_l3(root, refs)
 		"spr_l1": return _spr_l1(root, refs)
+		"cmr_l1": return _cmr_l1(root, refs)
 		_: return _krm_l1(root, refs)
 
 static func _spot(pos: Vector3, face: Vector3) -> Dictionary:
@@ -118,6 +122,7 @@ static func _jam(root: Node3D, refs: Dictionary, with_van: bool) -> void:
 	Props.scooter(jam, Vector3(22.0, 0, 0.0), -PI / 2.0, Color("2f9e8f"))
 	if with_van:
 		Props.van(jam, Vector3(11.0, 0, 1.6), PI / 2.0, Color("eceff4"), "")
+	Kit.set_solid(jam, false)   # solid only once it shows up (see weather.gd)
 	refs["jam"] = jam
 
 # ---- KR Market, level 1: evening after the rain ----------------------------------------------------------------------
@@ -202,6 +207,7 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	_jam(root, refs, false)
 	(refs["jam"] as Node3D).visible = true
 	(refs["jam"] as Node3D).position = Vector3.ZERO
+	Kit.set_solid(refs["jam"], true)
 	_walkers(root, refs, 7, 21)
 	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
 
@@ -287,4 +293,38 @@ static func _spr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	Props.scooter(root, Vector3(18.0, 0.12, -5.4), 0.2, Color("2563b8"))
 	Props.scooter(root, Vector3(19.0, 0.12, -5.6), -0.1, Color("c0392b"))
 	_walkers(root, refs, 6, 41)
+	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+# ---- CMR IT College, level 1: nine o'clock at the gate ----------------------------------------------------
+## The college (wall and gate, built in street.gd) is on the north side, z < 0. The bus stop, shops and
+## the broken, bike-blocked footpath are on the south side. A city bus is already stopped in the lane.
+static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
+	var spots: Dictionary = {}
+	# Nagaraj at the gate
+	spots["gate_guard"] = _spot(Vector3(4.9, 0.12, -6.9), Vector3(4.9, 0, -3.0))
+	# the bus stop across the road, and the city bus stopped in the lane beside it (no bus bay)
+	Props.bus_stop(root, Vector3(-10.0, 0.12, 6.4), 0.0)
+	Props.bus(root, Vector3(-9.6, 0.0, 2.5), PI / 2.0, Color("3d7bd6"), "CITY BUS")
+	spots["bus_driver"] = _spot(Vector3(-15.6, 0.12, 5.0), Vector3(-15.0, 0, 2.5))
+	# the footpath from the bus stop to the crossing point: broken slabs and parked two-wheelers
+	var cracked := Color("4c4842")
+	for i in 7:
+		var bx := -5.0 + i * 2.0
+		var slab := Kit.box(root, Vector3(bx, Street.KERB_H + 0.004, 5.6 + (i % 2) * 0.7), Vector3(1.1, 0.01, 0.8), cracked)
+		slab.rotation.y = 0.2 * float(i % 3 - 1)
+	Kit.box(root, Vector3(0.6, Street.KERB_H - 0.03, 6.0), Vector3(1.2, 0.08, 1.0), Color("17161a"))   # missing slab
+	for k in 6:
+		Kit.box(root, Vector3(0.0 + (k % 3) * 0.45, Street.KERB_H + 0.05, 5.2 + (k / 3) * 1.3), Vector3(0.22, 0.12, 0.18), Color("8a857b"))
+	Kit.cyl(root, Vector3(1.4, Street.KERB_H + 0.3, 5.5), 0.22, 0.6, Color("e8873a"), 0.04, 8)   # a cone by the hole
+	var bike_cols: Array[Color] = [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a"), Color("30343c")]
+	for i in 8:
+		Props.scooter(root, Vector3(-4.2 + i * 1.5, Street.KERB_H, 5.5), PI + (i % 2) * 0.25, bike_cols[i % bike_cols.size()])
+	# Divya, stuck behind the bikes on the broken footpath
+	spots["student_commuter"] = _spot(Vector3(-1.4, 0.12, 7.0), Vector3(-1.4, 0, 3.0))
+	# daily life: a juice cart, an auto waiting near the gate, students walking
+	Props.cart(root, Vector3(10.5, 0.12, 6.0), 0.0, "veg", 51)
+	_bg_vendor(root, Vector3(10.5, 0.12, 7.1), -1.0, 3, refs)
+	Props.auto(root, Vector3(13.5, 0.0, -2.6), PI / 2.0)
+	_jam(root, refs, false)
+	_walkers(root, refs, 8, 51)
 	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}

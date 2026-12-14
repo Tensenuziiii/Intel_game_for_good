@@ -145,6 +145,7 @@ static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", s
 # ---- vehicles -----------------------------------------------------------------------
 static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a")) -> Node3D:
 	var n := _node(parent, pos, yaw)
+	n.set_meta("half_len", 1.5)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.1), 1.5, 0.5)
 	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), Color("1e2127"))
 	Kit.box(n, Vector3(0, 0.55, -1.0), Vector3(0.7, 0.45, 0.8), body)      # nose
@@ -168,6 +169,7 @@ static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0
 
 static func van(parent: Node, pos: Vector3, yaw: float, body: Color = Color("eceff4"), label: String = "") -> Node3D:
 	var n := _node(parent, pos, yaw)
+	n.set_meta("half_len", 2.3)
 	Kit.blob_shadow(n, Vector3(0, 0, 0), 2.3, 0.5)
 	Kit.box(n, Vector3(0, 1.2, 0.5), Vector3(2.0, 1.7, 3.1), body)
 	Kit.box(n, Vector3(0, 0.85, -1.55), Vector3(1.9, 1.0, 1.0), body)
@@ -188,6 +190,7 @@ static func van(parent: Node, pos: Vector3, yaw: float, body: Color = Color("ece
 
 static func truck(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	var n := _node(parent, pos, yaw)
+	n.set_meta("half_len", 3.7)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.5), 2.8, 0.5)
 	Kit.box(n, Vector3(0, 1.3, -2.4), Vector3(2.3, 1.7, 1.7), Color("2563b8"))
 	Kit.box(n, Vector3(0, 1.9, -3.1), Vector3(2.0, 0.8, 0.08), Color("1f2a38"))
@@ -208,8 +211,35 @@ static func truck(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	Kit.collider(n, Vector3(0, 1.3, 0.5), Vector3(2.5, 2.6, 7.2))
 	return n
 
+## A city or college bus, about 10.5 m long. Faces -Z in local space; the door is on the left (-X).
+static func bus(parent: Node, pos: Vector3, yaw: float, body: Color = Color("3d7bd6"), label: String = "") -> Node3D:
+	var n := _node(parent, pos, yaw)
+	n.set_meta("half_len", 5.4)
+	Kit.blob_shadow(n, Vector3(0, 0, 0), 5.4, 0.5)
+	Kit.box(n, Vector3(0, 1.75, 0), Vector3(2.5, 2.7, 10.4), body)
+	Kit.box(n, Vector3(0, 0.62, 0), Vector3(2.52, 0.5, 10.42), Color("e8e4d6"))      # lower band
+	Kit.box(n, Vector3(0, 2.3, 0.4), Vector3(2.54, 0.85, 8.4), Color("1f2a38"))       # side windows
+	Kit.box(n, Vector3(0, 2.1, -5.21), Vector3(2.3, 1.3, 0.04), Color("1f2a38"))      # windscreen
+	Kit.box(n, Vector3(0, 3.12, 0), Vector3(2.3, 0.1, 10.0), body.darkened(0.15))     # roof
+	Kit.box(n, Vector3(0, 0.45, -5.24), Vector3(2.4, 0.25, 0.15), Color("30343c"))   # bumper
+	Kit.box(n, Vector3(-1.27, 1.45, -3.9), Vector3(0.04, 2.3, 1.1), Color("2a2d34"))  # front door, kerb side
+	Kit.box(n, Vector3(-1.27, 1.45, 2.6), Vector3(0.04, 2.3, 1.1), Color("2a2d34"))   # rear door
+	for sx in [-0.85, 0.85]:
+		Kit.sphere(n, Vector3(sx, 0.85, -5.25), 0.12, Color("fff3c0"), 1.0, 8, 0.3, 0.8)
+	if label != "":
+		Kit.box(n, Vector3(0, 2.86, -5.22), Vector3(1.9, 0.34, 0.03), Color("14161c"))   # destination board
+		Kit.label3d(n, Vector3(0, 2.86, -5.25), label, 28, Color("ffb347"), PI, 0.01)
+		Kit.label3d(n, Vector3(1.28, 1.15, 0.6), label, 44, Color("1f2a38"), PI / 2.0, 0.011)
+		Kit.label3d(n, Vector3(-1.28, 1.15, 0.6), label, 44, Color("1f2a38"), -PI / 2.0, 0.011)
+	for sz in [-3.4, 3.2]:
+		_wheel(n, Vector3(-1.2, 0.5, sz), 0.5, 0.3)
+		_wheel(n, Vector3(1.2, 0.5, sz), 0.5, 0.3)
+	Kit.collider(n, Vector3(0, 1.5, 0), Vector3(2.6, 3.0, 10.6))
+	return n
+
 static func tempo(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 	var n := _node(parent, pos, yaw)
+	n.set_meta("half_len", 2.2)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.3), 1.8, 0.5)
 	Kit.box(n, Vector3(0, 1.0, -1.1), Vector3(1.6, 1.4, 1.2), Color("2f8f6a"))
 	Kit.box(n, Vector3(0, 1.3, -1.72), Vector3(1.4, 0.6, 0.05), Color("1f2a38"))
@@ -230,6 +260,7 @@ static func tempo(parent: Node, pos: Vector3, yaw: float) -> Node3D:
 
 static func scooter(parent: Node, pos: Vector3, yaw: float, c: Color = Color("c0392b")) -> Node3D:
 	var n := _node(parent, pos, yaw)
+	n.set_meta("half_len", 0.9)
 	Kit.blob_shadow(n, Vector3.ZERO, 0.9, 0.45)
 	Kit.box(n, Vector3(0, 0.5, 0.15), Vector3(0.38, 0.35, 1.0), c)
 	Kit.box(n, Vector3(0, 0.74, 0.35), Vector3(0.34, 0.1, 0.6), Color("1e2127"))

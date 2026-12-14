@@ -1,0 +1,236 @@
+{
+  "id": "cmr_l1",
+  "society": "it",
+  "title": "Nine o'clock at the gate",
+  "intro_text": "A weekday morning on ITPL Main Road, outside CMR Institute of Technology. Classes start at nine. Students, buses and office traffic all arrive at the same time. Nobody will tell you what is wrong, so talk to people and keep your eyes open.",
+  "hidden_problem": {
+    "root_cause": "There is no safe way to walk to the college gate at class time. The footpath is broken and blocked by parked two-wheelers, there is no crossing at the gate, and buses stop in the traffic lane because there is no bus bay. So every morning students walk and cross between moving vehicles, and the road jams.",
+    "chain": [
+      "the footpath from the bus stop to the gate is broken and blocked by parked two-wheelers",
+      "students walk on the road instead, next to buses and cars",
+      "there is no zebra crossing or signal at the gate, so they cross wherever traffic slows",
+      "with no bus bay, city and college buses stop in the lane at the same time, just before nine",
+      "the road narrows to one lane, traffic jams, and near misses happen every morning",
+      "students reach class late and stressed, and the jam spreads down the main road"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "student_commuter",
+      "name": "Divya",
+      "persona": "A second-year engineering student, about nineteen, who comes by metro and bus every morning and walks the last stretch. Friendly, quick and a little stressed about attendance. Talks about her commute in plain, practical words. Never says what the city should build, and never blames other students.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "From the bus stop I should walk on the footpath. But half of it is broken, and the rest has bikes parked on it. So I walk on the road, with buses right behind me.",
+          "reveals_clue": "clue_footpath_blocked"
+        },
+        {
+          "id": "s2",
+          "text": "First class is at nine. Five minutes late and I'm marked absent, so everyone runs."
+        },
+        {
+          "id": "s3",
+          "text": "My parents call me every morning to ask if I reached safely. Every single morning."
+        }
+      ],
+      "will_not_say": [
+        "what should be built to fix it",
+        "anything about zebra crossings or signals",
+        "that the buses cause the jam"
+      ],
+      "scripted_lines": [
+        "Sorry, sorry, I'm late for class!",
+        "Do you know if the nine o'clock lab is cancelled? No? Okay.",
+        "Every morning it's the same rush here.",
+        "The metro is fast. It's the last bit that takes forever.",
+        "Are you new here? The canteen dosa is the best thing on campus."
+      ]
+    },
+    {
+      "id": "gate_guard",
+      "name": "Nagaraj",
+      "persona": "A security guard in his fifties who has watched the college gate for years. Calm, fatherly and proud of the students, a bit tired of the morning chaos. Speaks simply. Describes what he sees at the gate every morning, but never says what should be built or changed.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "At ten to nine, everybody comes at once. There's no zebra crossing here, no signal, nothing. They just cross wherever the cars slow down.",
+          "reveals_clue": "clue_no_crossing"
+        },
+        {
+          "id": "s2",
+          "text": "I blow my whistle, but I'm one man and this is a main road."
+        },
+        {
+          "id": "s3",
+          "text": "In the evening it's calmer. Everyone leaves at different times."
+        }
+      ],
+      "will_not_say": [
+        "what should be built to fix it",
+        "that the footpath is the cause",
+        "that the buses cause the jam"
+      ],
+      "scripted_lines": [
+        "Good morning! ID card, please. Okay, okay, go.",
+        "Slowly, slowly! The class won't run away.",
+        "I have been at this gate for many years.",
+        "Morning time is the hardest. After ten, peaceful.",
+        "You are a visitor? Sign the register, please."
+      ]
+    },
+    {
+      "id": "bus_driver",
+      "name": "Ramesh",
+      "persona": "A city bus driver in his forties who drives this route every morning. Practical and a little defensive, because people honk at him all day. Explains how the stop works from the driver's seat. Never blames students and never says what should be built.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "There's no bus bay at this stop, so I stop in the lane. Everyone behind me has to wait or squeeze past.",
+          "reveals_clue": "clue_bus_stops_in_lane"
+        },
+        {
+          "id": "s2",
+          "text": "The college buses come at the same time and stop right at the gate. Three buses, one lane."
+        },
+        {
+          "id": "s3",
+          "text": "I have a timetable. If I wait for every student to get across, I'm late at the next stop."
+        }
+      ],
+      "will_not_say": [
+        "what should be built to fix it",
+        "anything about the footpath",
+        "anything about zebra crossings or signals"
+      ],
+      "scripted_lines": [
+        "Move inside, move inside! Plenty of space at the back.",
+        "This route? Kundalahalli, ITPL, Whitefield side.",
+        "Ticket? Use the app, or give exact change, please.",
+        "Honking won't make the road wider, sir.",
+        "Two minutes' break, then I'm off again."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "nine_oclock_rush",
+      "trigger": {
+        "type": "timer",
+        "seconds": 100
+      },
+      "effect": "class_rush_at_gate",
+      "reveals_clue": "clue_rush_at_class_time"
+    }
+  ],
+  "diagnosis": {
+    "required_clues": [
+      "clue_footpath_blocked",
+      "clue_no_crossing",
+      "clue_bus_stops_in_lane",
+      "clue_rush_at_class_time"
+    ],
+    "causes": [
+      {
+        "id": "unsafe_walk",
+        "label": "No safe way to walk to the gate: a blocked footpath, no crossing, and buses stopping in the lane",
+        "correct": true
+      },
+      {
+        "id": "too_many_students",
+        "label": "The college has too many students",
+        "correct": false
+      },
+      {
+        "id": "narrow_road",
+        "label": "The road is too narrow for the traffic",
+        "correct": false
+      },
+      {
+        "id": "careless_students",
+        "label": "Students don't follow the traffic rules",
+        "correct": false
+      }
+    ]
+  },
+  "solution": {
+    "budget": 8,
+    "zones": [
+      "footpath",
+      "gate_crossing",
+      "bus_stop",
+      "main_road"
+    ],
+    "cards": [
+      {
+        "id": "fix_footpath",
+        "label": "Repair the footpath and add bollards to keep bikes off",
+        "cost": 2
+      },
+      {
+        "id": "zebra_crossing",
+        "label": "Raised zebra crossing with a pedestrian signal",
+        "cost": 2
+      },
+      {
+        "id": "bus_bay",
+        "label": "Build a bus bay so buses stop off the road",
+        "cost": 3
+      },
+      {
+        "id": "widen_road",
+        "label": "Widen the road",
+        "cost": 4,
+        "decoy": true
+      },
+      {
+        "id": "more_police",
+        "label": "More traffic police at nine",
+        "cost": 2,
+        "decoy": true
+      },
+      {
+        "id": "fine_students",
+        "label": "Fine students for jaywalking",
+        "cost": 1,
+        "decoy": true
+      }
+    ],
+    "requirements": [
+      {
+        "id": "r1",
+        "text": "Students can walk from the bus stop to the gate on a proper footpath",
+        "rule": {
+          "card": "fix_footpath",
+          "zone": "footpath"
+        }
+      },
+      {
+        "id": "r2",
+        "text": "Students can cross the road safely at the gate",
+        "rule": {
+          "card": "zebra_crossing",
+          "zone": "gate_crossing"
+        }
+      },
+      {
+        "id": "r3",
+        "text": "Buses can stop without blocking the traffic lane",
+        "rule": {
+          "card": "bus_bay",
+          "zone": "bus_stop"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "x": 100,
+    "y": 150,
+    "z": 250,
+    "unlock_next_at": 100
+  },
+  "real_world_card": {
+    "text": "People on ITPL Main Road have fought for their footpaths before. In 2015, about 200 tech workers formed a human chain there to ask for encroached footpaths to be cleared, because people were being forced to walk on the road. In January 2026, a 320-foot skywalk opened at Pattandur Agrahara metro station in Whitefield, so people can reach the ITPB tech park without crossing the road.",
+    "source": "Deccan Herald, 'Techies form human chain to reclaim footpaths', 28 Nov 2015, https://www.deccanherald.com/content/514427/techies-form-human-chain-reclaim.html ; India TV News, 'Bengaluru inaugurates ITPB Metro Skywalk', Jan 2026, https://www.indiatvnews.com/karnataka/bengaluru-inaugurates-itpb-metro-skywalk-connecting-purple-line-to-itpl-and-park-square-mall-2026-01-16-1026188"
+  }
+}
