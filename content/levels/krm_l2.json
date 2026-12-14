@@ -46,6 +46,10 @@
         "I take the long way now. Costs me petrol.",
         "Get in or move, boss, people are honking."
       ],
+      "greetings": [
+        "Hello, saar! Auto? No? Okay, okay, we can just talk. What do you want to ask?",
+        "Namaskara. I am only waiting for passengers, so ask me anything."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_no_loading_bay",
@@ -92,6 +96,10 @@
         "Police say move. Shop says wait. What to do?",
         "I have three more drops after this."
       ],
+      "greetings": [
+        "Hello, saar. Give me a minute, my tempo is waiting. What do you want to know?",
+        "Namaskara. Ask quickly, I have deliveries to make."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_parking_closed",
@@ -137,6 +145,10 @@
         "Every evening this place is a video game.",
         "My scooter is the small one. The trucks are the problem. Joking. Maybe."
       ],
+      "greetings": [
+        "Hi! Sorry, I'm in a bit of a hurry. What do you want to ask?",
+        "Hello! I come here every week for cheap things. Ask me anything."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_unload_at_peak",
@@ -175,6 +187,10 @@
         "No flooding this month. Business is a little better.",
         "Evening is still difficult. People can't reach.",
         "Morning lorry comes at four, by six everything is unloaded."
+      ],
+      "greetings": [
+        "Namaskara, saar! Come, come. Take a little jasmine for your house?",
+        "Hello, hello, amma. Ask me anything, I am here all day with my flowers."
       ],
       "clue_reactions": [
         {

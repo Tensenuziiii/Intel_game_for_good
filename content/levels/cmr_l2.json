@@ -47,6 +47,10 @@
         "Students are good children. They just get hungry.",
         "Mind the wet floor, it is slippery near the sink."
       ],
+      "greetings": [
+        "Namaskara, saar. Come, come. Lunch is almost ready, ask me anything.",
+        "Hello. I am busy in the kitchen, but I can talk."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_borewell_dropping",
@@ -94,6 +98,10 @@
         "Summer is the hard season for my work.",
         "Pipes, pumps and valves. That is my day."
       ],
+      "greetings": [
+        "Hello, sir. Maintenance office. How can I help?",
+        "Namaskara. Ask me what you want, I am walking around anyway."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_wash_water_drained",
@@ -139,6 +147,10 @@
         "Did you do the assignment? No? Same.",
         "Hostel life is fun, until the taps run dry.",
         "Are you new? Make sure you try the filter coffee."
+      ],
+      "greetings": [
+        "Hey! What's up? Ask away, I have time.",
+        "Hi. Hostel life is boring, so talk to me."
       ],
       "clue_reactions": [
         {
