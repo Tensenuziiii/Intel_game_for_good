@@ -307,7 +307,11 @@ static func decals(root: Node3D, refs: Dictionary, level_id: String) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in [8, 16, 24][q]:
 		Street._decal_quad(st, Vector3(rng.randf_range(-44.0, 24.0), 0.012, rng.randf_range(-9.0, 21.0)), rng.randf_range(1.0, 2.4), rng.randf() * TAU, DecalAtlas.STAIN, true)
+	for i in [4, 8, 12][q]:   # oil and grime along the lane where the traffic runs
+		Street._decal_quad(st, Vector3(rng.randf_range(0.0, 24.0), 0.013, rng.randf_range(-2.4, 2.4)), rng.randf_range(1.2, 2.6), rng.randf() * TAU, DecalAtlas.STAIN, true)
 	if q > 0:
+		for i in 8:   # trodden petals and leaves along the lane edges, carried out of the stalls
+			Street._decal_quad(st, Vector3(rng.randf_range(0.0, 24.0), 0.017, (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(2.2, 3.1)), rng.randf_range(1.6, 2.4), rng.randf() * TAU, DecalAtlas.PETALS, true)
 		for p in Props.flower_points:
 			Street._decal_quad(st, Vector3(p.x, 0.016, p.z - signf(p.z) * 1.2), 2.0, rng.randf() * TAU, DecalAtlas.PETALS, true)
 		for b in refs.get("beds", []):

@@ -32,6 +32,8 @@ static func build(n: Node3D, w: float, floors: int, rng: RandomNumberGenerator, 
 		var ph := rng.randf_range(1.0, 2.2)
 		Kit.box(n, Vector3(rng.randf_range(-w * 0.35, w * 0.35), rng.randf_range(GF + 0.5, h - 1.0), -0.02), Vector3(pw, ph, 0.02), col.darkened(0.14) if rng.randf() < 0.6 else col.lightened(0.1))
 	_shop(n, w, rng, shop_name, kn_name)
+	if Settings.quality > 0 and rng.randf() < 0.55:
+		_hanging_sign(n, w, rng)
 	_upper_floors(n, w, floors, h, rng, col)
 	_roof(n, w, h, rng)
 	return h
@@ -55,6 +57,21 @@ static func _shop(n: Node3D, w: float, rng: RandomNumberGenerator, shop_name: St
 		Kit.label3d(n, Vector3(0, sign_y - 0.22, -0.26), shop_name, 26, Color("ffe6a8"), PI, 0.011)
 	else:
 		Kit.label3d(n, Vector3(0, sign_y, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
+
+const HANG_TEXT: Array[String] = ["LODGING", "TAILORS", "TEA", "MEDICAL", "SWEETS", "STORES", "HOTEL"]
+const HANG_COL: Array[Color] = [Color("2f6fb0"), Color("c0453a"), Color("e0a010"), Color("2f9e8f")]
+
+## A shop sign that sticks out from the wall at right angles, so it reads from along the street (refs 01 and 04).
+static func _hanging_sign(n: Node3D, w: float, rng: RandomNumberGenerator) -> void:
+	var x := (w * 0.5 - 0.75) * (1.0 if rng.randf() < 0.5 else -1.0)
+	var y := GF + 1.3
+	var col: Color = HANG_COL[rng.randi() % HANG_COL.size()]
+	Kit.box(n, Vector3(x, y + 0.55, -0.45), Vector3(0.06, 0.06, 0.95), Color("2a2d33"))               # bracket
+	Kit.box(n, Vector3(x, y, -0.95), Vector3(0.1, 0.85, 1.15), col)                                    # board, edge-on to the wall
+	var t: String = HANG_TEXT[rng.randi() % HANG_TEXT.size()]
+	for s in [-1.0, 1.0]:
+		var l := Kit.label3d(n, Vector3(x + s * 0.07, y, -0.95), t, 26, Color("f4efe0"), s * PI / 2.0, 0.0085)
+		l.outline_size = 0
 
 static func _upper_floors(n: Node3D, w: float, floors: int, h: float, rng: RandomNumberGenerator, col: Color) -> void:
 	var cols := maxi(2, int((w - 1.0) / 1.9))

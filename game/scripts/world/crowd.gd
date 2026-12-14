@@ -190,7 +190,12 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var sc := maxf(s, 0.0001)
 		var y := (0.12 if absf(pos.y) > float(c["kerb_z"]) else 0.0) + bob
 		var hh := float(p.get("h", 1.0))
-		var b := Basis().scaled(Vector3(sc, sc * hh, sc))
+		var tilt := 0.0
+		match int(p["kind"]):
+			0: tilt = -signf(float(p["dir"])) * 0.07 + sin(t * 6.0 + ph) * 0.02   # leans into the walk
+			1: tilt = sin(t * 0.9 + ph) * 0.03                                    # shifts weight
+			_: tilt = sin(t * 3.5 + ph) * 0.06                                    # nods while bargaining
+		var b := Basis(Vector3(0, 0, 1), tilt) * Basis().scaled(Vector3(sc, sc * hh, sc))
 		legs.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.41 * sc * hh, pos.y)))
 		body.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + (0.82 + 0.35) * sc * hh, pos.y)))
 		head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.66 * sc * hh, pos.y)))

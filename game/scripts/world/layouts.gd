@@ -220,6 +220,8 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	for lx in [20.5, 14.0]:
 		KrmBlock.lean_to(root, Vector3(lx, 0.0, 5.4), PI, 1.9, rng3)       # south wall: front toward -Z
 		extra.append(Vector2(lx, 4.4))
+	Props.van(root, Vector3(-4.6, 0.0, -7.9), PI / 2.0, Color("eceff4"), "")           # a white goods van on the plaza's north side
+	Props.tempo(root, Vector3(2.6, 0.0, 17.6), PI / 2.0)                                # a three-wheel goods tempo at the market lane's end
 	Props.cart(root, Vector3(18.2, 0.0, 0.2), 0.3, "cargo", 31)          # a goods carrier with a load, parked in the lane
 	Props.scooter(root, Vector3(24.2, 0.0, 3.0), 0.4, Color("2f9e8f"))
 	Scatter.street(root, extra, 21)
