@@ -70,6 +70,21 @@ The report gives tries-to-unlock, first-try score and decoy use next to the targ
 `docs/scoring_balance.md`, plus every citizen reply the checks rejected (leaks to fix in
 the level files). The log stays on the laptop and is off by default.
 
+## Quick start for the real AI (about 1.5B model)
+
+```powershell
+pip install -r ai\requirements.txt
+python ai\get_model.py ov OpenVINO/Qwen2.5-1.5B-Instruct-int4-ov   # one time, needs internet
+python ai\server.py --selftest                                     # loads the model, asks Lakshmi a question
+```
+
+Then just start the game. It now starts the AI service itself (`game/autoload/ai_client.gd`),
+so no second window is needed. If your Python packages live in a virtual environment, set
+`CITY_AI_PYTHON` to that environment's `python.exe` first. Set `CITY_AI_AUTOSTART=0` to turn the
+auto start off. Press F3 in the game: it should say CPU, not SCRIPTED. SCRIPTED (or "Speaking from
+notes" in the dialogue) means no model was found in `ai\models\`, or the service did not start;
+the log is in `ai\logs\`.
+
 ## Steps 1-9: status
 
 | Step | What | Status |
