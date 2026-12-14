@@ -114,14 +114,12 @@ static func _look(refs: Dictionary) -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 70.0
 	sun.shadow_blur = 1.2
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][Settings.quality], true)
-	# SSAO exists only in the Forward+ renderer (Medium and High)
-	if Settings.quality > 0 and RenderingServer.get_current_rendering_method() == "forward_plus":
-		env.ssao_enabled = true
-		env.ssao_radius = 1.4
-		env.ssao_intensity = 2.2
-		env.ssao_power = 1.6
-		env.ssao_detail = 0.5
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.2
+	env.ssao_power = 1.6
+	env.ssao_detail = 0.5
+	refs["ssao_ok"] = true
+	Street.apply_tier(refs)   # glow, SSAO and the shadow atlas size for the chosen tier
 
 # ---- ground -------------------------------------------------------------------------------------------
 static func _ground(root: Node3D, refs: Dictionary) -> void:

@@ -116,15 +116,18 @@ func apply_window() -> void:
 ## Called by the 3D level so quality changes take effect on the 3D viewport.
 func apply_quality(vp: Viewport) -> void:
 	match quality:
-		0:
+		0:   # Low: 0.70 scale with FSR, no extra anti-aliasing
 			vp.msaa_3d = Viewport.MSAA_DISABLED
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 			vp.scaling_3d_scale = 0.7
-		1:
+		1:   # Medium: 0.85 scale with FSR, FXAA for the thin wires and string lights
 			vp.msaa_3d = Viewport.MSAA_DISABLED
-			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA   # thin wires and string lights
+			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR
 			vp.scaling_3d_scale = 0.85
-		_:
+		_:   # High: native resolution, MSAA 2x
 			vp.msaa_3d = Viewport.MSAA_2X
 			vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 			vp.scaling_3d_scale = 1.0
