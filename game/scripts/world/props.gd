@@ -141,10 +141,14 @@ static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", s
 	Kit.box(n, Vector3(0, 0.95, -0.5), Vector3(2.0, 0.16, 0.05), Color("5e3b22"))
 	Kit.box(n, Vector3(0, 0.95, 0.5), Vector3(2.0, 0.16, 0.05), Color("5e3b22"))
 	for sx in [-1.0, 1.0]:
-		var w := Kit.cyl(n, Vector3(sx * 0.95, 0.42, 0.0), 0.42, 0.07, Color("2a2a2e"), -1.0, 14)
-		w.rotation.z = PI / 2.0
-		var hub := Kit.cyl(n, Vector3(sx * 0.95, 0.42, 0.0), 0.1, 0.1, Color("9aa0aa"), -1.0, 8, 0.4)
-		hub.rotation.z = PI / 2.0
+		var spoked := Models.mesh("vehicle_parts", "wheel_spoked")   # rim, 12 spokes and hub from tools/blender/build_vehicle_parts.py
+		if spoked != null:
+			Kit.mesh(n, spoked, Vector3(sx * 0.95, 0.42, 0.0), Color("3a2e24"), 0.0, 0.6)
+		else:
+			var w := Kit.cyl(n, Vector3(sx * 0.95, 0.42, 0.0), 0.42, 0.07, Color("2a2a2e"), -1.0, 14)
+			w.rotation.z = PI / 2.0
+			var hub := Kit.cyl(n, Vector3(sx * 0.95, 0.42, 0.0), 0.1, 0.1, Color("9aa0aa"), -1.0, 8, 0.4)
+			hub.rotation.z = PI / 2.0
 		Kit.box(n, Vector3(sx * 0.9, 0.62, 0.0), Vector3(0.05, 0.4, 0.06), Color("5e3b22"))
 	# handles
 	Kit.box(n, Vector3(-0.3, 0.8, 1.35), Vector3(0.05, 0.05, 1.0), Color("5e3b22"))
@@ -165,11 +169,18 @@ static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", s
 	return n
 
 # ---- vehicles -----------------------------------------------------------------------
-static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a"), lower: Color = Color("1e2127")) -> Node3D:
+static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0b21a"), lower: Color = Color("2f7a4a")) -> Node3D:
 	var n := _node(parent, pos, yaw)
 	n.set_meta("half_len", 1.5)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.1), 1.5, 0.5)
-	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), lower)
+	var tub := Models.mesh("vehicle_parts", "auto_tub")      # rounded lower body and wheel arches from tools/blender/build_vehicle_parts.py
+	var arch := Models.mesh("vehicle_parts", "fender")
+	if tub != null and arch != null:
+		Kit.mesh(n, tub, Vector3.ZERO, lower, 0.0, 0.7)
+		for sx in [-0.68, 0.68]:
+			Kit.mesh(n, arch, Vector3(sx, 0.27, 0.7), lower.darkened(0.15), 0.0, 0.7)
+	else:
+		Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), lower)
 	# shaped nose and canopy from tools/blender/build_auto.py; the old boxes are the fallback
 	var nose_mesh := Models.mesh("auto", "nose")
 	var roof_mesh := Models.mesh("auto", "roof")
@@ -183,7 +194,10 @@ static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0
 	Kit.box(n, Vector3(0, 0.92, 0.6), Vector3(1.25, 0.34, 0.9), Color("30343c"))  # seat
 	Kit.box(n, Vector3(0, 1.4, 0.9), Vector3(1.25, 0.9, 0.1), body)               # back panel
 	for sx in [-1.0, 1.0]:
-		Kit.box(n, Vector3(sx * 0.62, 1.2, 0.55), Vector3(0.05, 0.9, 1.2), Color(0.2, 0.2, 0.22, 1.0))  # side posts
+		# an open cabin: a pillar at the front and the back of each side, and a door bar between them (not a solid plate)
+		for pz in [-0.1, 1.0]:
+			Kit.box(n, Vector3(sx * 0.63, 1.4, pz), Vector3(0.05, 0.95, 0.06), Color(0.2, 0.2, 0.22, 1.0))
+		Kit.box(n, Vector3(sx * 0.63, 1.05, 0.45), Vector3(0.035, 0.05, 1.1), Color(0.2, 0.2, 0.22, 1.0))
 	if shaped:
 		Kit.mesh(n, roof_mesh, Vector3.ZERO, body, 0.0, 0.6)                    # canopy in the body colour (yellow over green autos)
 	else:

@@ -13,3 +13,4 @@ Rule: only CC0 assets (Poly Haven, ambientCG). Add one row per asset: name, URL,
 | person.glb | built by `tools/blender/build_person.py` (Blender 4.0.2) | made by this project, no third-party content | `Person.build` |
 | garments.glb | built by `tools/blender/build_garments.py` (Blender 4.0.2) | made by this project, no third-party content | `Person.build` (sari, kurta, lungi) |
 | hair.glb | built by `tools/blender/build_hair.py` (Blender 4.0.2) | made by this project, no third-party content | `Person._hair` |
+| vehicle_parts.glb | built by `tools/blender/build_vehicle_parts.py` (Blender 4.0.2) | made by this project, no third-party content | `Props.auto` (tub, wheel arches), `Props.cart` (spoked wheels) |

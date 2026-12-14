@@ -135,3 +135,8 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - Gameplay is unchanged: the player collision, camera, controls and animation are the same; only the look changed.
 - Checks: `flow_test` 0 fails on krm_l1 and cmr_l1; `walk_check` spr_l1 0 problems.
 - Not done: the player has no walk-specific animation beyond the shared limb swing; the notebook is a plain yellow box.
+
+**Loop 19 (vehicles) | Autos and handcarts | Why: autos had a solid black plate down each side and a boxy black body, and handcart wheels were dark discs | Changed: new `tools/blender/build_vehicle_parts.py` (exports `vehicle_parts.glb`, 264 faces: a rounded auto body tub, wheel arches, a 12-spoke handcart wheel), `props.gd` (`auto` uses the tub and arches and has an open cabin with thin pillars and a door bar, so the seat shows; the default lower body colour is now green, like the yellow-over-green autos in the references; `cart` uses the spoked wheels; old shapes are the fallback; the collision shapes, `half_len` and all driving and jam logic are untouched) | FPS: not measured; a few hundred faces per auto | Kept**
+- The black rectangle on the autos was the "side posts": 0.05 thick but 1.2 long, so from the side they were a solid wall.
+- Checks: `flow_test` 0 fails on krm_l1, krm_l2, krm_l3 and spr_l1; `weather_check` ALL PASS.
+- Not done: the van, bus, truck, tempo and scooter are still boxes; the auto has no mirrors, number plate or tail lights; spoked wheels are only on handcarts.
