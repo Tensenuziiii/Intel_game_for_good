@@ -113,3 +113,8 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - Seen in a close shot: Ravi now has shoulders, hands with thumbs and an ear-to-chin head; Lakshmi's gold earrings and sari trim show.
 - Checks: `flow_test` 0 fails on krm_l1, spr_l1 and cmr_l2.
 - Not done: faces still have only eyes, brows, nose and mouth as small shapes; clothes still have no folds (saris and kurtas are cylinders); the crowd figures were not changed; the player character was not changed.
+
+**Loop 15 (characters) | Garments with folds | Why: saris, kurtas and lungis were plain cylinders | Changed: new `tools/blender/build_garments.py` (exports `garments.glb`, 482 faces: a pleated sari wrap with deepest pleats at the hem, a flared kurta with side slits, a lungi with soft folds and a knot at the front), `person.gd` (uses them; the old cylinders remain as the fallback; the sari hem band is a little wider so pleats do not poke out; the trouser top under the new shirts is smaller so it no longer shows as a black diamond at the waist) | FPS: not measured | Kept**
+- Checked in a lineup of the player and six citizens under the KR Market sun (a throwaway script outside the repo), then `flow_test` 0 fails on krm_l1, krm_l2 and cmr_l1, and `hint_test` PASS on krm_l2.
+- The player uses the same `Person` rig, so the player gets the new body automatically. The player's colours and backpack were not redesigned.
+- Not done: faces are still simple shapes; hair is still low-poly caps and buns; the crowd figures are separate and unchanged; walk animation is still the old sine swing.

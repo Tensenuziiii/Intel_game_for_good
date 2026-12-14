@@ -83,25 +83,40 @@ func build(s: Dictionary) -> Node3D:
 	# hips / lower garment
 	match outfit:
 		"saree":
-			var skirt := Kit.cyl(_body_root, Vector3(0, 0.55, 0), 0.27, 0.78, bottom, 0.17, 10)
-			skirt.scale = Vector3(1.0, 1.0, 0.85)
+			var g_sari := Models.mesh("garments", "sari_skirt")   # pleated wrap from tools/blender/build_garments.py
+			if g_sari != null:
+				Kit.mesh(_body_root, g_sari, Vector3(0, 0.55, 0), bottom)
+			else:
+				var skirt := Kit.cyl(_body_root, Vector3(0, 0.55, 0), 0.27, 0.78, bottom, 0.17, 10)
+				skirt.scale = Vector3(1.0, 1.0, 0.85)
 			# the pallu: a drape over one shoulder
 			var pallu := Kit.box(_torso, Vector3(-0.1, 0.0, 0.02), Vector3(0.18, 0.58, 0.3), bottom)
 			pallu.rotation.z = 0.15
 			# gold border along the hem and down the edge of the pallu, as on a real sari
-			var hem := Kit.cyl(_body_root, Vector3(0, 0.2, 0), 0.268, 0.07, Color("d9a441"), 0.262, 10)
+			var hem := Kit.cyl(_body_root, Vector3(0, 0.2, 0), 0.292, 0.07, Color("d9a441"), 0.285, 18)
 			hem.scale = Vector3(1.0, 1.0, 0.85)
 			var edge := Kit.box(_torso, Vector3(-0.018, 0.0, 0.17), Vector3(0.025, 0.58, 0.32), Color("d9a441"))
 			edge.rotation.z = 0.15
 		"lungi":
-			var lg := Kit.cyl(_body_root, Vector3(0, 0.5, 0), 0.24, 0.62, bottom, 0.18, 10)
-			lg.scale = Vector3(1.0, 1.0, 0.8)
+			var g_lungi := Models.mesh("garments", "lungi")
+			if g_lungi != null:
+				Kit.mesh(_body_root, g_lungi, Vector3(0, 0.5, 0), bottom)
+			else:
+				var lg := Kit.cyl(_body_root, Vector3(0, 0.5, 0), 0.24, 0.62, bottom, 0.18, 10)
+				lg.scale = Vector3(1.0, 1.0, 0.8)
 		"kurta":
-			var k := Kit.cyl(_body_root, Vector3(0, 0.74, 0), 0.25, 0.45, top, 0.2, 10)
-			k.scale = Vector3(1.0, 1.0, 0.8)
+			var g_kurta := Models.mesh("garments", "kurta")
+			if g_kurta != null:
+				Kit.mesh(_body_root, g_kurta, Vector3(0, 0.74, 0), top)
+			else:
+				var k := Kit.cyl(_body_root, Vector3(0, 0.74, 0), 0.25, 0.45, top, 0.2, 10)
+				k.scale = Vector3(1.0, 1.0, 0.8)
 			Kit.box(_body_root, Vector3(0, 0.78, 0.2), Vector3(0.03, 0.36, 0.02), top.darkened(0.3))   # the button placket
 		_:
-			Kit.capsule(_body_root, Vector3(0, 0.88, 0), 0.19 * stocky, 0.32, bottom, 10).scale = Vector3(1.0, 1.0, 0.75)
+			if modelled:   # the shaped torso ends at the hip, so the trouser top is a little smaller and lower
+				Kit.capsule(_body_root, Vector3(0, 0.85, 0), 0.172 * stocky, 0.30, bottom, 10).scale = Vector3(1.0, 1.0, 0.68)
+			else:
+				Kit.capsule(_body_root, Vector3(0, 0.88, 0), 0.19 * stocky, 0.32, bottom, 10).scale = Vector3(1.0, 1.0, 0.75)
 
 	# Arms (pivot at shoulder)
 	_arm_l = _limb_pivot(Vector3(-torso_w - 0.05, 1.38, 0))
