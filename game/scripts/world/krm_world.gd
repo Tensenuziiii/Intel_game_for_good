@@ -96,8 +96,10 @@ static func _approach_street(root: Node3D, rng: RandomNumberGenerator) -> void:
 	for side in [-1.0, 1.0]:
 		var x := STREET_W if side < 0.0 else 4.0
 		var idx := 0
-		while x < STREET_E - 3.0:
+		while x < STREET_E - 0.5:
 			var w := minf(rng.randf_range(5.0, 7.5), STREET_E - x)
+			if STREET_E - (x + w) < 3.0:
+				w = STREET_E - x   # the last building runs right up to the end of the street: no gap behind the barricade
 			var h := rng.randf_range(9.0, 15.0)
 			var holder := Node3D.new()
 			holder.position = Vector3(x + w * 0.5, 0.0, side * ROW_Z)
@@ -122,8 +124,12 @@ static func _masses(root: Node3D, rng: RandomNumberGenerator) -> void:
 	_mass(root, STREET_W, STREET_E, -20.0, -ROW_Z - 9.0, 13.0, f[1])
 	_mass(root, 4.0, STREET_E, ROW_Z + 9.0, 24.0, 13.0, f[4])
 	# plaza walls: north side, and the corner east of the street
-	_mass(root, GATE_X, STREET_W, -19.0, -10.0, 12.0, f[rng.randi() % f.size()])
+	_mass(root, GATE_X, STREET_W, WORLD_Z0, -10.0, 12.0, f[rng.randi() % f.size()])
 	_mass(root, GATE_X - 32.0, GATE_X, -20.0, -9.0, 11.0, f[2])
+	# the east edge of the world beside the barricade, and the ground south of the approach street's south row
+	_mass(root, STREET_E, WORLD_X1, WORLD_Z0, -ROW_Z, 13.0, f[3])
+	_mass(root, STREET_E, WORLD_X1, ROW_Z, WORLD_Z1, 13.0, f[0])
+	_mass(root, 4.0, STREET_E, 24.0, WORLD_Z1, 12.0, f[6])
 	# the flower market's walls: south, west
 	_mass(root, WORLD_X0, 4.0, 24.0, WORLD_Z1, 12.0, f[6])
 	_mass(root, WORLD_X0, HALL_END - 0.25, WORLD_Z0, WORLD_Z1, 12.0, f[5])

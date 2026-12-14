@@ -21,6 +21,7 @@ var _space: PhysicsDirectSpaceState3D
 var _nx := 0
 var _nz := 0
 var _fails := 0
+var _exclude: Array[RID] = []
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -34,6 +35,7 @@ func _initialize() -> void:
 		await physics_frame
 	await process_frame
 	_space = root.get_world_3d().direct_space_state
+	_exclude = [scene.player.get_rid()]   # the player's own body must not block its own spawn test
 	_nx = int((X1 - X0) / CELL)
 	_nz = int((Z1 - Z0) / CELL)
 
@@ -99,6 +101,7 @@ func _free_grid(radius: float, height: float) -> PackedByteArray:
 	q.shape = shape
 	q.collide_with_bodies = true
 	q.collide_with_areas = false
+	q.exclude = _exclude
 	for iz in _nz:
 		for ix in _nx:
 			var c := _centre(ix, iz)
