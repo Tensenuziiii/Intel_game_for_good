@@ -124,7 +124,7 @@ flood and jam objects present. The rain timer, notebook, fix board and scoring w
 1. **Real FPS on the Intel Core Ultra laptop with the LLM loaded**, per tier and renderer. This is the only way to confirm 30+ FPS. The command is below.
 2. Check the Kannada board spelling (`ಶ್ರೀ ಕೃಷ್ಣರಾಜೇಂದ್ರ ಮಾರುಕಟ್ಟೆ`) and the shop-name translations in `street.gd` (`SHOP_NAMES_KN`).
 3. The market photos (`docs/refs/markets/`, via `python tools/get_market_refs.py`): not available to the cloud session.
-4. Levels 2 and 3 still use the old street. They need the same treatment, with their own contracts (van, service lane, spill, pooled water).
+4. (Done after this report) Levels 2 and 3 now use the new world too: see `docs/geo/l23_notes.md`. They are not in the tier tables above.
 5. Close-range crowd figures and the seated pose are stiff; vans, trucks and hanging signs are missing from the street.
 
 ## Reproduce
