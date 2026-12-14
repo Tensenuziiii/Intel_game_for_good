@@ -118,14 +118,23 @@ def test_scripted_fallback_reveals_next_fact_for_a_real_question(krm_l1, lakshmi
 
 def test_scripted_fallback_small_talk_gets_a_scripted_line(krm_l1, lakshmi):
     text, clues = npc_mod.scripted_reply(lakshmi, [], [], "hello")
-    assert clues == [] and text in lakshmi["scripted_lines"]
+    assert clues == [] and text in lakshmi["greetings"]
 
 
-def test_first_hello_gets_the_opening_line_then_lines_take_turns(krm_l1, lakshmi):
+def test_without_greetings_first_hello_gets_the_opening_line_then_lines_take_turns(krm_l1, lakshmi):
+    lakshmi = {k: v for k, v in lakshmi.items() if k != "greetings"}
     first, _ = npc_mod.scripted_reply(lakshmi, [], [], "hi")
     assert first == lakshmi["scripted_lines"][0]
     later, _ = npc_mod.scripted_reply(lakshmi, [], [{}, {}], "hi")
     assert later == lakshmi["scripted_lines"][2 % len(lakshmi["scripted_lines"])]
+
+
+def test_hello_gets_a_greeting_back_not_the_sales_pitch(krm_l1, lakshmi):
+    first, clues = npc_mod.scripted_reply(lakshmi, [], [], "hello")
+    assert clues == [] and first in lakshmi["greetings"]
+    assert first not in lakshmi["scripted_lines"]
+    second, _ = npc_mod.scripted_reply(lakshmi, [], [{}, {}], "hi")
+    assert second in lakshmi["greetings"] and second != first
 
 
 def test_scripted_fallback_cycles_lines_once_clues_are_found(krm_l1, lakshmi):

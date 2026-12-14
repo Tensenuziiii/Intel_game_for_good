@@ -42,6 +42,10 @@
         "Water and electronics. You know how that ends.",
         "Come back tomorrow, your laptop will be ready. If it doesn't rain."
       ],
+      "greetings": [
+        "Hello, welcome. If it is a repair, leave it here. Otherwise, ask away.",
+        "Hi, yes? Tell me what you need to know."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_sewer_choked",
@@ -81,6 +85,10 @@
         "Twenty boxes of cable, third floor. Every day.",
         "Rain day, I don't push. Too slippery, too dirty.",
         "Ask the shop people, I only carry."
+      ],
+      "greetings": [
+        "Hello, saar. I pull carts all day, but I can talk a little.",
+        "Namaskara. Ask me, saar. My back needs a break anyway."
       ],
       "clue_reactions": [
         {
@@ -123,6 +131,10 @@
         "When it rains I move my stove inside. Last time water came up to here.",
         "Everybody is in a hurry on this road."
       ],
+      "greetings": [
+        "Namaskara, saar! Tea? Sit, sit, then ask me anything.",
+        "Hello, hello. A cup of tea and a little talk, come."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_no_side_drain",
@@ -162,6 +174,10 @@
         "My staff will help you. I'm on a call.",
         "Rain is bad for business. Digging is worse.",
         "We are open till nine. Come in the evening."
+      ],
+      "greetings": [
+        "Hello. Make it quick, I have orders waiting.",
+        "Namaskara. You want to buy, or only ask?"
       ],
       "clue_reactions": [
         {

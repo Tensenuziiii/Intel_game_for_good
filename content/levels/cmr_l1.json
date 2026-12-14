@@ -45,6 +45,10 @@
         "Ask me after the bell, if you can find me.",
         "Every class thinks it is the one that matters."
       ],
+      "greetings": [
+        "Good day. Please, ask me whatever you wish.",
+        "Namaskara. I have a few minutes before my next class, ask."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_portal_jam_after_bell",
@@ -91,6 +95,10 @@
         "It is quiet now. Wait for the bell.",
         "The study hall is full only at certain times."
       ],
+      "greetings": [
+        "Good morning. Please keep your voice low, but ask me anything.",
+        "Hello, dear. What can I help you with?"
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_bell_crush",
@@ -135,6 +143,10 @@
         "Watch your step. Cables everywhere.",
         "Project deadlines make everything busy at once.",
         "Don't touch the 3D printer, please."
+      ],
+      "greetings": [
+        "Hey! The lab is quiet right now, ask away.",
+        "Hello, sir. Tell me what you need to know."
       ],
       "clue_reactions": [
         {
@@ -181,6 +193,10 @@
         "Hello! Please don't leave your tray on the steps.",
         "Lunch is the loudest part of my day.",
         "The queue board is the best place to see how it goes."
+      ],
+      "greetings": [
+        "Hi! I'm coordinating a few things, but ask me anything.",
+        "Hello! Happy to help. What do you want to know?"
       ],
       "clue_reactions": [
         {

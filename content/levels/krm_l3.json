@@ -45,6 +45,10 @@
         "Wear chappals, there's broken glass in that heap.",
         "After Dasara it was double. We worked till night."
       ],
+      "greetings": [
+        "Namaskara, saar. I am in the middle of work, but you can ask.",
+        "Hello, amma. We are here from early morning, ask me what you want."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_one_bin",
@@ -84,6 +88,10 @@
         "Beans are good today, very fresh.",
         "Bin is full, what to do, I put it next to the bin.",
         "You are asking too many questions. Buy something also."
+      ],
+      "greetings": [
+        "Namaskara, saar! Tomato, beans, fresh-fresh. Or you want to just talk?",
+        "Hello, hello. Ask whatever you like, saar. Business is slow anyway."
       ],
       "clue_reactions": [
         {
@@ -125,6 +133,10 @@
         "Price is down today. Tomorrow, who knows.",
         "Don't stand there, the porters will run you over."
       ],
+      "greetings": [
+        "Salaam, saar. Welcome. The flowers are coming in, but ask me anything.",
+        "Hello, hello. Busy morning, but tell me what you want to know."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_mixed_rejected",
@@ -164,6 +176,10 @@
         "Next trip after the other markets.",
         "I only drive. Ask the office for timings.",
         "Diesel, traffic, waste. Every day the same."
+      ],
+      "greetings": [
+        "Hello, saar. Long drive today. What do you want to ask?",
+        "Namaskara. I have a load to deliver, so ask quickly."
       ],
       "clue_reactions": [
         {

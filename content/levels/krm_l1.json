@@ -45,6 +45,10 @@
         "If it rains today also, all this will go in the dustbin.",
         "Please stand to the side, let the customers come."
       ],
+      "greetings": [
+        "Namaskara, saar! Come, come. Take a little jasmine for your house?",
+        "Hello, hello, amma. Ask me anything, I am here all day with my flowers."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_waste_near_drains",
@@ -91,6 +95,10 @@
         "Meter? Meter plus twenty, rain time.",
         "You want to go around? There is no around."
       ],
+      "greetings": [
+        "Hello, saar! Auto? No? Okay, okay, we can just talk. What do you want to ask?",
+        "Namaskara. I am only waiting for passengers, so ask me anything."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_waste_near_drains",
@@ -135,6 +143,10 @@
         "There is no bin here. What can we do?",
         "You are from the corporation? No? Then okay.",
         "Evening time everything has to go, or it rots by morning."
+      ],
+      "greetings": [
+        "Namaskara, saar! Tomato, beans, fresh-fresh. Or you want to just talk?",
+        "Hello, hello. Ask whatever you like, saar. Business is slow anyway."
       ],
       "clue_reactions": [
         {

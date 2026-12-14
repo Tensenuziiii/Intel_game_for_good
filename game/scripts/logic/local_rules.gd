@@ -141,6 +141,10 @@ static func scripted_chat(npc: Dictionary, clues_found: Array, history: Array, p
 				colour.append(shard["text"])
 		if colour.size() > 0:
 			return {"reply": colour[(history.size() / 2) % colour.size()], "reveals_clues": [], "source": "scripted", "latency_ms": 0}
+	# "hi" / "hello" gets a greeting back, never the sales pitch they opened with.
+	var greetings: Array = npc.get("greetings", [])
+	if is_small_talk(player_text) and greetings.size() > 0:
+		return {"reply": greetings[(history.size() / 2) % greetings.size()], "reveals_clues": [], "source": "scripted", "latency_ms": 0}
 	var lines: Array = npc.get("scripted_lines", ["..."])
 	# The first "hi" gets the citizen's opening line; after that the lines take turns.
 	var turn := 0 if (is_small_talk(player_text) and history.is_empty()) else (history.size() / 2) % lines.size()
