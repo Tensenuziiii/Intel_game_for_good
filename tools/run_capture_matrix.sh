@@ -2,7 +2,7 @@
 # Runs tools/capture.tscn for every tier x weather (and optionally renderers) and collects the PNGs and
 # metrics under docs/shots/<label>/.
 #
-#   GODOT=/path/to/godot tools/run_capture_matrix.sh <label> [layout] [renderers]
+#   [LEVEL=krm_l1|krm_l2|krm_l3] GODOT=/path/to/godot tools/run_capture_matrix.sh <label> [layout] [renderers]
 #   e.g.  GODOT=godot tools/run_capture_matrix.sh baseline baseline "forward_plus mobile"
 #
 # On a machine with no GPU set LAVAPIPE=1 (uses /opt/lavapipe and xvfb): draw calls, primitives and memory are
@@ -25,7 +25,7 @@ for r in $renderers; do
     for weather in dry rain; do
       echo "== $label $r $tier $weather"
       run --path "$root/game" --rendering-method "$r" --rendering-driver vulkan res://tools/capture.tscn -- \
-        --label "$label" --layout "$layout" --tier "$tier" --weather "$weather" 2>&1 | grep -E "CAPTURE|SCRIPT ERROR|Parse Error" | cut -c1-400
+        --label "$label" --level "${LEVEL:-krm_l1}" --layout "$layout" --tier "$tier" --weather "$weather" 2>&1 | grep -E "CAPTURE|SCRIPT ERROR|Parse Error" | cut -c1-400
     done
   done
 done
