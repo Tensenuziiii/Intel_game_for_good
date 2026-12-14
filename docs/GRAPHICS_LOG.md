@@ -4,9 +4,9 @@
 
 **Setup changed:** Godot 4.8 and Blender 4.0.2 are now installed in the dev container, and the game renders here with the Mobile renderer through software Vulkan (lavapipe). Screenshots are real. **FPS from this path is meaningless**, and per your instruction FPS is not tracked for now.
 
-**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
+**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
 **Not done / blocked:** nothing blocked. No FPS numbers, so the performance score is not given. F3 and F12 are still untested by a human.
-**3 best next steps:** (1) the blown-out pale-yellow shop interiors: give them depth, dark insides and a warm gradient; (2) stall and cart models from Blender scripts (Blender 4.0.2 is installed); (3) clutter and signs: more crates, sacks, hanging cloth, posters.
+**3 best next steps:** (1) stall and cart models from Blender scripts (Blender 4.0.2 is installed); (2) clutter and signs: more crates, sacks, hanging cloth, posters; (3) building details: balconies, arches, rooftop tanks, wires.
 
 Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose ...]` (Linux) or `tools/capture_poses.ps1` (Windows).
 
@@ -43,3 +43,8 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 - Tests: `flow_test`, `walk_check` and `hint_test` pass on krm_l1 and krm_l3. Low quality renders with no shader errors.
 - Learned: you can add a lot of surface detail cheaply by putting it in the shared material instead of making new materials. The look is now "real plaster and tar", but the shapes are still plain boxes.
 - Not checked yet: the High tier, and how it looks on the other 4 levels. Next: shop interiors, then Blender stalls.
+
+**Loop 3 | Shop interiors | Why: the biggest visible flaw left was every shop opening being a flat, blown-out pale-yellow rectangle | Changed: `street.gd` `_building` only: dim wood back wall below, a smaller amber glow strip near the ceiling, and warmer, dimmer lit windows | FPS before/after: not measured; same number of boxes (one more per shop, merged) | Scores: lighting stays 2 (contrast is better but the score does not move a whole point), stalls and props 2 | Kept**
+- Learned: the old glow box was lit by the sun AND glowing, so it clipped to near white. A darker colour with a lower glow reads as an interior lit by a lamp, and the stalls in front of it now stand out.
+- Colliders and gameplay are not touched. `flow_test` krm_l2 passes.
+- Next idea: the stalls and carts are still plain boxes. Build better ones with a Blender script.

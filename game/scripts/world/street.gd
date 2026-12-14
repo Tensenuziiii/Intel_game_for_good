@@ -219,7 +219,9 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 	# ground-floor shop opening
 	var open_w := w - 1.2
 	Kit.box(n, Vector3(0, 1.35, -0.05), Vector3(open_w, 2.5, 0.08), Color("1d1a18"))
-	Kit.box(n, Vector3(0, 1.3, -0.12), Vector3(open_w - 0.3, 2.2, 0.04), Color("ffcf7a"), 0.0, 0.9, 0.55)   # warm glow from inside
+	# inside the shop: a dim back wall with a warm lamp glow near the ceiling (not a flat bright panel)
+	Kit.box(n, Vector3(0, 0.75, -0.12), Vector3(open_w - 0.3, 1.5, 0.04), Color("5a3a22"), 0.0, 0.95)
+	Kit.box(n, Vector3(0, 1.95, -0.12), Vector3(open_w - 0.3, 0.9, 0.04), Color("e39a3a"), 0.0, 0.9, 0.32)
 	var shutter_col: Color = [Color("3d7bd6"), Color("e0574a"), Color("2f9e8f"), Color("7d4fa3"), Color("d8a02a")][rng.randi() % 5]
 	Kit.box(n, Vector3(0, 2.45, -0.14), Vector3(open_w, 0.55, 0.1), shutter_col)
 	for i in 3:
@@ -242,8 +244,8 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 			var wx := -w * 0.5 + (w / cols) * (c + 0.5)
 			var lit := rng.randf() < 0.5
 			Kit.box(n, Vector3(wx, y, -0.06), Vector3(0.95, 1.35, 0.1), Color("33291f"))
-			var glass: Color = Color("ffcf7a") if lit else Color("30425e")
-			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.8 if lit else 0.0)
+			var glass: Color = Color("f0b055") if lit else Color("30425e")
+			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.5 if lit else 0.0)
 			if rng.randf() < 0.35:
 				Kit.box(n, Vector3(wx, y - 0.72, -0.4), Vector3(1.2, 0.08, 0.7), col.darkened(0.3))
 				Kit.box(n, Vector3(wx, y - 0.4, -0.72), Vector3(1.2, 0.7, 0.04), Color("3a3d44"))
