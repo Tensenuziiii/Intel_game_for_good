@@ -58,6 +58,9 @@ var _last_event_at := 0.0
 var _causes_order: Array = []
 var _pause: Control
 var _near_seen := false
+var _prompt3d: Label3D      # "E  Talk" floating over the NPC you are facing
+var _focus_ring: MeshInstance3D   # soft ring on the ground under that NPC (Medium/High)
+var _focus_t := 0.0
 
 # ---- set up ---------------------------------------------------------------------------------
 func _ready() -> void:
@@ -104,6 +107,46 @@ func _build_world() -> void:
 	player = PlayerScript.new()
 	add_child(player)
 	player.place(lay.get("spawn", Vector3(-20, 0, 0.5)), lay.get("spawn_face", Vector3(1, 0, 0)))
+	_build_focus_fx()
+
+## The in-world cue for the NPC you can talk to: a floating prompt, plus a ground ring on Medium/High.
+func _build_focus_fx() -> void:
+	_prompt3d = Label3D.new()
+	_prompt3d.text = "E   Talk"
+	_prompt3d.font_size = 40
+	_prompt3d.pixel_size = 0.006
+	_prompt3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_prompt3d.modulate = Color("fff4d9")
+	_prompt3d.outline_size = 12
+	_prompt3d.outline_modulate = Color(0.05, 0.07, 0.12, 0.95)
+	_prompt3d.no_depth_test = true
+	_prompt3d.visible = false
+	add_child(_prompt3d)
+	if Settings.quality > 0:
+		var q := QuadMesh.new()
+		q.size = Vector2(1.2, 1.2)
+		q.orientation = PlaneMesh.FACE_Y
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_texture = Weather._ring_tex()
+		m.albedo_color = Color(1.0, 0.8, 0.45, 0.6)
+		q.material = m
+		_focus_ring = MeshInstance3D.new()
+		_focus_ring.mesh = q
+		_focus_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_focus_ring.visible = false
+		add_child(_focus_ring)
+
+## Quick pop on the prompt and ring when E is pressed, so the press is acknowledged at once.
+func _pulse_focus() -> void:
+	var tw := create_tween().set_parallel(true)
+	_prompt3d.scale = Vector3.ONE * 1.35
+	tw.tween_property(_prompt3d, "scale", Vector3.ONE, 0.12)
+	if _focus_ring != null:
+		_focus_ring.scale = Vector3.ONE * 1.35
+		tw.tween_property(_focus_ring, "scale", Vector3.ONE, 0.12)
 
 func _spawn_npc(world: Node3D, npc: Dictionary, spot: Dictionary) -> void:
 	var id := str(npc["id"])
@@ -261,6 +304,7 @@ func _build_ui() -> void:
 	_prompt.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
 	_prompt.add_theme_constant_override("outline_size", 10)
 	_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_prompt.visible = false   # the prompt now floats over the NPC (_prompt3d); the text is still kept up to date
 	_hud_root.add_child(_prompt)
 
 	# key hints
@@ -387,11 +431,25 @@ func _update_npcs(delta: float) -> void:
 			tutorial.trigger("T2")
 	else:
 		_prompt.text = ""
+	_focus_t += delta
+	if _near_npc != "":
+		var np: Vector3 = (npcs[_near_npc]["node"] as Node3D).global_position
+		_prompt3d.visible = true
+		_prompt3d.global_position = np + Vector3(0, 2.8 + sin(_focus_t * 3.0) * 0.03, 0)
+		if _focus_ring != null:
+			_focus_ring.visible = true
+			_focus_ring.global_position = np + Vector3(0, 0.04, 0)
+			((_focus_ring.mesh as QuadMesh).material as StandardMaterial3D).albedo_color.a = 0.5 + 0.25 * sin(_focus_t * 4.0)
+	else:
+		_prompt3d.visible = false
+		if _focus_ring != null:
+			_focus_ring.visible = false
 
 # ---- input -----------------------------------------------------------------------------------------
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact") and mode == Mode.EXPLORE:
 		if _near_npc != "":
+			_pulse_focus()
 			_open_dialogue(_near_npc)
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("notebook"):
@@ -448,6 +506,8 @@ func _close_panel() -> void:
 	player.enabled = true
 
 func _end_talking() -> void:
+	if _talk_npc != "":
+		player.ease_dialogue(false)
 	if _talk_npc != "" and npcs.has(_talk_npc):
 		((npcs[_talk_npc]["node"]) as Person).talking = false
 	_talk_npc = ""
@@ -463,6 +523,7 @@ func _open_dialogue(npc_id: String) -> void:
 	panel.said.connect(func(t: String) -> void: _on_said(npc_id, t))
 	panel.closed.connect(_close_panel)
 	_set_panel(panel, Mode.TALK)
+	player.ease_dialogue(true)
 	var lines: Array = data.get("scripted_lines", [])
 	if lines.size() > 0:
 		panel.add_npc_line(str(lines[0]))
