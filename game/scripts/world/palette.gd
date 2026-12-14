@@ -34,6 +34,10 @@ const HAZY_SKY := Color("c8ccc8")
 const RAIN_SKY := Color("8a9096")
 const RAIN_FOG := Color("5c6670")
 const DEEP_SHADOW := Color("2a2420")
+# ---- clear air (no haze, no pollution): used by every dry mood. Rain keeps its own sky and fog above.
+const CLEAR_SKY_TOP := Color("78a0c8")
+const CLEAR_SKY_HOR := Color("c4d8ea")
+const CLEAR_AIR := 0.0004      # fog density: almost none, so distant buildings stay crisp and keep their colour
 # ---- faded accents (small things only)
 const SIGNBOARD_RED := Color("a8443a")
 const MARIGOLD := Color("d9a53a")
