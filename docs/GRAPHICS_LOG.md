@@ -4,19 +4,19 @@
 
 **Setup changed:** Godot 4.8 and Blender 4.0.2 are now installed in the dev container, and the game renders here with the Mobile renderer through software Vulkan (lavapipe). Screenshots are real. **FPS from this path is meaningless**, and per your instruction FPS is not tracked for now.
 
-**Done:** Loop 0 (baseline shots of all 6 poses, rubric) and Loop 1 (sun shadows, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1.
+**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
 **Not done / blocked:** nothing blocked. No FPS numbers, so the performance score is not given. F3 and F12 are still untested by a human.
-**3 best next steps:** (1) ground and wall textures, made by script, with colour tint per shop; (2) tone down the blown-out pale-yellow shop interiors and add depth to them; (3) stall and cart models from Blender scripts.
+**3 best next steps:** (1) the blown-out pale-yellow shop interiors: give them depth, dark insides and a warm gradient; (2) stall and cart models from Blender scripts (Blender 4.0.2 is installed); (3) clutter and signs: more crates, sacks, hanging cloth, posters.
 
 Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose ...]` (Linux) or `tools/capture_poses.ps1` (Windows).
 
 ## Scoring rubric (0 to 5, from screenshots)
 
-| Item | Baseline | After Loop 1 |
+| Item | Baseline | Now (after Loop 2) |
 |---|---|---|
-| Lighting | 1 (flat, no shadows, one soft gradient) | 2 (real sun shadows on road and people, still no light variation on walls) |
-| Ground materials | 1 (flat brown, noise only when wet) | 1 |
-| Wall materials | 1 (flat colour boxes) | 1 |
+| Lighting | 1 (flat, no shadows, one soft gradient) | 2 (sun shadows on road and people; walls still evenly lit) |
+| Ground materials | 1 (flat brown, noise only when wet) | 2 (asphalt grit and soft patches; pavement has grain; still no cracks or kerb paint) |
+| Wall materials | 1 (flat colour boxes) | 2 (plaster grain, rain streaks, dirty bases; still no arches, balconies or peeling paint) |
 | Stalls and props | 2 (recognisable shapes, flat colour) | 2 |
 | Clutter density | 2 | 2 |
 | Atmosphere | 2 (warm haze good, rain view is the best shot) | 2 |
@@ -35,3 +35,11 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 - Low quality has shadows off. Medium uses 2048 map and 42 m range. High uses 4096 and 60 m.
 - Learned: a very low sun looks nice in a sky but is bad for shadows in a narrow street, because the tall buildings shade everything. Next: the shop interiors are still blown-out flat yellow, and walls and road still have no texture.
 - Not checked yet: the dry shadows with rain mood (shadows fade with the sun's energy), and the High tier.
+
+**Loop 2 | Ground and wall materials | Why: after shadows, the biggest gap left was that every surface was one flat colour | Changed: new `game/scripts/world/surface_shader.gd` (one shader, one generated noise texture, all tuning numbers at the top), `batcher.gd` (scenery uses it; people keep the flat material), `street.gd` (road shader gets asphalt grit; Low turns detail off) | FPS before/after: not measured (not tracked), but draw calls should not change because merged meshes still share one material per roughness | Scores: ground 1 to 2, walls 1 to 2 | Kept**
+- Idea: instead of giving every wall its own texture (which would break the batching), the one shared merged material now reads a noise texture by world position. It adds fine grain, big soft patches, vertical rain streaks on walls and darker wall bases. No downloads, nothing to license.
+- First try: road grit was blocky and the stone chips too big, the wall grain a bit too strong. Second try: smooth noise for the grit, tiny chips, softer wall grain. Better, kept.
+- People are excluded on purpose, because wall grime on legs looked wrong in my plan.
+- Tests: `flow_test`, `walk_check` and `hint_test` pass on krm_l1 and krm_l3. Low quality renders with no shader errors.
+- Learned: you can add a lot of surface detail cheaply by putting it in the shared material instead of making new materials. The look is now "real plaster and tar", but the shapes are still plain boxes.
+- Not checked yet: the High tier, and how it looks on the other 4 levels. Next: shop interiors, then Blender stalls.

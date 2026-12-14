@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
 const Lighting := preload("res://scripts/world/lighting_presets.gd")
+const Surface := preload("res://scripts/world/surface_shader.gd")
 
 const HALF_LEN := 26.0
 const ROAD_HALF := 4.5
@@ -62,6 +63,13 @@ void fragment() {
 	float puddle = smoothstep(1.02 - wetness * 0.5, 1.10 - wetness * 0.5, n) * step(0.01, wetness);
 	vec3 col = mix(dry_color.rgb, wet_color.rgb, wetness * 0.8);
 	col = mix(col, wet_color.rgb * 0.7, puddle);
+	// asphalt grain and pale chips of stone, fading out with distance so it never shimmers
+	float near = 1.0 - smoothstep(10.0, 32.0, length(VERTEX));
+	float g1 = vnoise(wpos.xz * 26.0);
+	float g2 = vnoise(wpos.xz * 7.0 + 31.0);
+	float chip = step(0.975, hash(floor(wpos.xz * 70.0)));
+	col *= 1.0 + ((g1 - 0.5) * 0.34 + (g2 - 0.5) * 0.24) * detail * near * (1.0 - 0.6 * wetness);
+	col += vec3(0.05) * chip * detail * near * (1.0 - puddle);
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.92, 0.35, wetness), 0.05, puddle);
 	SPECULAR = mix(0.3, 0.9, puddle);
@@ -83,6 +91,7 @@ const SHOP_NAMES_KN := ["ಮಲ್ಲಿಗೆ ಅಂಗಡಿ", "ಶ್ರೀ �
 
 ## Builds the shared street into `root` and returns references the level needs.
 static func build(level_id: String, root: Node3D) -> Dictionary:
+	Surface.set_detail(0.0 if Settings.quality == 0 else 1.0)
 	var refs: Dictionary = {}
 	Props.stall_points.clear()
 	Props.flower_points.clear()
@@ -468,6 +477,7 @@ static func apply_quality(refs: Dictionary) -> void:
 	var road: ShaderMaterial = refs.get("road_mat")
 	if road != null:
 		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
+	Surface.set_detail(0.0 if Settings.quality == 0 else 1.0)
 	var sun: DirectionalLight3D = refs.get("sun")
 	if sun != null:
 		Lighting.apply_sun(sun, Settings.quality)
