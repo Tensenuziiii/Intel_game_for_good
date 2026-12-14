@@ -76,6 +76,8 @@ static func _bg_vendor(root: Node3D, pos: Vector3, face_z: float, idx: int, refs
 	var p := preload("res://scripts/world/person.gd").new()
 	root.add_child(p)
 	p.build(look)
+	if Settings.quality > 0 and idx % 2 == 0:
+		p.pose = "sort"
 	p.position = pos
 	p.rotation.y = Kit.yaw_to(0.0, face_z)
 
@@ -83,10 +85,20 @@ static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) ->
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i
 	var list: Array = []
-	for i in count:
+	var total := maxi(2, int(round(count * [0.5, 1.0, 1.3][Settings.quality])))   # full-rig walkers by quality
+	for i in total:
 		var p := preload("res://scripts/world/person.gd").new()
 		root.add_child(p)
-		p.build(BG_LOOKS[i % BG_LOOKS.size()])
+		var look: Dictionary = BG_LOOKS[i % BG_LOOKS.size()]
+		var carries := Settings.quality > 0 and i % 3 == 1
+		if carries:
+			look = look.duplicate(true)
+			var acc: Array = look.get("accessories", []).duplicate()
+			acc.append("bundle")
+			look["accessories"] = acc
+		p.build(look)
+		if carries:
+			p.pose = "headload"
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := side * rng.randf_range(5.3, 6.0)
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0

@@ -10,6 +10,7 @@ const Weather := preload("res://scripts/world/weather.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Props := preload("res://scripts/world/props.gd")
+const Crowd := preload("res://scripts/world/crowd.gd")
 const PlayerScript := preload("res://scripts/world/player.gd")
 const LocalRules := preload("res://scripts/logic/local_rules.gd")
 const DialoguePanel := preload("res://scripts/ui/dialogue_panel.gd")
@@ -92,6 +93,7 @@ func _build_world() -> void:
 	refs["world"] = world
 	var lay: Dictionary = Layouts.build(level_id, world, refs)
 	Batcher.merge_static(world, refs)
+	Crowd.build(world, refs, level_id)
 	var rain := Weather.make_rain(Settings.density())
 	add_child(rain)
 	refs["rain"] = rain
@@ -389,6 +391,8 @@ func _process(delta: float) -> void:
 		_check_events()
 	_update_clock()
 	Layouts.update_walkers(refs, delta)
+	if player != null:
+		Crowd.update(refs, delta, player.global_position)
 	_update_horns(delta)
 	var rain: GPUParticles3D = refs.get("rain")
 	if rain != null and player != null:
