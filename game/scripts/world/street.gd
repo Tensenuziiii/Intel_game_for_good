@@ -85,6 +85,7 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	_environment(root, refs, mood)
 	_flood(root, refs)
 	_spill(root, refs, shops)
+	_grime(root, refs, shops)
 	_boundaries(root)
 	return refs
 
@@ -162,7 +163,7 @@ static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String)
 			holder.rotation.y = 0.0 if side > 0 else PI
 			root.add_child(holder)
 			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[(idx + (0 if side > 0 else 3)) % names.size()]))
-			shops.append({"x": x + w * 0.5, "side": side, "w": w - 1.2})
+			shops.append({"x": x + w * 0.5, "side": side, "w": w - 1.2, "bw": w, "h": h})
 			x += w + 0.1
 			idx += 1
 	return shops
@@ -364,6 +365,9 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	(refs["road_mat"] as ShaderMaterial).set_shader_parameter("wetness", a)
 	refs["wet"] = a
 	_update_spill(refs)
+	var grime: ShaderMaterial = refs.get("grime_mat")
+	if grime != null:
+		grime.set_shader_parameter("wet", a)
 
 # ---- flood water (puddles are in the road shader) ---------------------------------------------------------------------------
 static func _flood(root: Node3D, refs: Dictionary) -> void:
@@ -382,6 +386,78 @@ static func _flood(root: Node3D, refs: Dictionary) -> void:
 	flood.visible = false
 	root.add_child(flood)
 	refs["flood"] = flood
+
+# ---- grime: rain streaks on facades, stained pavement -------------------------------------------------------
+## One transparent overlay mesh (one draw call) with a computed noise pattern, so nothing is textured and the
+## merged flat-colour geometry underneath is untouched. COLOR.r picks the surface: 0 = facade, 1 = pavement.
+## Low: pavement only. Medium: pavement and facades. High: adds a finer second noise layer.
+const GRIME_SHADER := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never;
+uniform float wet : hint_range(0.0, 1.0) = 0.0;
+uniform float detail : hint_range(0.0, 1.0) = 0.0;
+varying vec3 wpos;
+varying float kind;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	kind = COLOR.r;
+}
+void fragment() {
+	float a = 0.0;
+	if (kind < 0.5) {
+		// facade: streaks run downwards, so the noise is stretched along y; none on the ground floor
+		float n = vnoise(vec2(wpos.x * 3.2, wpos.y * 0.18)) * 0.7 + 0.3 * mix(0.5, vnoise(vec2(wpos.x * 9.0, wpos.y * 0.35)), detail);
+		a = smoothstep(0.5, 0.8, n) * 0.4 * clamp((wpos.y - 2.8) / 1.5, 0.0, 1.0);
+	} else {
+		// pavement: patchy stains, dirtier against the shop wall and along the gutter
+		float n = vnoise(wpos.xz * 0.8) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 3.1), detail);
+		float az = abs(wpos.z);
+		a = smoothstep(0.5, 0.85, n) * 0.3;
+		a += 0.25 * smoothstep(7.0, 7.9, az);
+		a += 0.3 * (1.0 - smoothstep(4.6, 5.2, az));
+	}
+	ALBEDO = vec3(0.07, 0.065, 0.06);
+	ALPHA = clamp(a * (1.0 + 0.4 * wet), 0.0, 0.7);
+}
+"""
+
+static func _grime(root: Node3D, refs: Dictionary, shops: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [-1.0, 1.0]:
+		_quad(st, Vector3(-29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 8.0), Vector3(-29.0, 0.13, side * 8.0), Color(1, 0, 0, 1))
+	if Settings.quality > 0:
+		for sh in shops:
+			var z: float = float(sh["side"]) * (8.0 - 0.012)
+			var x0: float = float(sh["x"]) - float(sh["bw"]) * 0.5
+			var x1: float = float(sh["x"]) + float(sh["bw"]) * 0.5
+			var h: float = sh["h"]
+			_quad(st, Vector3(x0, 3.0, z), Vector3(x1, 3.0, z), Vector3(x1, h, z), Vector3(x0, h, z), Color(0, 0, 0, 1))
+	var m := ShaderMaterial.new()
+	var sd := Shader.new()
+	sd.code = GRIME_SHADER
+	m.shader = sd
+	m.set_shader_parameter("detail", 1.0 if Settings.quality > 1 else 0.0)
+	m.set_shader_parameter("wet", 0.0)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+	refs["grime"] = mi
+	refs["grime_mat"] = m
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	for v in [a, b, c, a, c, d]:
+		st.set_color(col)
+		st.add_vertex(v)
 
 # ---- shop light spilling onto wet ground -----------------------------------------------------------------
 ## One mesh (one draw call) of soft warm streaks in front of every shop opening, on the pavement and a
