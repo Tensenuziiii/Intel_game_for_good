@@ -73,7 +73,9 @@ func _ready() -> void:
 	Sfx.market(true, -20.0)
 	Sfx.rain(false)
 	AiClient.check_health()
-	Settings.quality_changed.connect(func(_q: int) -> void: Settings.apply_quality(get_viewport()))
+	Settings.quality_changed.connect(func(_q: int) -> void:
+		Settings.apply_quality(get_viewport())
+		Street.apply_quality(refs))
 	_show_intro()
 
 func _build_world() -> void:

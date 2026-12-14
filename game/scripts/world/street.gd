@@ -21,8 +21,10 @@ const MOODS: Dictionary = {
 	"spr_l1": {"sky_top": Color("6c84ac"), "sky_hor": Color("e6dcc8"), "ground": Color("8a8478"), "ambient": Color("a6aab8"), "ambient_e": 1.0,
 		"sun": Color("fff0d0"), "sun_e": 0.95, "sun_rot": Vector3(-36, 40, 0), "fog": Color("d4ccbc"), "fog_d": 0.009},
 }
-const RAIN_MOOD := {"sky_top": Color("3b434f"), "sky_hor": Color("8d949e"), "ground": Color("4c5058"), "ambient": Color("7c828e"), "ambient_e": 0.8,
-	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Color("8e969f"), "fog_d": 0.028}
+const RAIN_MOOD := {"sky_top": Color("6a7078"), "sky_hor": Color("9aa0a7"), "ground": Color("565a61"), "ambient": Color("9097a2"), "ambient_e": 1.0,
+	"sun": Color("b8c2d4"), "sun_e": 0.28, "fog": Color("949ca6"), "fog_d": 0.028}
+## Colour grade the drizzle blends toward (dry values are set in _environment): flatter and greyer.
+const RAIN_GRADE := {"saturation": 0.9, "contrast": 1.0}
 
 const FACADES: Array[Color] = [Color("d4a373"), Color("c07a63"), Color("8fb0a2"), Color("e0cfa0"), Color("7f93b8"), Color("d198a4"), Color("c9b48a"), Color("a9c27f")]
 
@@ -224,7 +226,7 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	env.fog_light_color = mood["fog"]
 	env.fog_density = float(mood["fog_d"])
 	env.fog_sky_affect = 0.5
-	env.glow_enabled = true
+	env.glow_enabled = Settings.quality > 0   # Low: no glow
 	env.glow_intensity = 0.55
 	env.glow_bloom = 0.08
 	env.glow_hdr_threshold = 1.05
@@ -245,6 +247,12 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	refs["sky_mat"] = sky_mat
 	refs["sun"] = sun
 
+## Re-applies the parts of the look that depend on the Low/Medium/High setting.
+static func apply_quality(refs: Dictionary) -> void:
+	var env: Environment = refs.get("env")
+	if env != null:
+		env.glow_enabled = Settings.quality > 0
+
 ## 0 = dry mood, 1 = full rain mood. Called while the drizzle fades in.
 static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	var mood: Dictionary = refs["mood"]
@@ -259,6 +267,8 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	env.ambient_light_energy = lerpf(float(mood["ambient_e"]), float(RAIN_MOOD["ambient_e"]), a)
 	env.fog_light_color = (mood["fog"] as Color).lerp(RAIN_MOOD["fog"], a)
 	env.fog_density = lerpf(float(mood["fog_d"]), float(RAIN_MOOD["fog_d"]), a)
+	env.adjustment_saturation = lerpf(1.12, float(RAIN_GRADE["saturation"]), a)
+	env.adjustment_contrast = lerpf(1.06, float(RAIN_GRADE["contrast"]), a)
 	sun.light_color = (mood["sun"] as Color).lerp(RAIN_MOOD["sun"], a)
 	sun.light_energy = lerpf(float(mood["sun_e"]), float(RAIN_MOOD["sun_e"]), a)
 	# wet road: darker and shinier
