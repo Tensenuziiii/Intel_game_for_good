@@ -1,4 +1,4 @@
-# Gameplay contracts (Phase 0b)
+# Gameplay contracts (Phase 0b, updated for the Phase 1 layout)
 
 What must keep working while the KR Market geometry changes. Level 1 (`krm_l1`) is in scope first; levels 2 and 3 are
 mapped in the last section and re-verified after Level 1 is approved. Line numbers are in the current branch HEAD.
@@ -29,3 +29,17 @@ mapped in the last section and re-verified after Level 1 is approved. Line numbe
 
 These need a road-like lane for the van/jam/spill. The narrower KR Market street keeps one lane of 3.5 m so those
 objects keep a place to be; this is re-verified after Level 1 sign-off.
+
+## Level 1 positions after Phase 1 (see `docs/geo/changes.md` P1-2 .. P1-6)
+
+| Contract | New position | Verified by `tools/layout_check.gd` (docs/geo/layout_check_phase1.txt) |
+|---|---|---|
+| Spawn | (23, 0, 0.5) facing -X | on open ground, 2 m of room |
+| Lakshmi | (-4, 0, 15.5), stall (-4, 0, 14.6) under the flyover | reachable to within 3.7 m |
+| Suresh | (-9, 0, -9.3), cart (-9, 0, -8.1) | reachable to within 3.7 m |
+| Ravi | (0.9, 0, 3.5), autos (2.6, 4.6) and (-0.4, 6.6) | reachable to within 3.7 m |
+| Drain + heap | (-12.2, -9.3) and (-12, -9.2) | reachable to within 5 m |
+| Flood + jam | `refs["flood"]` over the road strip, `refs["jam"]` ends at x 7.5-16 | objects exist; rain capture shows both |
+| Rain timer | unchanged (120 s, `krm_l1.json`) | untouched |
+| Notebook, board, scoring | unchanged | untouched |
+| Navigation | none exists | the check measures walkability with the physics engine instead |
