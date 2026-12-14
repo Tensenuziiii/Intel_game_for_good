@@ -1,8 +1,9 @@
 """Builds the background-crowd person and exports game/assets/models/crowd_person.glb.
 Run (Blender 4.x, no window):   blender -b -P tools/blender/build_crowd_person.py
-Three meshes, each drawn as one MultiMesh in the game with a per-person colour:
+Four meshes, each drawn as one MultiMesh in the game with a per-person colour:
   "body": clothes (long kurta / shirt shape with shoulders and hanging arms), origin 0.75 m above the ground
-  "dark": legs, shoes and hair (all near-black), same origin as body
+  "legs": legs and shoes (trouser colour), same origin as body
+  "hair": a hair cap sitting on the head, same origin as body
   "head": the head, origin at the head centre (0.87 m above the body origin)
 About 200 faces (quads) in total. Nearly symmetric front to back, because the crowd does not turn to face a direction.
 """
@@ -58,20 +59,23 @@ def build():
     limb(bm, -0.235, -0.02, 0.56, 0.042, 0.055, lean=0.03)
     limb(bm, 0.235, -0.02, 0.56, 0.042, 0.055, lean=-0.03)
     body = obj(bm, "body")
-    # dark: legs, shoes, hair
+    # legs and shoes
     bm = bmesh.new()
     for x in (-0.085, 0.085):
         limb(bm, x, -0.72, -0.30, 0.052, 0.068)
         lathe(bm, [(0.05, -0.75), (0.062, -0.72)], seg=6, cx=x, cy=0.02)     # shoe
-    lathe(bm, [(0.128, 0.87), (0.132, 0.93), (0.11, 0.99), (0.06, 1.03)], seg=10, cap_bottom=False)   # hair cap
-    dark = obj(bm, "dark")
+    legs = obj(bm, "legs")
+    # hair cap
+    bm = bmesh.new()
+    lathe(bm, [(0.128, 0.87), (0.132, 0.93), (0.11, 0.99), (0.06, 1.03)], seg=10, cap_bottom=False)
+    hair = obj(bm, "hair")
     # head: sphere-ish, slightly tall, origin at its centre
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=0.115)
     for v in bm.verts:
         v.co.z *= 1.12
     head = obj(bm, "head")
-    return [body, dark, head]
+    return [body, legs, hair, head]
 
 clear()
 objs = build()

@@ -6,6 +6,7 @@ extends RefCounted
 ## Count by quality: Low 12 (no umbrellas), Medium 28, High 44.
 
 const Props := preload("res://scripts/world/props.gd")
+const Models := preload("res://scripts/world/models.gd")
 
 const TROUSERS: Array[Color] = [Color("2a2d3a"), Color("3b4a6a"), Color("efe6d2"), Color("4a3a2e"), Color("30343c"), Color("5a6a8a"), Color("f3eadb"), Color("efe6d2")]   # dark trousers, and cream dhoti / pyjama
 ## Clothing from the references: saffron, magenta, teal and turmeric saris and kurtas, white shirts, indigo, maroon, rose.
@@ -54,19 +55,32 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		person["x1"] = x1
 		ppl.append(person)
 
-	var legs := _two_legs()             # trousers / lungi: two separate legs
-	var body := _torso_with_arms()      # shirt / kurta, with arms hanging at the sides
-	var head := SphereMesh.new()
-	head.radius = 0.12
-	head.height = 0.24
-	head.radial_segments = 8
-	head.rings = 4
-	var hair := SphereMesh.new()        # a cap of hair over the top of the head
-	hair.radius = 0.131
-	hair.height = 0.131
-	hair.is_hemisphere = true
-	hair.radial_segments = 8
-	hair.rings = 3
+	# the Blender person (tools/blender/build_crowd_person.py, about 400 triangles); the old shapes are the fallback
+	var m_body: Mesh = Models.mesh("crowd_person", "body")
+	var m_legs: Mesh = Models.mesh("crowd_person", "legs")
+	var m_hair: Mesh = Models.mesh("crowd_person", "hair")
+	var m_head: Mesh = Models.mesh("crowd_person", "head")
+	var modelled := m_body != null and m_legs != null and m_hair != null and m_head != null
+	var legs: Mesh = m_legs
+	var body: Mesh = m_body
+	var head: Mesh = m_head
+	var hair: Mesh = m_hair
+	if not modelled:
+		legs = _two_legs()             # trousers / lungi: two separate legs
+		body = _torso_with_arms()      # shirt / kurta, with arms hanging at the sides
+		var head_s := SphereMesh.new()
+		head_s.radius = 0.12
+		head_s.height = 0.24
+		head_s.radial_segments = 8
+		head_s.rings = 4
+		head = head_s
+		var hair_s := SphereMesh.new()        # a cap of hair over the top of the head
+		hair_s.radius = 0.131
+		hair_s.height = 0.131
+		hair_s.is_hemisphere = true
+		hair_s.radial_segments = 8
+		hair_s.rings = 3
+		hair = hair_s
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.9
@@ -92,7 +106,7 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		if c_umb != null:
 			c_umb.set_instance_color(i, UMBRELLAS[rng.randi() % UMBRELLAS.size()])
 			ppl[i]["umb"] = rng.randf() < 0.55
-	refs["crowd"] = {"ppl": ppl, "legs": c_legs, "hair": c_hair, "body": c_body, "head": c_head, "umb": c_umb, "t": 0.0, "kerb_z": float(refs.get("kerb_z", 4.5))}
+	refs["crowd"] = {"ppl": ppl, "legs": c_legs, "hair": c_hair, "body": c_body, "head": c_head, "umb": c_umb, "t": 0.0, "modelled": modelled, "kerb_z": float(refs.get("kerb_z", 4.5))}
 	update(refs, 0.0, Vector3(0.0, 0.0, 1000.0))   # place everyone before the first frame is drawn
 
 static func _two_legs() -> ArrayMesh:
@@ -197,10 +211,18 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 			1: tilt = sin(t * 0.9 + ph) * 0.03                                    # shifts weight
 			_: tilt = sin(t * 3.5 + ph) * 0.06                                    # nods while bargaining
 		var b := Basis(Vector3(0, 0, 1), tilt) * Basis().scaled(Vector3(sc, sc * hh, sc))
-		legs.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.41 * sc * hh, pos.y)))
-		body.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + (0.82 + 0.35) * sc * hh, pos.y)))
-		head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.66 * sc * hh, pos.y)))
-		hair.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.69 * sc * hh, pos.y)))
+		if bool(c.get("modelled", false)):
+			# the Blender person: body, legs and hair share one origin 0.75 m up; the head's origin is 1.62 m up
+			var o := Vector3(pos.x, y + 0.75 * sc * hh, pos.y)
+			legs.set_instance_transform(i, Transform3D(b, o))
+			body.set_instance_transform(i, Transform3D(b, o))
+			hair.set_instance_transform(i, Transform3D(b, o))
+			head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.62 * sc * hh, pos.y)))
+		else:
+			legs.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.41 * sc * hh, pos.y)))
+			body.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + (0.82 + 0.35) * sc * hh, pos.y)))
+			head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.66 * sc * hh, pos.y)))
+			hair.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.69 * sc * hh, pos.y)))
 		if umb != null:
 			var su := sc if (umb_on and bool(p["umb"])) else 0.0001
 			umb.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * su), Vector3(pos.x, y + 1.95 * sc, pos.y)))

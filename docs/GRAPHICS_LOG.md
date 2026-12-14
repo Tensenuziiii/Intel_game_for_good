@@ -15,7 +15,7 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage gate, flyover, plaza, trees, new crowd, "Phase 4") lives on `claude/krm-redesign-179724878531368` and was never merged into `main`, so my branch did not have it. It is now **merged into this branch**. How the two fit:
 - Kept from the redesign: the layout (`layouts.gd`), the crowd (`crowd.gd`, with legs, arms, hair, lean and sway), and its tools (`game/tools/*`, `tools/run_capture_matrix.sh`).
 - Kept from my loops: sun shadows (`lighting_presets.gd`), the surface shader on merged geometry (`surface_shader.gd`, `batcher.gd`), shop interiors, the Blender pipeline (`tools/blender/`) with crates, barrels, plank stall counters and the auto nose and canopy (the auto roof now uses the auto's body colour, to match the yellow-over-green autos).
-- Superseded and no longer used: my Blender crowd person (`crowd_person.glb`, `build_crowd_person.py`), because the redesign has its own better crowd. My two barrels in the old krm_l1 layout were dropped with the old layout. Both can be re-added later.
+- (Update, Loop 17: my Blender crowd person is in use again, wired into the redesign's crowd code.) Superseded for a while: my Blender crowd person (`crowd_person.glb`, `build_crowd_person.py`), because the redesign had its own crowd. My two barrels in the old krm_l1 layout were dropped with the old layout. Both can be re-added later.
 - Checks on the merged tree (software rendering): your `layout_check` ALL PASS; `weather_check` ALL PASS; `flow_test` 0 fails on krm_l1 and krm_l2; `hint_test` no failures. `walk_check` still reports 1 to 2 problems on krm_l1, krm_l2 and krm_l3, **exactly the same counts as the redesign branch has on its own**, because that old grid assumes the old street. It is not caused by the merge.
 
 ## Scoring rubric (0 to 5, from screenshots)
@@ -124,3 +124,8 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - Checks: `flow_test` 0 fails on krm_l1, krm_l3 and cmr_l2; `hint_test` krm_l1 no failures.
 - Learned: an open Blender shape needs its faces pointed outward by hand, and a hair cap has to be a little larger than the head at every height, not just at the widest point.
 - Not done: the crowd figures still use their own simple heads; the player has not been redesigned (it uses the same body, clothes and hair now); no beards or moustache meshes (moustaches are still small boxes); the walk is still the old sine swing.
+
+**Loop 17 (characters) | Crowd people | Why: the crowd is what the player sees most, and its figures were plain cylinders with ball heads | Changed: `tools/blender/build_crowd_person.py` now exports four parts (body with shoulders and kurta shape, legs and shoes, hair cap, head; about 400 triangles per person, a quarter of the full-detail person, so the crowd of 26, 72 or 112 stays light), `crowd.gd` (uses them with the redesign's own movement, lean, sway, colours and umbrellas; the old cylinders and balls remain as the fallback) | FPS: not measured; triangles per crowd person go from about 250 to about 400, so the High crowd of 112 adds roughly 17k triangles | Kept**
+- Hair and trousers keep their own colours because legs and hair are separate parts.
+- The crowd still does not turn to face its walking direction; the figure is nearly the same from front and back to hide that.
+- Checks: `flow_test` 0 fails on krm_l1, krm_l2 and spr_l1; `weather_check` ALL PASS; `hint_test` krm_l1 no failures.
