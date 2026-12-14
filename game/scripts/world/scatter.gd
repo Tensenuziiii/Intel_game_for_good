@@ -197,6 +197,23 @@ static func place(root: Node3D, kind: String, count: int, area: Rect2, rng: Rand
 	emit(root, kind, pts, rng, smin, smax, colors, y)
 	return pts
 
+## The margins of the approach street (zone Z3): sacks, crates and tarps in the 1.9 m strips between the stalls and the
+## walls, never in the middle lane. `extra` = stalls, autos and lean-tos to keep clear of (Vector2 x, z).
+static func street(root: Node3D, extra: Array, seed_i: int) -> void:
+	var k: float = [0.5, 1.0, 1.4][Settings.quality]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_i
+	var keep: Array = []
+	for p in extra:
+		keep.append({"p": p, "r": 1.5})
+	var north := Rect2(-1.0, -5.1, 26.0, 1.4)
+	var south := Rect2(4.5, 3.7, 21.0, 1.4)
+	var none: Array = []
+	for area in [north, south]:
+		place(root, "tarp", int(3 * k), area, rng, keep, none, 2.0, 0.8, 1.1, TARPS, 0.0)
+		place(root, "sack", int(6 * k), area, rng, keep, none, 1.2, 0.85, 1.2, SACKS, 0.0)
+		place(root, "crate", int(5 * k), area, rng, keep, none, 1.1, 0.9, 1.15, CRATES, 0.0)
+
 ## The gate forecourt and plaza (zone Z1). `spots` = NPC spots to keep clear. Counts follow the quality tier.
 static func forecourt(root: Node3D, spots: Dictionary, seed_i: int) -> void:
 	var k: float = [0.5, 1.0, 1.4][Settings.quality]

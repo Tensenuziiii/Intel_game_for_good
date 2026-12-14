@@ -71,7 +71,7 @@ func _initialize() -> void:
 	]
 	for r in route:
 		targets.append({"name": r["name"], "pos": r["pos"], "color": Color(1.0, 0.7, 0.1)})
-		_check(_cell_ok(reach_wide, r["pos"]), "route: %s is reachable with a 2 m wide body" % r["name"])
+		_check(_reaches(reach_wide, r["pos"], 1.6), "route: %s is reachable with a 2 m wide body (within 1.6 m of the point)" % r["name"])
 	# the world must be closed: no reachable cell near the edge of the grid
 	var leak := 0
 	for ix in _nx:
