@@ -12,8 +12,8 @@ const CLOTHES: Array[Color] = [Color("d85a7a"), Color("3aa08a"), Color("e8d27a")
 const SKIN: Array[Color] = [Color("b07850"), Color("a06b46"), Color("8a5a38"), Color("c08a62"), Color("96613c")]
 const HAIR: Array[Color] = [Color("15110e"), Color("1c1612"), Color("2a1f17"), Color("3a3a3e"), Color("15110e")]
 const UMBRELLAS: Array[Color] = [Color("e0574a"), Color("f2b134"), Color("2f9e8f"), Color("3d7bd6"), Color("e87aa6"), Color("2a2d3a")]
-const FADE_NEAR := 3.4
-const FADE_FAR := 5.0
+const FADE_NEAR := 4.2
+const FADE_FAR := 4.8
 const PUSH_R := 1.3
 const WALK_LIMIT := 24.0
 
