@@ -705,7 +705,7 @@ static func _spill(root: Node3D, refs: Dictionary, shops: Array) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visible = false
 	root.add_child(mi)
-	refs["spill"] = mi
+	refs["spill_streaks"] = mi
 	refs["spill_mat"] = m
 
 static func _streak(st: SurfaceTool, x: float, z0: float, z1: float, y: float, w0: float, w1: float, c0: Color, c1: Color) -> void:
@@ -716,7 +716,7 @@ static func _streak(st: SurfaceTool, x: float, z0: float, z1: float, y: float, w
 		st.add_vertex(v[i])
 
 static func _update_spill(refs: Dictionary) -> void:
-	var mi: MeshInstance3D = refs.get("spill")
+	var mi: MeshInstance3D = refs.get("spill_streaks")
 	if mi == null:
 		return
 	var a: float = float(refs.get("wet", 0.0))
