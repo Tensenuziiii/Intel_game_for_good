@@ -12,6 +12,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmGate := preload("res://scripts/world/krm_gate.gd")
+const DecalAtlas := preload("res://scripts/world/decal_atlas.gd")
 
 const STREET_E := 26.0      # far end of the approach street (the barricade; jam vehicles appear from behind it)
 const STREET_W := -2.0      # where the approach street opens into the plaza
@@ -43,6 +44,8 @@ const LANES: Array = [
 	{"x0": -13.0, "x1": -3.0, "z0": -8.0, "z1": 8.0},      # plaza
 	{"x0": -43.0, "x1": 2.0, "z0": 9.5, "z1": 12.5},       # flower market, north edge of the deck
 	{"x0": -43.0, "x1": 2.0, "z0": 20.0, "z1": 22.5},      # flower market, south edge
+	{"x0": -43.0, "x1": 2.0, "z0": 16.5, "z1": 18.7},      # flower market, the main lane under the deck (twice: it is the busy one)
+	{"x0": -43.0, "x1": 2.0, "z0": 16.5, "z1": 18.7},
 ]
 
 static func build_street(root: Node3D, level_id: String) -> Dictionary:
@@ -59,10 +62,12 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	refs["probe_box"] = {"center": Vector3(-10.0, 5.0, 4.0), "size": Vector3(90.0, 12.0, 46.0)}
 	_ground(root, refs)
 	var shops := _approach_street(root, rng)
+	refs["shops"] = shops
 	_masses(root, rng)
 	_gate(root)
 	_hall(root)
 	_flyover(root)
+	_trees(root, rng)
 	_skyline(root, rng)
 	_overhead(root)
 	_lamps(root)
@@ -90,7 +95,7 @@ static func _look(refs: Dictionary) -> void:
 		"filmic": env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 		_: env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var expo := _knob("KRM_EXPO", 0.68)
-	var sat := _knob("KRM_SAT", 1.28)
+	var sat := _knob("KRM_SAT", 1.2)
 	var con := _knob("KRM_CON", 1.08)
 	env.tonemap_exposure = expo
 	env.adjustment_enabled = true
@@ -124,6 +129,8 @@ static func _ground(root: Node3D, refs: Dictionary) -> void:
 	mat.set_shader_parameter("wet_color", Color("3b3835"))
 	mat.set_shader_parameter("wetness", 0.0)
 	mat.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
+	mat.set_shader_parameter("tint2", Color("6a5f54"))   # darker, greyer patches so the dirt does not read as one flat colour
+	mat.set_shader_parameter("tint_amt", 0.75)
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	var w := WORLD_X1 - WORLD_X0
@@ -173,8 +180,10 @@ static func _mass(root: Node3D, x0: float, x1: float, z0: float, z1: float, h: f
 	Kit.box(root, c, s, col)
 	Kit.collider(root, c, s)
 
+const PLASTER: Array[Color] = [Color("c4a484"), Color("b98f6f"), Color("cdb99a"), Color("b0a08a"), Color("c9a08a"), Color("a8957c"), Color("bfae92")]
+
 static func _masses(root: Node3D, rng: RandomNumberGenerator) -> void:
-	var f := Street.FACADES
+	var f := PLASTER
 	# behind the approach street rows
 	_mass(root, STREET_W, STREET_E, -20.0, -ROW_Z - 9.0, 13.0, f[1])
 	_mass(root, 4.0, STREET_E, ROW_Z + 9.0, 24.0, 13.0, f[4])
@@ -206,6 +215,9 @@ static func _gate_wall_quads() -> Array:
 	for z in [[-9.0, -2.35], [2.35, 9.0]]:
 		out.append({"a": Vector3(x, 0.0, z[0]), "b": Vector3(x, 0.0, z[1]), "c": Vector3(x, 11.0, z[1]), "d": Vector3(x, 11.0, z[0])})
 	out.append({"a": Vector3(x, 4.95, -2.35), "b": Vector3(x, 4.95, 2.35), "c": Vector3(x, 11.0, 2.35), "d": Vector3(x, 11.0, -2.35)})
+	# the long walls facing the flower market: the hall's south wall (z = 9) and the plastered block behind the market (z = 24)
+	out.append({"a": Vector3(HALL_END, 0.0, 9.012), "b": Vector3(GATE_X - 3.6, 0.0, 9.012), "c": Vector3(GATE_X - 3.6, 8.0, 9.012), "d": Vector3(HALL_END, 8.0, 9.012), "lat": 0.0})
+	out.append({"a": Vector3(WORLD_X0 + 1.0, 0.0, 23.988), "b": Vector3(4.0, 0.0, 23.988), "c": Vector3(4.0, 11.0, 23.988), "d": Vector3(WORLD_X0 + 1.0, 11.0, 23.988), "lat": 0.0})
 	return out
 
 # ---- the heritage gate (visuals live in krm_gate.gd; only the colliders are here) ----------------------------------------------
@@ -219,7 +231,7 @@ static func _hall(root: Node3D) -> void:
 	var x0 := GATE_X - 3.6
 	var len := x0 - HALL_END
 	var cx := (x0 + HALL_END) * 0.5
-	var wall := Color("b9a98d")
+	var wall := Color("b7a283")
 	for s in [-1.0, 1.0]:
 		var c := Vector3(cx, 4.0, s * 9.0)
 		Kit.box(root, c, Vector3(len, 8.0, 0.5), wall)
@@ -229,6 +241,7 @@ static func _hall(root: Node3D) -> void:
 	Kit.box(root, Vector3(cx, 8.2, 0.0), Vector3(len, 0.4, 18.5), Color("5a5a5e"))
 
 # ---- the flyover over the flower market ----------------------------------------------------------------------------
+## Ref 02: a low concrete deck with a slim railing, red-brown painted piers, and a dark underside with girders and lights.
 static func _flyover(root: Node3D) -> void:
 	var x0 := WORLD_X0
 	var x1 := 4.0
@@ -237,13 +250,71 @@ static func _flyover(root: Node3D) -> void:
 	var cz := (FLY_Z0 + FLY_Z1) * 0.5
 	var concrete := Color("8b8a86")
 	Kit.box(root, Vector3(cx, FLY_CLEAR + 0.5, cz), Vector3(len, 1.0, FLY_Z1 - FLY_Z0), concrete)
-	Kit.box(root, Vector3(cx, FLY_CLEAR - 0.01, cz), Vector3(len, 0.06, FLY_Z1 - FLY_Z0), Color("4a4846"))   # dark underside
+	Kit.box(root, Vector3(cx, FLY_CLEAR - 0.01, cz), Vector3(len, 0.06, FLY_Z1 - FLY_Z0), Color("3c3a38"))   # dark underside
+	for gz in [-3.0, 0.0, 3.0]:
+		Kit.box(root, Vector3(cx, FLY_CLEAR - 0.27, cz + gz), Vector3(len, 0.5, 0.4), Color("56524e"))        # girders
 	for sz in [FLY_Z0 + 0.15, FLY_Z1 - 0.15]:
-		Kit.box(root, Vector3(cx, FLY_CLEAR + 1.5, sz), Vector3(len, 1.0, 0.3), Color("a09e98"))
+		Kit.box(root, Vector3(cx, FLY_CLEAR + 0.12, sz), Vector3(len, 0.5, 0.3), concrete.darkened(0.12))     # edge beam
+		Kit.box(root, Vector3(cx, FLY_CLEAR + 1.18, sz), Vector3(len, 0.32, 0.3), concrete.lightened(0.05))   # kerb under the railing
+		Kit.box(root, Vector3(cx, FLY_CLEAR + 2.05, sz), Vector3(len, 0.1, 0.12), Color("a8a6a0"))           # top rail
+		for bi in int(len / 1.25):
+			Kit.box(root, Vector3(x0 + 0.6 + bi * 1.25, FLY_CLEAR + 1.62, sz), Vector3(0.07, 0.85, 0.07), Color("a8a6a0"))
 	for px in [-40.0, -30.0, -20.0, -10.0, 0.0]:
-		Kit.box(root, Vector3(px, FLY_CLEAR * 0.5, cz), Vector3(1.6, FLY_CLEAR, 1.6), Color("7d7c78"))
-		Kit.collider(root, Vector3(px, FLY_CLEAR * 0.5, cz), Vector3(1.6, FLY_CLEAR, 1.6))
-		Kit.box(root, Vector3(px, FLY_CLEAR - 0.3, cz), Vector3(2.4, 0.6, 6.0), concrete.darkened(0.08))
+		Kit.box(root, Vector3(px, 0.12, cz), Vector3(1.9, 0.24, 2.3), Color("5a5855"))                        # plinth
+		Kit.box(root, Vector3(px, FLY_CLEAR * 0.5, cz), Vector3(1.4, FLY_CLEAR, 1.8), Color("7a4a3e"))        # painted pier
+		Kit.collider(root, Vector3(px, FLY_CLEAR * 0.5, cz), Vector3(1.4, FLY_CLEAR, 1.8))
+		Kit.box(root, Vector3(px, FLY_CLEAR - 0.4, cz), Vector3(2.6, 0.8, 6.6), concrete.darkened(0.15))    # pier cap
+		Kit.box(root, Vector3(px, 0.8, cz), Vector3(1.44, 0.28, 1.84), Color("d8d0bd"))                       # white band on the pier
+	# tube lights hanging under the deck
+	for li in 8:
+		for lz in [-2.2, 2.2]:
+			Kit.box(root, Vector3(x0 + 4.0 + li * 6.0, FLY_CLEAR - 0.62, cz + lz), Vector3(0.1, 0.08, 1.5), Color("fff0c8"), 0.0, 0.5, 1.6)
+
+## A big shade tree: trunk plus a cluster of flattened leaf blobs (ref 04 has them at the market edge).
+static func _tree(root: Node3D, pos: Vector3, s: float, rng: RandomNumberGenerator) -> void:
+	Kit.cyl(root, pos + Vector3(0.0, 1.8 * s, 0.0), 0.3 * s, 3.6 * s, Color("6a4a32"), 0.2 * s, 7)
+	Kit.collider(root, pos + Vector3(0.0, 1.0, 0.0), Vector3(0.6, 2.0, 0.6))
+	var greens: Array[Color] = [Color("4f8a3c"), Color("5a9a45"), Color("3f7a35"), Color("6aa84f")]
+	for k in 6:
+		Kit.sphere(root, pos + Vector3(rng.randf_range(-1.7, 1.7) * s, (4.3 + rng.randf_range(0.0, 1.9)) * s, rng.randf_range(-1.7, 1.7) * s), rng.randf_range(1.7, 2.5) * s, greens[k % 4], 0.85, 8)
+
+static func _trees(root: Node3D, rng: RandomNumberGenerator) -> void:
+	for p in [Vector3(-6.0, 0.0, 22.9), Vector3(-15.0, 0.0, 23.0), Vector3(-24.0, 0.0, 22.8), Vector3(-33.0, 0.0, 23.0), Vector3(-41.0, 0.0, 22.7), Vector3(-45.0, 0.0, 12.0)]:
+		_tree(root, p, rng.randf_range(0.95, 1.2), rng)
+
+## Wear and litter on the ground (g1 and refs 02, 05): oil stains, trodden petals around the flower stalls and garland tarps,
+## and torn posters on the approach street piers. Run after the layout so it knows where the stalls and tarps are.
+static func decals(root: Node3D, refs: Dictionary, level_id: String) -> void:
+	var q := Settings.quality
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(level_id) + 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in [8, 16, 24][q]:
+		Street._decal_quad(st, Vector3(rng.randf_range(-44.0, 24.0), 0.012, rng.randf_range(-9.0, 21.0)), rng.randf_range(1.0, 2.4), rng.randf() * TAU, DecalAtlas.STAIN, true)
+	if q > 0:
+		for p in Props.flower_points:
+			Street._decal_quad(st, Vector3(p.x, 0.016, p.z - signf(p.z) * 1.2), 2.0, rng.randf() * TAU, DecalAtlas.PETALS, true)
+		for b in refs.get("beds", []):
+			Street._decal_quad(st, Vector3(b.x + rng.randf_range(-0.6, 0.6), 0.02, b.y + rng.randf_range(-0.5, 0.5)), rng.randf_range(2.2, 3.0), rng.randf() * TAU, DecalAtlas.PETALS, true)
+		var chance := 0.3 if q == 1 else 0.55
+		for sh in refs.get("shops", []):
+			if rng.randf() < chance:
+				var pier := -1.0 if rng.randf() < 0.5 else 1.0
+				var px: float = float(sh["x"]) + pier * (float(sh["bw"]) * 0.5 - 0.3)
+				var tile := DecalAtlas.POSTER_A if rng.randf() < 0.5 else DecalAtlas.POSTER_B
+				Street._decal_quad(st, Vector3(px, 1.7 + rng.randf_range(-0.15, 0.25), float(sh["side"]) * (ROW_Z - 0.015)), 0.6, rng.randf_range(-0.08, 0.08), tile, false)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = DecalAtlas.texture()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.9
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
 
 # ---- skyline, wires, lamps, flood ---------------------------------------------------------------------------------------
 static func _skyline(root: Node3D, rng: RandomNumberGenerator) -> void:

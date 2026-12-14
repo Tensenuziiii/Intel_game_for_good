@@ -15,6 +15,7 @@ const CAMS := {
 		"CAM_STREET": {"pos": Vector3(24.0, 2.0, 0.5), "look": Vector3(-2.0, 2.5, 0.0), "fov": 62.0},
 		"CAM_GATE": {"pos": Vector3(-0.5, 1.9, 1.5), "look": Vector3(-14.0, 6.3, 0.0), "fov": 68.0},
 		"CAM_FLOWERS": {"pos": Vector3(-4.0, 1.7, 9.8), "look": Vector3(-4.0, 1.0, 14.6), "fov": 62.0},
+		"CAM_MARKET": {"pos": Vector3(-14.0, 1.7, 17.6), "look": Vector3(-30.0, 1.5, 15.5), "fov": 66.0},
 		"CAM_TOP": {"pos": Vector3(-10.0, 80.0, 4.0), "look": Vector3(-10.0, 0.0, 4.0), "up": Vector3(0.0, 0.0, -1.0), "ortho": true, "size": 84.0, "fov": 62.0},
 	},
 }
