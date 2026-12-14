@@ -34,11 +34,22 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		var ph := rng.randf() * TAU
 		ppl.append(_person(rng, 2, c + Vector2(-0.3, 0.0), 0.0, 0.0, ph))
 		ppl.append(_person(rng, 2, c + Vector2(0.3, 0.0), 0.0, 0.0, ph + PI))
+	var lanes: Array = refs.get("lanes", [])
 	while ppl.size() < n:
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var z := side * (rng.randf_range(3.0, 4.2) if rng.randf() < 0.15 else rng.randf_range(4.8, 7.4))
+		var x0 := -WALK_LIMIT
+		var x1 := WALK_LIMIT
+		if not lanes.is_empty():   # a layout can say exactly where people may drift
+			var ln: Dictionary = lanes[rng.randi() % lanes.size()]
+			x0 = float(ln["x0"])
+			x1 = float(ln["x1"])
+			z = rng.randf_range(float(ln["z0"]), float(ln["z1"]))
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0
-		ppl.append(_person(rng, 0, Vector2(rng.randf_range(-WALK_LIMIT, WALK_LIMIT), z), dir, rng.randf_range(0.5, 1.1), rng.randf() * TAU))
+		var person := _person(rng, 0, Vector2(rng.randf_range(x0, x1), z), dir, rng.randf_range(0.5, 1.1), rng.randf() * TAU)
+		person["x0"] = x0
+		person["x1"] = x1
+		ppl.append(person)
 
 	var body := CapsuleMesh.new()
 	body.radius = 0.2
@@ -73,7 +84,7 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 		if c_umb != null:
 			c_umb.set_instance_color(i, UMBRELLAS[rng.randi() % UMBRELLAS.size()])
 			ppl[i]["umb"] = rng.randf() < 0.55
-	refs["crowd"] = {"ppl": ppl, "body": c_body, "head": c_head, "umb": c_umb, "t": 0.0}
+	refs["crowd"] = {"ppl": ppl, "body": c_body, "head": c_head, "umb": c_umb, "t": 0.0, "kerb_z": float(refs.get("kerb_z", 4.5))}
 	update(refs, 0.0, Vector3(0.0, 0.0, 1000.0))   # place everyone before the first frame is drawn
 
 static func _person(_rng: RandomNumberGenerator, kind: int, base: Vector2, dir: float, speed: float, ph: float) -> Dictionary:
@@ -110,10 +121,12 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var bob := 0.0
 		if int(p["kind"]) == 0:
 			base.x += float(p["dir"]) * float(p["speed"]) * delta
-			if base.x > WALK_LIMIT:
-				base.x = -WALK_LIMIT
-			elif base.x < -WALK_LIMIT:
-				base.x = WALK_LIMIT
+			var lo := float(p.get("x0", -WALK_LIMIT))
+			var hi := float(p.get("x1", WALK_LIMIT))
+			if base.x > hi:
+				base.x = lo
+			elif base.x < lo:
+				base.x = hi
 			p["base"] = base
 			bob = absf(sin(t * 6.0 + ph)) * 0.03
 		elif int(p["kind"]) == 1:
@@ -132,7 +145,7 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 		var pos := base + off
 		var s := clampf((dist - FADE_NEAR) / (FADE_FAR - FADE_NEAR), 0.0, 1.0)
 		var sc := maxf(s, 0.0001)
-		var y := (0.12 if absf(pos.y) > 4.5 else 0.0) + bob
+		var y := (0.12 if absf(pos.y) > float(c["kerb_z"]) else 0.0) + bob
 		var b := Basis().scaled(Vector3.ONE * sc)
 		body.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 0.75 * sc, pos.y)))
 		head.set_instance_transform(i, Transform3D(b, Vector3(pos.x, y + 1.62 * sc, pos.y)))

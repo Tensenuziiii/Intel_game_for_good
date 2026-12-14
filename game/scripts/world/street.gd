@@ -669,8 +669,9 @@ static func _add_probe(refs: Dictionary) -> void:
 	if world == null or refs.has("probe"):
 		return
 	var pr := ReflectionProbe.new()
-	pr.size = Vector3(56.0, 10.0, 18.0)
-	pr.position = Vector3(0.0, 3.5, 0.0)
+	var box: Dictionary = refs.get("probe_box", {})
+	pr.size = box.get("size", Vector3(56.0, 10.0, 18.0))
+	pr.position = box.get("center", Vector3(0.0, 3.5, 0.0))
 	pr.box_projection = true
 	pr.ambient_mode = ReflectionProbe.AMBIENT_DISABLED   # reflections only: leave the scene's ambient light alone
 	pr.update_mode = ReflectionProbe.UPDATE_ONCE

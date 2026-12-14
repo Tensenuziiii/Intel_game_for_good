@@ -11,6 +11,12 @@ const CAMS := {
 		"CAM_FLOWERS": {"pos": Vector3(-8.0, 1.7, 2.6), "look": Vector3(-8.0, 1.0, 7.0), "fov": 62.0},
 		"CAM_STREET": {"pos": Vector3(-21.0, 2.0, 0.5), "look": Vector3(0.0, 2.5, 0.0), "fov": 62.0},
 	},
+	"krm1_greybox": {
+		"CAM_STREET": {"pos": Vector3(24.0, 2.0, 0.5), "look": Vector3(-2.0, 2.5, 0.0), "fov": 62.0},
+		"CAM_GATE": {"pos": Vector3(-1.5, 1.8, 1.0), "look": Vector3(-14.0, 5.5, 0.0), "fov": 62.0},
+		"CAM_FLOWERS": {"pos": Vector3(-4.0, 1.7, 9.8), "look": Vector3(-4.0, 1.0, 14.6), "fov": 62.0},
+		"CAM_TOP": {"pos": Vector3(-10.0, 80.0, 4.0), "look": Vector3(-10.0, 0.0, 4.0), "up": Vector3(0.0, 0.0, -1.0), "ortho": true, "size": 84.0, "fov": 62.0},
+	},
 }
 static var layout := "baseline"
 
@@ -27,9 +33,12 @@ static func make_cameras(scene: Node3D) -> Dictionary:
 		cam.fov = float(c["fov"])
 		cam.near = 0.06
 		cam.far = 140.0
+		if bool(c.get("ortho", false)):
+			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+			cam.size = float(c["size"])
 		scene.add_child(cam)
 		cam.global_position = c["pos"]
-		cam.look_at(c["look"])
+		cam.look_at(c["look"], c.get("up", Vector3.UP))
 		out[cam_name] = cam
 	return out
 
@@ -52,6 +61,11 @@ static func shoot_all(scene: Node3D, label: String, suffix: String, frames: int 
 	var rows: Array = []
 	for cam_name in cams:
 		(cams[cam_name] as Camera3D).make_current()
+		# a top-down map shot looks through 80 m of fog: switch fog off for it only
+		var env: Environment = scene.refs.get("env")
+		var fog_was := env != null and env.fog_enabled
+		if env != null and (cams[cam_name] as Camera3D).projection == Camera3D.PROJECTION_ORTHOGONAL:
+			env.fog_enabled = false
 		# the crowd steps aside / fades around the player, so stand the (hidden) player at the camera
 		var cp: Vector3 = (cams[cam_name] as Camera3D).global_position
 		scene.player.global_position = Vector3(cp.x, 0.0, cp.z)
@@ -65,6 +79,8 @@ static func shoot_all(scene: Node3D, label: String, suffix: String, frames: int 
 		var img := scene.get_viewport().get_texture().get_image()
 		var file := "%s_%s.png" % [cam_name, suffix]
 		var err := img.save_png(dir.path_join(file))
+		if env != null:
+			env.fog_enabled = fog_was
 		rows.append({
 			"camera": cam_name, "file": file, "save_err": err,
 			"fps": snappedf(float(frames) / dt, 0.1),

@@ -114,20 +114,34 @@ static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) ->
 			p.pose = "headload"
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := side * rng.randf_range(5.3, 6.0)
+		var px := rng.randf_range(-22.0, 22.0)
+		var x0 := -23.0
+		var x1 := 23.0
+		var y := 0.12
+		var lanes: Array = refs.get("lanes", [])
+		if not lanes.is_empty():   # a layout that defines walking lanes keeps walkers inside them (flat ground)
+			var ln: Dictionary = lanes[i % lanes.size()]
+			x0 = float(ln["x0"])
+			x1 = float(ln["x1"])
+			z = rng.randf_range(float(ln["z0"]), float(ln["z1"]))
+			px = rng.randf_range(x0, x1)
+			y = 0.0
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0
-		p.position = Vector3(rng.randf_range(-22.0, 22.0), 0.12, z)
+		p.position = Vector3(px, y, z)
 		p.walk_amount = 1.0
-		list.append({"node": p, "speed": rng.randf_range(0.9, 1.4) * dir, "z": z})
+		list.append({"node": p, "speed": rng.randf_range(0.9, 1.4) * dir, "z": z, "x0": x0, "x1": x1})
 	refs["walkers"] = list
 
 static func update_walkers(refs: Dictionary, delta: float) -> void:
 	for w in refs.get("walkers", []):
 		var n: Node3D = w["node"]
 		n.position.x += float(w["speed"]) * delta
-		if n.position.x > 23.0:
-			n.position.x = -23.0
-		elif n.position.x < -23.0:
-			n.position.x = 23.0
+		var lo := float(w.get("x0", -23.0))
+		var hi := float(w.get("x1", 23.0))
+		if n.position.x > hi:
+			n.position.x = lo
+		elif n.position.x < lo:
+			n.position.x = hi
 		n.rotation.y = Kit.yaw_to(signf(float(w["speed"])), 0.0)
 
 static func _jam(root: Node3D, refs: Dictionary, with_van: bool) -> void:
@@ -148,41 +162,58 @@ static func _jam(root: Node3D, refs: Dictionary, with_van: bool) -> void:
 
 # ---- KR Market, level 1: evening after the rain ----------------------------------------------------------------------
 static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
-	_gate(root, 25.0, "KR MARKET")
 	var spots: Dictionary = {}
-	# Lakshmi: flower stall on the south pavement
-	Props.stall(root, Vector3(-8.0, 0.12, 6.2), 0.0, "flowers", 1)
-	spots["flower_seller"] = _spot(Vector3(-8.0, 0.12, 7.1), Vector3(-8.0, 0, 3.0))
-	# Suresh: vegetable cart by the north wall, with leftovers pushed to the wall drain
-	Props.cart(root, Vector3(3.5, 0.12, -5.9), PI, "veg", 4)
-	spots["vegetable_vendor"] = _spot(Vector3(3.5, 0.12, -7.35), Vector3(3.5, 0, -3.0))
-	Props.drain_grate(root, Vector3(7.2, 0.125, -7.2), 1.3, 0.0, true)
-	Props.heap(root, Vector3(7.0, 0.12, -7.2), 0.75, 70, 7)
-	Props.scatter(root, Vector3(7.0, 0.12, -6.4), Vector2(1.3, 0.7), 14, 3)
-	Props.crate_stack(root, Vector3(0.8, 0.12, -7.1), 0.2, 4, 2)
-	# Ravi: auto stand toward the junction
-	Props.auto(root, Vector3(10.5, 0, 2.7), PI / 2.0)
-	Props.auto(root, Vector3(14.0, 0, 3.0), PI / 2.0 + 0.04, Color("e0a010"))
-	spots["auto_driver"] = _spot(Vector3(8.4, 0.0, 3.3), Vector3(0, 0, 0))
-	# market life
-	Props.stall(root, Vector3(-14.5, 0.12, 6.2), 0.0, "veg", 5)
-	_bg_vendor(root, Vector3(-14.5, 0.12, 7.1), -1.0, 0, refs)
-	Props.stall(root, Vector3(-1.8, 0.12, 6.2), 0.0, "fruit", 6)
-	_bg_vendor(root, Vector3(-1.8, 0.12, 7.1), -1.0, 4, refs)
-	Props.stall(root, Vector3(14.0, 0.12, 6.2), 0.0, "flowers", 8)
-	_bg_vendor(root, Vector3(14.0, 0.12, 7.1), -1.0, 3, refs)
-	Props.stall(root, Vector3(-13.0, 0.12, -6.0), PI, "veg", 9)
-	_bg_vendor(root, Vector3(-13.0, 0.12, -7.1), 1.0, 2, refs)
-	Props.stall(root, Vector3(-5.5, 0.12, -6.0), PI, "fruit", 10)
-	_bg_vendor(root, Vector3(-5.5, 0.12, -7.1), 1.0, 1, refs)
-	Props.stall(root, Vector3(13.0, 0.12, -6.0), PI, "flowers", 11)
-	Props.sacks(root, Vector3(-17.5, 0.12, 5.6), 4, 3)
-	Props.crate_stack(root, Vector3(-4.8, 0.12, 5.6), 0.0, 4, 5)
-	Props.crate_stack(root, Vector3(10.0, 0.12, 5.6), 0.3, 3, 6)
-	Props.scooter(root, Vector3(18.5, 0.12, 5.5), 0.4, Color("2f9e8f"))
+	# Lakshmi: the flower stall right under the flyover, where the plaza meets the flower market
+	Props.stall(root, Vector3(-4.0, 0.0, 14.6), 0.0, "flowers", 1)
+	spots["flower_seller"] = _spot(Vector3(-4.0, 0.0, 15.5), Vector3(-4.0, 0.0, 9.0))
+	# Suresh: vegetable cart against the plaza's north wall, leftovers pushed to the wall drain beside him
+	Props.cart(root, Vector3(-9.0, 0.0, -8.1), PI, "veg", 4)
+	spots["vegetable_vendor"] = _spot(Vector3(-9.0, 0.0, -9.3), Vector3(-9.0, 0.0, -4.0))
+	Props.drain_grate(root, Vector3(-12.2, 0.005, -9.3), 1.3, 0.0, true)
+	Props.heap(root, Vector3(-12.0, 0.0, -9.2), 0.75, 70, 7)
+	Props.scatter(root, Vector3(-12.0, 0.0, -8.4), Vector2(1.3, 0.7), 14, 3)
+	Props.crate_stack(root, Vector3(-6.0, 0.0, -9.0), 0.2, 4, 2)
+	# Ravi: the auto stand where the approach street meets the plaza
+	Props.auto(root, Vector3(2.6, 0.0, 4.6), PI / 2.0)
+	Props.auto(root, Vector3(-0.4, 0.0, 6.6), PI / 2.0 + 0.04, Color("e0a010"))
+	spots["auto_driver"] = _spot(Vector3(0.9, 0.0, 3.5), Vector3(0.9, 0.0, 0.0))
+	# approach street: stalls on both sides, vendors behind the counters
+	Props.stall(root, Vector3(20.0, 0.0, 4.7), 0.0, "veg", 5)
+	_bg_vendor(root, Vector3(20.0, 0.0, 5.6), -1.0, 0, refs)
+	Props.stall(root, Vector3(11.0, 0.0, 4.7), 0.0, "fruit", 6)
+	_bg_vendor(root, Vector3(11.0, 0.0, 5.6), -1.0, 4, refs)
+	Props.stall(root, Vector3(22.0, 0.0, -4.7), PI, "fruit", 10)
+	_bg_vendor(root, Vector3(22.0, 0.0, -5.6), 1.0, 1, refs)
+	Props.stall(root, Vector3(13.0, 0.0, -4.7), PI, "veg", 9)
+	_bg_vendor(root, Vector3(13.0, 0.0, -5.6), 1.0, 2, refs)
+	Props.stall(root, Vector3(4.5, 0.0, -4.7), PI, "flowers", 11)
+	Props.crate_stack(root, Vector3(16.5, 0.0, 5.6), 0.0, 4, 5)
+	Props.sacks(root, Vector3(8.0, 0.0, -5.4), 4, 3)
+	Props.scooter(root, Vector3(24.0, 0.0, 5.4), 0.4, Color("2f9e8f"))
+	# the flower market under the flyover: two rows of stalls, sacks and crates
+	for k in 4:
+		var sx := -12.0 - k * 8.0
+		Props.stall(root, Vector3(sx, 0.0, 14.6), 0.0, "flowers" if k < 3 else "veg", 12 + k)
+		_bg_vendor(root, Vector3(sx, 0.0, 15.5), -1.0, 3 + k, refs)
+	for k in 2:
+		var sx2 := -9.0 - k * 15.0
+		Props.stall(root, Vector3(sx2, 0.0, 20.6), PI, "flowers", 20 + k)
+		_bg_vendor(root, Vector3(sx2, 0.0, 19.7), 1.0, 5 + k, refs)
+	Props.sacks(root, Vector3(-16.0, 0.0, 11.5), 4, 8)
+	Props.sacks(root, Vector3(-30.0, 0.0, 11.8), 4, 9)
+	Props.crate_stack(root, Vector3(-26.0, 0.0, 12.0), 0.3, 3, 6)
+	# plaza clutter
+	Props.cart(root, Vector3(-7.5, 0.0, 5.0), 0.3, "fruit", 17)
+	# the hall behind the gate: stalls along both walls, an aisle down the middle
+	for k in 3:
+		var hx := -22.0 - k * 8.0
+		Props.stall(root, Vector3(hx, 0.0, -6.6), PI, "veg", 30 + k)
+		_bg_vendor(root, Vector3(hx, 0.0, -7.5), 1.0, k, refs)
+		Props.stall(root, Vector3(hx, 0.0, 6.6), 0.0, "fruit", 40 + k)
+		_bg_vendor(root, Vector3(hx, 0.0, 7.5), -1.0, k + 3, refs)
 	_jam(root, refs, true)
 	_walkers(root, refs, 7, 11)
-	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+	return {"npc_spots": spots, "spawn": Vector3(23.0, 0.0, 0.5), "spawn_face": Vector3(-1, 0, 0)}
 
 # ---- KR Market, level 2: the jam that stayed -------------------------------------------------------------------------
 static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
