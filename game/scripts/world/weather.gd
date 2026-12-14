@@ -131,7 +131,7 @@ static func rain_on(ctx: Node, refs: Dictionary, on: bool, seconds: float = 6.0,
 	var tw := ctx.create_tween()
 	var from := 0.0 if on else 1.0
 	var to := 1.0 if on else 0.0
-	tw.tween_method(func(a: float) -> void: Street.apply_rain_mood(refs, a), from, to, seconds)
+	tw.tween_method(func(a: float) -> void: Street.apply_rain_mood(refs, a), from, to, float(refs.get("rain_tween", seconds)))
 
 ## Runs one event effect. Returns {"banner": String, "seen": String}.
 static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
