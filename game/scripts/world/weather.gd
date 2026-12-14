@@ -17,6 +17,8 @@ const DESCRIPTIONS: Dictionary = {
 	"water_pools_at_heap": {"banner": "A light drizzle begins.", "seen": "In the drizzle, water pooled around the heap of waste and the drain beside it."},
 	"manhole_overflows": {"banner": "A light drizzle begins.", "seen": "In the drizzle, dark water bubbled up out of a manhole and spread across the road."},
 	"tanker_at_canteen": {"banner": "It's lunch time. A lorry rumbles in.", "seen": "At lunch the canteen taps ran dry. A water tanker backed in beside the canteen, and students lined up with cans while it filled the tank."},
+	"period_bell_crush": {"banner": "The bell rings. Every class lets out at once.", "seen": "When the bell rang, every class let out at the same moment, and a crowd of students packed the one staircase while the lecture screen stalled."},
+	"lunch_rush_overflow": {"banner": "Lunch break. The courtyard fills up.", "seen": "At lunch the queue for the one open counter wound around the courtyard, the bins overflowed, and the portal slowed down for everyone online."},
 	"class_rush_at_gate": {"banner": "It's ten to nine. Here comes the rush.", "seen": "Just before nine, a college bus stopped in the lane behind the city bus, and a crowd of students crossed the road between the cars to reach the gate."},
 }
 
@@ -162,6 +164,10 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 			_class_rush(ctx, refs)
 		"tanker_at_canteen":
 			_tanker_arrives(ctx, refs)
+		"period_bell_crush":
+			_period_bell(ctx, refs)
+		"lunch_rush_overflow":
+			_lunch_rush(ctx, refs)
 		"manhole_overflows":
 			rain_on(ctx, refs, true, 5.0, DRIZZLE)
 			_overflow(ctx, refs)
@@ -330,3 +336,65 @@ static func _tanker_arrives(ctx: Node, refs: Dictionary) -> void:
 				p.walk_amount = 0.0
 				p.rotation.y = Kit.yaw_to(0.0, 1.0)
 				can.visible = true))
+
+
+# ---- CMRIT campus hub: the bell and the lunch rush ------------------------------------------------------
+## People that walk to `spots` and stand there. Not solid, so they can never trap the player.
+static func _crowd_to(ctx: Node, holder: Node3D, list: Array, count: int, from_x: float, spots: Array, face: Vector3, seconds: float) -> void:
+	for i in count:
+		var p := Person.new()
+		holder.add_child(p)
+		p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+		var spot: Vector3 = spots[i % spots.size()]
+		var start := Vector3(from_x + float(i % 4) * 0.8, 0.12, 4.2 + float(i % 3) * 0.7)
+		p.position = start
+		p.walk_amount = 1.1
+		p.rotation.y = Kit.yaw_to(spot.x - start.x, spot.z - start.z)
+		list.append(p)
+		var t := ctx.create_tween()
+		t.tween_interval(0.12 * float(i))
+		t.tween_property(p, "position", spot, seconds + 0.15 * float(i % 5))
+		t.tween_callback(func() -> void:
+			p.walk_amount = 0.0
+			p.rotation.y = Kit.yaw_to(face.x - spot.x, face.z - spot.z))
+
+static func _period_bell(ctx: Node, refs: Dictionary) -> void:
+	var holder: Node3D = refs.get("world")
+	if holder == null:
+		return
+	Sfx.play("chime", -4.0)
+	var lbl: Label3D = refs.get("projector_label")
+	if lbl != null:
+		lbl.text = "LECTURE HALL 2\nNO SIGNAL"
+		lbl.modulate = Color("ff8a7a")
+	# 14 students from both sides squeeze into the foot of the one staircase
+	var spots: Array = []
+	for k in 14:
+		spots.append(Vector3(-13.6 + float(k % 5) * 0.62, 0.12, -4.0 - float(k / 5) * 0.55))
+	var list: Array = refs.get("period_crowd", [])
+	_crowd_to(ctx, holder, list, 14, -18.0, spots, Vector3(-12.0, 0.12, -6.5), 4.5)
+	refs["period_crowd"] = list
+
+static func _lunch_rush(ctx: Node, refs: Dictionary) -> void:
+	var holder: Node3D = refs.get("world")
+	if holder == null:
+		return
+	Sfx.play("chime", -6.0)
+	# a long queue for the one open counter, along the north pavement of the courtyard
+	var spots: Array = []
+	for k in 12:
+		spots.append(Vector3(16.6 + float(k % 6) * 0.9, 0.12, -5.0 - float(k / 6) * 0.5))
+	var list: Array = refs.get("lunch_queue", [])
+	_crowd_to(ctx, holder, list, 12, 12.0, spots, Vector3(15.8, 0.12, -6.9), 5.0)
+	refs["lunch_queue"] = list
+	var trash: Node3D = refs.get("overflow_trash")
+	if trash != null:
+		trash.visible = true
+		trash.scale = Vector3(1, 0.1, 1)
+		ctx.create_tween().tween_property(trash, "scale", Vector3.ONE, 3.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for w in refs.get("net_warn", []):
+		(w as Node3D).visible = true
+	var lbl: Label3D = refs.get("projector_label")
+	if lbl != null:
+		lbl.text = "LECTURE HALL 2\nBUFFERING..."
+		lbl.modulate = Color("ffd27a")

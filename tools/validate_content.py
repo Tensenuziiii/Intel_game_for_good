@@ -90,6 +90,16 @@ def check_level(path):
     for ev in level["events"]:
         if ev.get("reveals_clue"):
             revealed.add(ev["reveals_clue"])
+    # E-key inspection stations (optional): each one reveals a clue when the player inspects it
+    stations = level.get("stations", [])
+    for st_id in duplicates(st["id"] for st in stations):
+        errors.append(f"duplicate station id '{st_id}'")
+    for st in stations:
+        for key in ("id", "name", "prompt", "text", "reveals_clue"):
+            if not st.get(key):
+                errors.append(f"station '{st.get('id', '?')}': missing '{key}'")
+        if st.get("reveals_clue"):
+            revealed.add(st["reveals_clue"])
     for clue in level["diagnosis"]["required_clues"]:
         if clue not in revealed:
             errors.append(f"required clue '{clue}' is never revealed by any shard or event")

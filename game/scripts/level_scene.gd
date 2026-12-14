@@ -25,6 +25,7 @@ const Hints := preload("res://scripts/logic/hints.gd")
 
 const MAP_SCENE := "res://scenes/map_screen.tscn"
 const LEVEL_SCENE := "res://scenes/level_scene.tscn"
+const STATION_RANGE := 2.6
 const TALK_RANGE := 3.7
 
 enum Mode { EXPLORE, TALK, NOTEBOOK, DIAGNOSE, PLAN, RESULTS, PAUSED }
@@ -35,6 +36,7 @@ var refs: Dictionary = {}
 var player: CharacterBody3D
 var npcs: Dictionary = {}        # npc_id -> {"data", "node", "marker", "talked"}
 var clue_info: Dictionary = {}
+var stations: Dictionary = {}    # station_id -> {"data", "pos", "marker", "done"}  (things you inspect with E)
 var elapsed := 0.0
 var events: Array = []
 var histories: Dictionary = {}
@@ -56,6 +58,8 @@ var _intro: PanelContainer
 var _talk_npc := ""
 var _chat_token := 0
 var _near_npc := ""
+var _near_station := ""
+var _note: PanelContainer
 var _bob_t := 0.0
 var _board: Control
 var _last_event_at := 0.0
@@ -110,6 +114,14 @@ func _build_world() -> void:
 		var spot: Dictionary = spots.get(id, {"pos": Vector3(-14.0 + i * 7.0, 0.12, 6.9), "face": Vector3(-14.0 + i * 7.0, 0, 0)})
 		_spawn_npc(world, npc, spot)
 		i += 1
+	var st_spots: Dictionary = lay.get("station_spots", {})
+	for st in level.get("stations", []):
+		var sid := str(st["id"])
+		if not st_spots.has(sid):
+			continue
+		var sp: Vector3 = (st_spots[sid] as Dictionary)["pos"]
+		var mk := Kit.sphere(world, sp + Vector3(0, 2.7, 0), 0.085, Color("3fd0c0"), 1.0, 8, 0.3, 2.5)
+		stations[sid] = {"data": st, "pos": sp, "marker": mk, "done": false}
 	player = PlayerScript.new()
 	add_child(player)
 	player.place(lay.get("spawn", Vector3(-20, 0, 0.5)), lay.get("spawn_face", Vector3(1, 0, 0)))
@@ -225,6 +237,10 @@ func _prepare_clues() -> void:
 			var cid := str(shard.get("reveals_clue", ""))
 			if cid != "":
 				clue_info[cid] = {"id": cid, "label": UI.pretty(cid), "text": str(shard["text"]), "source": str(npc.get("name", ""))}
+	for st in level.get("stations", []):
+		var cid4 := str(st.get("reveals_clue", ""))
+		if cid4 != "":
+			clue_info[cid4] = {"id": cid4, "label": UI.pretty(cid4), "text": str(st.get("text", "")), "source": str(st.get("name", "What you saw"))}
 	for ev in level.get("events", []):
 		var cid2 := str(ev.get("reveals_clue", ""))
 		if cid2 != "":
@@ -349,7 +365,7 @@ func _build_ui() -> void:
 	_hud_root.add_child(_prompt)
 
 	# key hints
-	var hints := UI.label("WASD walk   Shift run   Mouse look   E talk   N notebook   H hint   V view   Esc menu", 13, Color(1, 1, 1, 0.55))
+	var hints := UI.label("WASD walk   Shift run   Mouse look   E talk / inspect   N notebook   H hint   V view   Esc menu", 13, Color(1, 1, 1, 0.55))
 	hints.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hints.position = Vector2(16, -30)
 	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -449,6 +465,10 @@ func _update_clock() -> void:
 func _clock_words(effect: String) -> Array:
 	if effect == "tanker_at_canteen":
 		return ["Lunch bell in", "Lunch time", "The tanker is here"]
+	if effect == "period_bell_crush":
+		return ["Period bell in", "Period change", "The bell has rung"]
+	if effect == "lunch_rush_overflow":
+		return ["Lunch break in", "Lunch break", "The courtyard is full"]
 	if effect == "class_rush_at_gate":
 		return ["Nine o'clock rush in", "Class time", "The rush has come"]
 	return ["Rain expected in", "Monsoon clock", "The rain has come"]
@@ -477,6 +497,33 @@ func _update_npcs(delta: float) -> void:
 			best_d = d
 			best = str(id)
 	_near_npc = best if mode == Mode.EXPLORE else ""
+	_near_station = ""
+	var best_sd := STATION_RANGE
+	for sid in stations.keys():
+		var stn: Dictionary = stations[sid]
+		(stn["marker"] as Node3D).position.y = 2.7 + sin(_bob_t * 3.0 + float(hash(sid) % 5)) * 0.05
+		(stn["marker"] as Node3D).visible = not bool(stn["done"])
+		var sd := Vector2((stn["pos"] as Vector3).x - player.global_position.x, (stn["pos"] as Vector3).z - player.global_position.z).length()
+		if sd < best_sd and mode == Mode.EXPLORE:
+			best_sd = sd
+			_near_station = str(sid)
+	if _near_station != "" and _near_npc != "":
+		# whichever is closer wins
+		var nd := (npcs[_near_npc]["node"] as Node3D).global_position.distance_to(player.global_position)
+		if best_sd < nd:
+			_near_npc = ""
+		else:
+			_near_station = ""
+	if _near_station != "":
+		_prompt.text = "E   %s" % str(stations[_near_station]["data"].get("prompt", "Inspect"))
+		_prompt3d.text = "E   %s" % str(stations[_near_station]["data"].get("prompt", "Inspect"))
+		_prompt3d.visible = true
+		_prompt3d.global_position = (stations[_near_station]["pos"] as Vector3) + Vector3(0, 2.3 + sin(_focus_t * 3.0) * 0.03, 0)
+		_focus_t += delta
+		if _focus_ring != null:
+			_focus_ring.visible = false
+		return
+	_prompt3d.text = "E   Talk"
 	if _near_npc != "":
 		_prompt.text = "E   Talk to %s" % str(npcs[_near_npc]["data"].get("name", ""))
 		if not _near_seen:
@@ -505,6 +552,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_pulse_focus()
 			_open_dialogue(_near_npc)
 			get_viewport().set_input_as_handled()
+		elif _near_station != "":
+			inspect_station(_near_station)
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(_note):
+			_note.queue_free()
 	elif event.is_action_pressed("notebook"):
 		if mode == Mode.EXPLORE:
 			_open_notebook()
@@ -660,6 +712,40 @@ func _reveal_clue(clue_id: String) -> void:
 		tw.tween_property(_clue_btn, "modulate", Color(1.5, 1.3, 0.8), 0.45)
 		tw.tween_property(_clue_btn, "modulate", Color.WHITE, 0.45)
 
+## Inspect a station (E): show what it says, and add its clue to the notebook.
+func inspect_station(station_id: String) -> void:
+	if not stations.has(station_id):
+		return
+	var stn: Dictionary = stations[station_id]
+	var data: Dictionary = stn["data"]
+	stn["done"] = true
+	Sfx.play("click")
+	if is_instance_valid(_note):
+		_note.queue_free()
+	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.94), UI.TEAL, 14, 2, 16)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	p.offset_left = -380
+	p.offset_right = 380
+	p.offset_top = -300
+	p.offset_bottom = -170
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var v := UI.vbox(6)
+	p.add_child(v)
+	v.add_child(UI.label(str(data.get("name", "")), 22, UI.TEAL, true))
+	var t := UI.label(str(data.get("text", "")), 18, UI.JASMINE)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t)
+	_ui.add_child(p)
+	_note = p
+	var tw := p.create_tween()
+	tw.tween_interval(10.0)
+	tw.tween_property(p, "modulate:a", 0.0, 0.6)
+	tw.tween_callback(p.queue_free)
+	var cid := str(data.get("reveals_clue", ""))
+	if cid != "":
+		_reveal_clue(cid)
+
 func _toast(msg: String, accent: Color = UI.SAFFRON) -> void:
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.9), accent, 12, 2, 12)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -790,6 +876,11 @@ func _show_results(result: Dictionary, decoy_used: bool) -> void:
 	if valid:
 		GameState.attempts += 1
 		newly = GameState.record_score(id, int(result.get("points", 0)))
+	var met_ids: Array = []
+	for r in result.get("requirements", []):
+		if bool((r as Dictionary).get("met", false)):
+			met_ids.append(str((r as Dictionary).get("id", "")))
+	Layouts.show_fixes(id, refs, met_ids)
 	var rs := ResultsScreen.new()
 	rs.setup(level, result, GameState.best_score(id), newly, GameState.attempts <= 1, decoy_used)
 	rs.retry.connect(func() -> void: _open_board())

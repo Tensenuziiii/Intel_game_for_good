@@ -93,6 +93,20 @@ func _initialize() -> void:
 		else:
 			print("ok       citizen ", id, " can be reached")
 
+	# stations (E to inspect): is there a reachable spot within inspect range (2.4 m) of each one?
+	for sid in scene.stations.keys():
+		var sp: Vector3 = scene.stations[sid]["pos"]
+		var sok := false
+		for k in nx * nz:
+			if reach[k] == 1 and Vector2(X0 + (k % nx) * STEP - sp.x, Z0 + (k / nx) * STEP - sp.z).length() < 2.4:
+				sok = true
+				break
+		if not sok:
+			_problems += 1
+			print("PROBLEM  can't walk up to station ", sid, " at ", sp)
+		else:
+			print("ok       station ", sid, " can be reached")
+
 	if out_png != "":
 		var scale := 4
 		var img := Image.create(nx * scale, nz * scale, false, Image.FORMAT_RGB8)

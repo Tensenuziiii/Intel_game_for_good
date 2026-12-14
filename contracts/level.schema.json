@@ -19,6 +19,10 @@
     },
     "npcs": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/npc"}},
     "events": {"type": "array", "items": {"$ref": "#/$defs/event"}},
+    "stations": {"type": "array", "description": "Optional. Things the player inspects with the E key; each reveals one clue.",
+      "items": {"type": "object", "required": ["id", "name", "prompt", "text", "reveals_clue"],
+        "properties": {"id": {"type": "string"}, "name": {"type": "string"}, "prompt": {"type": "string"},
+          "text": {"type": "string"}, "reveals_clue": {"type": "string"}}}},
     "diagnosis": {
       "type": "object",
       "required": ["required_clues", "causes"],
