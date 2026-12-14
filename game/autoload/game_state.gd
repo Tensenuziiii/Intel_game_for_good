@@ -17,6 +17,7 @@ const UNLOCK_AFTER: Dictionary = {
 	"krm_l2": "krm_l1",
 	"krm_l3": "krm_l2",
 	"cmr_l1": "krm_l1",
+	"cmr_l2": "cmr_l1",
 }
 
 var current_level_id := ""

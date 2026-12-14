@@ -121,6 +121,13 @@ def test_scripted_fallback_small_talk_gets_a_scripted_line(krm_l1, lakshmi):
     assert clues == [] and text in lakshmi["scripted_lines"]
 
 
+def test_first_hello_gets_the_opening_line_then_lines_take_turns(krm_l1, lakshmi):
+    first, _ = npc_mod.scripted_reply(lakshmi, [], [], "hi")
+    assert first == lakshmi["scripted_lines"][0]
+    later, _ = npc_mod.scripted_reply(lakshmi, [], [{}, {}], "hi")
+    assert later == lakshmi["scripted_lines"][2 % len(lakshmi["scripted_lines"])]
+
+
 def test_scripted_fallback_cycles_lines_once_clues_are_found(krm_l1, lakshmi):
     seen = {npc_mod.scripted_reply(lakshmi, ["clue_customers_gone"], [{}] * i, "and?")[0] for i in range(5)}
     assert seen == set(lakshmi["scripted_lines"])

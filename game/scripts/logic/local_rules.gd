@@ -123,4 +123,6 @@ static func scripted_chat(npc: Dictionary, clues_found: Array, history: Array, p
 		if colour.size() > 0:
 			return {"reply": colour[(history.size() / 2) % colour.size()], "reveals_clues": [], "source": "scripted", "latency_ms": 0}
 	var lines: Array = npc.get("scripted_lines", ["..."])
-	return {"reply": lines[(history.size() / 2) % lines.size()], "reveals_clues": [], "source": "scripted", "latency_ms": 0}
+	# The first "hi" gets the citizen's opening line; after that the lines take turns.
+	var turn := 0 if (is_small_talk(player_text) and history.is_empty()) else (history.size() / 2) % lines.size()
+	return {"reply": lines[turn], "reveals_clues": [], "source": "scripted", "latency_ms": 0}

@@ -353,6 +353,8 @@ func _update_clock() -> void:
 
 ## [counting down, title once it happened, text once it happened] for an event effect.
 func _clock_words(effect: String) -> Array:
+	if effect == "tanker_at_canteen":
+		return ["Lunch bell in", "Lunch time", "The tanker is here"]
 	if effect == "class_rush_at_gate":
 		return ["Nine o'clock rush in", "Class time", "The rush has come"]
 	return ["Rain expected in", "Monsoon clock", "The rain has come"]

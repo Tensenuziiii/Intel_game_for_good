@@ -21,6 +21,9 @@ const LOOKS: Dictionary = {
 	"cart_puller": {"skin": Color("7a4c30"), "hair": Color("15110e"), "hair_style": "none", "top": Color("d8d2c0"), "bottom": Color("3a4a6a"), "outfit": "vest_tee", "accessories": ["towel"]},
 	"tea_stall": {"skin": Color("a06b46"), "hair": Color("9a9a9a"), "hair_style": "bun", "top": Color("c44a3a"), "bottom": Color("e0b43a"), "outfit": "saree", "female": true, "accessories": ["bindi", "apron"]},
 	"student_commuter": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("7a5ad0"), "bottom": Color("2d3a5a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "lanyard", "dupatta"]},
+	"canteen_cook": {"skin": Color("a06b46"), "hair": Color("9a9a9a"), "hair_style": "bun", "top": Color("e8e4d6"), "bottom": Color("c44a3a"), "outfit": "saree", "female": true, "accessories": ["apron", "bindi", "headscarf"]},
+	"maintenance_supervisor": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "short", "top": Color("3a6a8a"), "bottom": Color("30343c"), "outfit": "shirt", "accessories": ["moustache", "lanyard", "towel"]},
+	"hostel_student": {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("d8742a"), "bottom": Color("2d3a5a"), "outfit": "shirt", "accessories": ["bag", "lanyard"]},
 	"gate_guard": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "cap", "top": Color("3a4f7a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "stocky": true, "accessories": ["moustache", "lanyard"]},
 	"bus_driver": {"skin": Color("9a6440"), "hair": Color("15110e"), "hair_style": "short", "top": Color("b9a46a"), "bottom": Color("3a3f4a"), "outfit": "shirt", "accessories": ["moustache", "towel"]},
 	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
@@ -54,6 +57,7 @@ static func build(level_id: String, root: Node3D, refs: Dictionary) -> Dictionar
 		"krm_l3": return _krm_l3(root, refs)
 		"spr_l1": return _spr_l1(root, refs)
 		"cmr_l1": return _cmr_l1(root, refs)
+		"cmr_l2": return _cmr_l2(root, refs)
 		_: return _krm_l1(root, refs)
 
 static func _spot(pos: Vector3, face: Vector3) -> Dictionary:
@@ -327,4 +331,40 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	Props.auto(root, Vector3(13.5, 0.0, -2.6), PI / 2.0)
 	_jam(root, refs, false)
 	_walkers(root, refs, 8, 51)
+	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+## Inside the CMRIT campus at lunch time, in summer: blocks on both sides, a canteen, a hostel tank.
+static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
+	var spots: Dictionary = {}
+	# Janaki at the canteen counter (south side)
+	spots["canteen_cook"] = _spot(Vector3(9.0, 0.12, 6.7), Vector3(9.0, 0, 3.0))
+	Kit.box(root, Vector3(9.0, 0.62, 7.45), Vector3(3.2, 0.9, 0.7), Color("8a6a46"))   # counter
+	Kit.box(root, Vector3(9.0, 1.1, 7.45), Vector3(3.3, 0.06, 0.8), Color("d9c9a4"))
+	Kit.box(root, Vector3(9.0, 2.1, 7.2), Vector3(3.6, 0.1, 1.2), Color("c0392b"))   # awning
+	for i in 3:
+		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.5, 6.0), 0.3, 0.06, Color("d8d2c0"), -1.0, 8)   # tables
+		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
+	# a hand-written board outside the canteen
+	Kit.box(root, Vector3(12.2, 1.0, 7.0), Vector3(1.4, 0.9, 0.06), Color("2a2f3a"))
+	Kit.label3d(root, Vector3(12.2, 1.0, 6.96), "WATER TODAY:\nCANS ONLY", 34, Color("fff4d9"), PI, 0.012)
+	Kit.box(root, Vector3(11.7, 0.5, 7.0), Vector3(0.06, 1.0, 0.06), Color("5a606c"))
+	Kit.box(root, Vector3(12.7, 0.5, 7.0), Vector3(0.06, 1.0, 0.06), Color("5a606c"))
+	# Prasad by the borewell pump house (north side)
+	spots["maintenance_supervisor"] = _spot(Vector3(-9.0, 0.12, -6.7), Vector3(-9.0, 0, -3.0))
+	Kit.box(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6), Color("b9b2a0"))   # pump house
+	Kit.box(root, Vector3(-11.8, 2.3, -6.6), Vector3(2.0, 0.12, 1.8), Color("6a5a4a"))
+	Kit.label3d(root, Vector3(-11.8, 1.6, -5.78), "BOREWELL PUMP", 30, Color("1f2329"), PI, 0.011)
+	Kit.cyl(root, Vector3(-10.4, 0.5, -6.2), 0.08, 1.0, Color("9aa0ac"), -1.0, 6)
+	Kit.collider(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6))
+	# the hostel tank, overflowing, and Karthik waiting near it (north side)
+	Props.water_tank(root, Vector3(-1.0, 0.0, -7.2), true)
+	spots["hostel_student"] = _spot(Vector3(-4.0, 0.12, -6.2), Vector3(-4.0, 0, -3.0))
+	# the courtyard drain by the gate end, where the rain goes
+	for i in 6:
+		Kit.box(root, Vector3(15.0 + i * 0.35, Street.KERB_H + 0.004, -4.4), Vector3(0.12, 0.012, 0.5), Color("14161c"))
+	# daily life: students walking, a few bikes parked in the shade
+	var bike_cols: Array[Color] = [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f")]
+	for i in 4:
+		Props.scooter(root, Vector3(-18.0 + i * 1.3, Street.KERB_H, 5.6), PI + 0.2 * float(i % 2), bike_cols[i % bike_cols.size()])
+	_walkers(root, refs, 8, 77)
 	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}

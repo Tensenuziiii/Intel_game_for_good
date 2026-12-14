@@ -16,6 +16,7 @@ const DESCRIPTIONS: Dictionary = {
 	"waste_heap_spills_onto_road": {"banner": "Part of the heap slumps and slides.", "seen": "A corner of the waste heap slid out across the road and stayed there."},
 	"water_pools_at_heap": {"banner": "A light drizzle begins.", "seen": "In the drizzle, water pooled around the heap of waste and the drain beside it."},
 	"manhole_overflows": {"banner": "A light drizzle begins.", "seen": "In the drizzle, dark water bubbled up out of a manhole and spread across the road."},
+	"tanker_at_canteen": {"banner": "It's lunch time. A lorry rumbles in.", "seen": "At lunch the canteen taps ran dry. A water tanker backed in beside the canteen, and students lined up with cans while it filled the tank."},
 	"class_rush_at_gate": {"banner": "It's ten to nine. Here comes the rush.", "seen": "Just before nine, a college bus stopped in the lane behind the city bus, and a crowd of students crossed the road between the cars to reach the gate."},
 }
 
@@ -84,6 +85,8 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 			_rise_flood(ctx, refs, -0.12, 14.0)
 		"class_rush_at_gate":
 			_class_rush(ctx, refs)
+		"tanker_at_canteen":
+			_tanker_arrives(ctx, refs)
 		"manhole_overflows":
 			rain_on(ctx, refs, true, 5.0)
 			_overflow(ctx, refs)
@@ -219,3 +222,36 @@ static func _students_cross(ctx: Node, holder: Node3D) -> void:
 		t.tween_callback(func() -> void: p.rotation.y = Kit.yaw_to(gate.x - corner.x, gate.z - corner.z))
 		t.tween_property(p, "position", gate, 7.5 + (i % 3) * 0.7)
 		t.tween_callback(p.queue_free)
+
+# ---- CMRIT campus: the lunchtime tanker -----------------------------------------------------------------
+static func _tanker_arrives(ctx: Node, refs: Dictionary) -> void:
+	var holder: Node3D = refs.get("world")
+	if holder == null:
+		return
+	var tanker := Props.water_tanker(holder, Vector3(34, 0, -3.1), PI / 2.0, "WATER TANKER")
+	refs["tanker"] = tanker
+	Kit.set_solid(tanker, false)
+	var tw := _drive_in(ctx, tanker, 34.0, 9.0, 6.0)
+	tw.tween_callback(func() -> void:
+		Kit.set_solid(tanker, true)
+		Sfx.play("honk", -9.0))
+	# students arrive from the canteen with cans and line up on the north kerb beside the tanker
+	tw.tween_callback(func() -> void:
+		for i in 5:
+			var p := Person.new()
+			holder.add_child(p)
+			p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+			var spot := Vector3(7.0 + i * 0.95, 0.12, -5.3)
+			var start := Vector3(9.0 + (i % 3) * 0.6, 0.12, 4.6)
+			p.position = start
+			p.walk_amount = 1.1
+			p.rotation.y = Kit.yaw_to(spot.x - start.x, spot.z - start.z)
+			var can := Kit.cyl(holder, spot + Vector3(0.0, 0.17, 0.35), 0.12, 0.34, Color("2f7fc8"), -1.0, 8)
+			can.visible = false
+			var t := ctx.create_tween()
+			t.tween_interval(0.35 * i)
+			t.tween_property(p, "position", spot, 6.5 + 0.4 * i)
+			t.tween_callback(func() -> void:
+				p.walk_amount = 0.0
+				p.rotation.y = Kit.yaw_to(0.0, 1.0)
+				can.visible = true))

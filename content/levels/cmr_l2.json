@@ -1,0 +1,244 @@
+{
+  "id": "cmr_l2",
+  "society": "it",
+  "title": "The dry tap",
+  "intro_text": "Inside CMR Institute of Technology, a hot day in summer. It is almost lunch. The canteen is getting ready for hundreds of students, and the campus is quieter than it should be. Nobody will tell you what is wrong, so talk to people and keep your eyes open.",
+  "hidden_problem": {
+    "root_cause": "The campus takes water from a borewell that is running dry and tops it up with tankers, but it never puts any water back. Rain runs off the paving and roofs into the gate drain instead of going into the ground, and the water the campus does have is wasted: a tank overflows every morning and canteen wash-water goes straight down the drain.",
+    "chain": [
+      "paving and roofs send every drop of rain into the drain at the gate",
+      "nothing refills the ground, so the borewell gives less each summer",
+      "the pump runs dry within minutes and the tank is almost empty by the second day",
+      "tankers fill the gap, but they only come every other morning",
+      "meanwhile a tank overflows each morning and canteen wash-water runs to the drain",
+      "the taps run dry at lunch, when the canteen needs the most water"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "canteen_cook",
+      "name": "Janaki",
+      "persona": "The head cook at the campus canteen, in her fifties, who feeds about three hundred students every day. Warm, busy, always wiping her hands on her apron. Talks about water the way a cook does: how many vessels, how many washes. Never blames the students, and never says what the college should build.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "The tanker comes every other morning. By the second day the tank is almost empty, and I am cooking with cans of water. Three hundred plates, amma.",
+          "reveals_clue": "clue_tanker_dependence"
+        },
+        {
+          "id": "s2",
+          "text": "All the washing water, plates and vessels and rice, goes straight into the drain behind the kitchen. Hundreds of litres a day. I have never thought about it.",
+          "reveals_clue": "clue_wash_water_drained"
+        },
+        {
+          "id": "s3",
+          "text": "Lunch is the worst time. Everyone is hungry and every tap is running at once."
+        }
+      ],
+      "will_not_say": [
+        "what should be built to fix it",
+        "anything about recycling or reusing wash-water",
+        "that the borewell is the problem"
+      ],
+      "scripted_lines": [
+        "Please wait, the rice is almost ready.",
+        "Have you eaten? The curd rice is good today.",
+        "I have to feed everyone before the lunch bell.",
+        "Students are good children. They just get hungry.",
+        "Mind the wet floor, it is slippery near the sink."
+      ]
+    },
+    {
+      "id": "maintenance_supervisor",
+      "name": "Prasad",
+      "persona": "The maintenance supervisor of the campus, in his forties, who looks after the pumps, tanks and pipes. Calm, practical, a little tired of summer. Speaks in short, plain sentences and uses words like pump, tank and valve. Never says what the college should build and never blames anyone.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Our borewell used to run two hours without a break. Now the pump sucks air after twenty minutes. We deepened it twice before. It gave water for a while and then went dry again.",
+          "reveals_clue": "clue_borewell_dropping"
+        },
+        {
+          "id": "s2",
+          "text": "Every morning when we fill the hostel tank it overflows for ten minutes. A tap that drips all night and a float valve that does not shut. Nobody has had time to fix it.",
+          "reveals_clue": "clue_tank_overflows"
+        },
+        {
+          "id": "s3",
+          "text": "I sleep with my phone next to me. If the pump trips at night, the hostel has no water by morning."
+        }
+      ],
+      "will_not_say": [
+        "what should be built to fix it",
+        "anything about rainwater or recharge pits",
+        "that digging deeper is the wrong answer"
+      ],
+      "scripted_lines": [
+        "Excuse me, I need to check the pump.",
+        "Everything is under control. Mostly.",
+        "If you see water on the ground, tell me, please.",
+        "Summer is the hard season for my work.",
+        "Pipes, pumps and valves. That is my day."
+      ]
+    },
+    {
+      "id": "hostel_student",
+      "name": "Karthik",
+      "persona": "A third-year student who lives in the campus hostel, about twenty, relaxed and observant. Talks about hostel life in plain, funny words, and always has a water bottle in his hand. Never says what should be built and never blames other students.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "When it rains, the whole courtyard turns into a river and the water just runs out through the drain at the gate. Not a drop goes into the ground. Last week I watched it for an hour.",
+          "reveals_clue": "clue_rain_runs_off"
+        },
+        {
+          "id": "s2",
+          "text": "In summer our hostel taps run dry by afternoon. We queue with buckets and cans, like at a village well."
+        },
+        {
+          "id": "s3",
+          "text": "My friends in other colleges say it is the same there. Everyone is buying water now."
+        }
+      ],
+      "will_not_say": [
+        "what should be built to fix it",
+        "anything about rainwater harvesting or recharge pits",
+        "that the campus wastes water"
+      ],
+      "scripted_lines": [
+        "Bro, do you have water? I am out.",
+        "I am just going to the canteen. Lunch time!",
+        "Did you do the assignment? No? Same.",
+        "Hostel life is fun, until the taps run dry.",
+        "Are you new? Make sure you try the filter coffee."
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "tanker_at_lunch",
+      "trigger": {
+        "type": "timer",
+        "seconds": 100
+      },
+      "effect": "tanker_at_canteen",
+      "reveals_clue": "clue_taps_dry_at_noon"
+    }
+  ],
+  "diagnosis": {
+    "required_clues": [
+      "clue_tanker_dependence",
+      "clue_borewell_dropping",
+      "clue_rain_runs_off",
+      "clue_taps_dry_at_noon"
+    ],
+    "causes": [
+      {
+        "id": "no_recharge",
+        "label": "The campus takes water from the ground but puts none back, and wastes what it has",
+        "correct": true
+      },
+      {
+        "id": "too_many_students",
+        "label": "There are too many students for one campus",
+        "correct": false
+      },
+      {
+        "id": "tanker_prices",
+        "label": "Tanker owners are charging too much",
+        "correct": false
+      },
+      {
+        "id": "too_few_borewells",
+        "label": "The campus does not have enough borewells",
+        "correct": false
+      }
+    ]
+  },
+  "solution": {
+    "budget": 8,
+    "zones": [
+      "courtyard",
+      "water_tank",
+      "canteen",
+      "borewell"
+    ],
+    "cards": [
+      {
+        "id": "recharge_pits",
+        "label": "Rainwater recharge pits and roof pipes that feed the borewell",
+        "cost": 3
+      },
+      {
+        "id": "fix_leaks_meter",
+        "label": "Fix leaking taps and tank valves, and fit water meters",
+        "cost": 2
+      },
+      {
+        "id": "reuse_wash_water",
+        "label": "Treat canteen and lab wash-water and reuse it for toilets and gardens",
+        "cost": 2
+      },
+      {
+        "id": "deeper_borewell",
+        "label": "Drill the borewell deeper",
+        "cost": 3,
+        "decoy": true
+      },
+      {
+        "id": "bigger_tank",
+        "label": "Buy a bigger storage tank",
+        "cost": 2,
+        "decoy": true
+      },
+      {
+        "id": "more_tankers",
+        "label": "Order more tankers",
+        "cost": 3,
+        "decoy": true
+      },
+      {
+        "id": "save_water_posters",
+        "label": "Put up 'save water' posters",
+        "cost": 1,
+        "decoy": true
+      }
+    ],
+    "requirements": [
+      {
+        "id": "r1",
+        "text": "Rain is caught and put back into the ground",
+        "rule": {
+          "card": "recharge_pits",
+          "zone": "courtyard"
+        }
+      },
+      {
+        "id": "r2",
+        "text": "Leaks and overflows stop wasting the water the campus has",
+        "rule": {
+          "card": "fix_leaks_meter",
+          "zone": "water_tank"
+        }
+      },
+      {
+        "id": "r3",
+        "text": "Wash-water is used again instead of going down the drain",
+        "rule": {
+          "card": "reuse_wash_water",
+          "zone": "canteen"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "x": 100,
+    "y": 175,
+    "z": 275,
+    "unlock_next_at": 100
+  },
+  "real_world_card": {
+    "text": "In February 2024 Bengaluru's water board said that of the city's 10,955 public borewells, 1,214 had run dry and the water level had fallen sharply in about 3,700 more. Whitefield, where this college stands, has limited Cauvery water and relies heavily on tankers, and by late 2024 many residents there said tankers were their only source. Since the 2009 rules, rainwater harvesting has been mandatory for many buildings in Bengaluru, so that rain refills the ground or a tank instead of running into the drain.",
+    "source": "Deccan Herald, 25 Feb 2024, https://www.deccanherald.com/india/karnataka/bengaluru/bbmp-s-water-shortage-plan-revitalise-borewells-dig-new-ones-boost-tanker-supply-2909082 ; Deccan Herald, 2 Oct 2024, https://www.deccanherald.com/india/karnataka/bengaluru/bengalurus-whitefield-continues-to-face-water-woes-3215937 ; Deccan Herald, 'Wanted: a plan to quench Bengaluru's thirst', https://deccanherald.com/specials/point-blank/wanted-a-plan-to-quench-bengalurus-thirst-1205627.html"
+  }
+}

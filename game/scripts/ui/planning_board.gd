@@ -26,6 +26,10 @@ const ZONE_HINTS: Dictionary = {
 	"footpath": "The footpath from the bus stop to the college gate.",
 	"gate_crossing": "The stretch of road in front of the college gate.",
 	"bus_stop": "The bus stop across the road from the college.",
+	"courtyard": "The open paved ground between the blocks.",
+	"water_tank": "The storage tanks, taps and pipes.",
+	"canteen": "The canteen kitchen and wash area.",
+	"borewell": "The borewell and its pump.",
 }
 
 var level: Dictionary = {}
