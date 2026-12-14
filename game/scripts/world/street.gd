@@ -26,6 +26,39 @@ const RAIN_MOOD := {"sky_top": Color("6a7078"), "sky_hor": Color("9aa0a7"), "gro
 ## Colour grade the drizzle blends toward (dry values are set in _environment): flatter and greyer.
 const RAIN_GRADE := {"saturation": 0.9, "contrast": 1.0}
 
+## Road surface. `wetness` 0..1 (driven by the drizzle) darkens the asphalt and grows irregular, glossy
+## puddles from a world-space noise mask, biased towards the kerbs. `detail` adds a second noise octave
+## (0 on Low). No textures: the mask is computed, so there is nothing to license.
+const ROAD_SHADER := """
+shader_type spatial;
+uniform vec4 dry_color : source_color = vec4(0.227, 0.227, 0.251, 1.0);
+uniform vec4 wet_color : source_color = vec4(0.137, 0.145, 0.169, 1.0);
+uniform float wetness : hint_range(0.0, 1.0) = 0.0;
+uniform float detail : hint_range(0.0, 1.0) = 1.0;
+varying vec3 wpos;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+void fragment() {
+	float n = vnoise(wpos.xz * 0.35) * 0.7 + 0.3 * mix(0.5, vnoise(wpos.xz * 1.7), detail);
+	n += smoothstep(2.6, 4.4, abs(wpos.z)) * 0.22;
+	float puddle = smoothstep(1.02 - wetness * 0.5, 1.10 - wetness * 0.5, n) * step(0.01, wetness);
+	vec3 col = mix(dry_color.rgb, wet_color.rgb, wetness * 0.8);
+	col = mix(col, wet_color.rgb * 0.7, puddle);
+	ALBEDO = col;
+	ROUGHNESS = mix(mix(0.92, 0.35, wetness), 0.05, puddle);
+	SPECULAR = mix(0.3, 0.9, puddle);
+	METALLIC = 0.0;
+}
+"""
+
 const FACADES: Array[Color] = [Color("d4a373"), Color("c07a63"), Color("8fb0a2"), Color("e0cfa0"), Color("7f93b8"), Color("d198a4"), Color("c9b48a"), Color("a9c27f")]
 
 const SHOP_NAMES := {
@@ -47,7 +80,7 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	_overhead(root, rng, mood)
 	_lamps(root)
 	_environment(root, refs, mood)
-	_flood_and_puddles(root, refs, rng)
+	_flood(root, refs)
 	_boundaries(root)
 	return refs
 
@@ -56,10 +89,14 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 	# far ground so the world never ends in a void
 	Kit.box(root, Vector3(0, -0.35, 0), Vector3(240, 0.3, 240), Color("2a2622"))
 	# road, with a material we can darken and make shiny when it rains
-	var road_mat := StandardMaterial3D.new()
-	road_mat.albedo_color = Color("3a3a40")
-	road_mat.roughness = 0.92
-	road_mat.metallic_specular = 0.3
+	var road_shader := Shader.new()
+	road_shader.code = ROAD_SHADER
+	var road_mat := ShaderMaterial.new()
+	road_mat.shader = road_shader
+	road_mat.set_shader_parameter("dry_color", Color("3a3a40"))
+	road_mat.set_shader_parameter("wet_color", Color("23252b"))
+	road_mat.set_shader_parameter("wetness", 0.0)
+	road_mat.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
 	var road := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(HALF_LEN * 2.0 + 6.0, 0.2, ROAD_HALF * 2.0)
@@ -68,7 +105,6 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 	road.material_override = road_mat
 	root.add_child(road)
 	refs["road_mat"] = road_mat
-	refs["road_base_color"] = road_mat.albedo_color
 	# physics floor (flat; kerbs are ramps)
 	Kit.collider(root, Vector3(0, -0.5, 0), Vector3(HALF_LEN * 2.0 + 10.0, 1.0, 60.0))
 	# lane markings
@@ -252,6 +288,9 @@ static func apply_quality(refs: Dictionary) -> void:
 	var env: Environment = refs.get("env")
 	if env != null:
 		env.glow_enabled = Settings.quality > 0
+	var road: ShaderMaterial = refs.get("road_mat")
+	if road != null:
+		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
 
 ## 0 = dry mood, 1 = full rain mood. Called while the drizzle fades in.
 static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
@@ -272,15 +311,10 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	sun.light_color = (mood["sun"] as Color).lerp(RAIN_MOOD["sun"], a)
 	sun.light_energy = lerpf(float(mood["sun_e"]), float(RAIN_MOOD["sun_e"]), a)
 	# wet road: darker and shinier
-	var road: StandardMaterial3D = refs["road_mat"]
-	road.roughness = lerpf(0.92, 0.22, a)
-	road.albedo_color = (refs["road_base_color"] as Color).lerp(Color("23252b"), a)
-	for p in refs.get("puddles", []):
-		(p as MeshInstance3D).visible = a > 0.05
-		((p as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.a = 0.78 * a
+	(refs["road_mat"] as ShaderMaterial).set_shader_parameter("wetness", a)
 
-# ---- flood water and puddles ---------------------------------------------------------------------------
-static func _flood_and_puddles(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) -> void:
+# ---- flood water (puddles are in the road shader) ---------------------------------------------------------------------------
+static func _flood(root: Node3D, refs: Dictionary) -> void:
 	var wm := StandardMaterial3D.new()
 	wm.albedo_color = Color(0.30, 0.24, 0.17, 0.82)
 	wm.roughness = 0.06
@@ -296,28 +330,6 @@ static func _flood_and_puddles(root: Node3D, refs: Dictionary, rng: RandomNumber
 	flood.visible = false
 	root.add_child(flood)
 	refs["flood"] = flood
-	var puddles: Array = []
-	for i in 9:
-		var pm := StandardMaterial3D.new()
-		pm.albedo_color = Color(0.1, 0.12, 0.16, 0.0)
-		pm.roughness = 0.04
-		pm.metallic = 0.2
-		pm.metallic_specular = 1.0
-		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var pud := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = rng.randf_range(0.6, 1.8)
-		cm.bottom_radius = cm.top_radius
-		cm.height = 0.01
-		cm.radial_segments = 14
-		pud.mesh = cm
-		pud.scale = Vector3(1.0, 1.0, rng.randf_range(0.5, 0.9))
-		pud.position = Vector3(rng.randf_range(-22.0, 22.0), 0.012, rng.randf_range(-3.5, 3.5))
-		pud.material_override = pm
-		pud.visible = false
-		root.add_child(pud)
-		puddles.append(pud)
-	refs["puddles"] = puddles
 
 # ---- invisible walls so the player stays in the block ------------------------------------------------------------
 static func _boundaries(root: Node3D) -> void:
