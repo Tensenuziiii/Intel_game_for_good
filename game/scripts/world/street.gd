@@ -367,6 +367,8 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	# wet road: darker and shinier
 	(refs["road_mat"] as ShaderMaterial).set_shader_parameter("wetness", a)
 	refs["wet"] = a
+	if a >= 0.98 and Settings.quality > 0:
+		_add_probe(refs)
 	_update_spill(refs)
 	var grime: ShaderMaterial = refs.get("grime_mat")
 	if grime != null:
@@ -534,6 +536,23 @@ static func _decal_quad(st: SurfaceTool, c: Vector3, size: float, rot: float, ti
 		st.set_uv(uvs[i])
 		st.add_vertex(pts[i])
 
+# ---- reflection probe for the wet road ---------------------------------------------------------------------
+## One ReflectionProbe, added the first time the rain mood is fully in (so it captures the grey wet look,
+## not the dry sunset) and updated once. Medium/High only; never created on levels where it does not rain.
+## The capture renders the scene 6 times once, so expect a brief hitch at that moment (not measured).
+static func _add_probe(refs: Dictionary) -> void:
+	var world: Node3D = refs.get("world")
+	if world == null or refs.has("probe"):
+		return
+	var pr := ReflectionProbe.new()
+	pr.size = Vector3(56.0, 10.0, 18.0)
+	pr.position = Vector3(0.0, 3.5, 0.0)
+	pr.box_projection = true
+	pr.ambient_mode = ReflectionProbe.AMBIENT_DISABLED   # reflections only: leave the scene's ambient light alone
+	pr.update_mode = ReflectionProbe.UPDATE_ONCE
+	world.add_child(pr)
+	refs["probe"] = pr
+
 # ---- shop light spilling onto wet ground -----------------------------------------------------------------
 ## One mesh (one draw call) of soft warm streaks in front of every shop opening, on the pavement and a
 ## little way onto the road. Hidden when dry and on Low; fades in with the rain.
@@ -578,7 +597,8 @@ static func _update_spill(refs: Dictionary) -> void:
 		return
 	var a: float = float(refs.get("wet", 0.0))
 	mi.visible = Settings.quality > 0 and a > 0.05
-	(refs["spill_mat"] as StandardMaterial3D).albedo_color.a = 0.55 * a
+	# with a real reflection probe in place the fake streaks are dialled back so they do not stack on it
+	(refs["spill_mat"] as StandardMaterial3D).albedo_color.a = (0.35 if refs.has("probe") else 0.55) * a
 
 # ---- invisible walls so the player stays in the block ------------------------------------------------------------
 static func _boundaries(root: Node3D) -> void:
