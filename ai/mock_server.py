@@ -56,6 +56,15 @@ def npc_chat(body):
         return 404, {"error": "unknown npc_id"}
     found = set(body.get("clues_found", []))
     history = body.get("history", [])
+    presented = body.get("presented_clue_id")
+    if presented and presented in found:   # the player shows a clue from their notebook
+        for r in npc.get("clue_reactions", []):
+            if r["when_presented"] == presented:
+                link = r.get("reveals_clue")
+                return 200, {"reply": r["says"], "reveals_clues": [link] if link and link not in found else [],
+                             "source": "scripted", "presented_matched": True}
+        return 200, {"reply": "I don't see what that has to do with me. Ask me about what I know.",
+                     "reveals_clues": [], "source": "scripted", "presented_matched": False}
     for shard in npc["knowledge_shards"]:
         clue = shard.get("reveals_clue")
         if clue and clue not in found:

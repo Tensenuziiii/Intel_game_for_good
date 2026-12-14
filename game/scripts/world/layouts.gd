@@ -6,6 +6,7 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
+const WorldFx := preload("res://scripts/world/world_fx.gd")
 
 ## How each citizen looks. Names and what they say come from the level files, never from here.
 const LOOKS: Dictionary = {
@@ -56,6 +57,7 @@ static func look_for(npc_id: String) -> Dictionary:
 
 ## Builds the level-specific dressing. Returns {"npc_spots": {npc_id: {pos, face}}, "spawn": Vector3, ...}.
 static func build(level_id: String, root: Node3D, refs: Dictionary) -> Dictionary:
+	refs["fx_groups"] = {}
 	match level_id:
 		"krm_l2": return _krm_l2(root, refs)
 		"krm_l3": return _krm_l3(root, refs)
@@ -160,9 +162,10 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	# Suresh: vegetable cart by the north wall, with leftovers pushed to the wall drain
 	Props.cart(root, Vector3(3.5, 0.12, -5.9), PI, "veg", 4)
 	spots["vegetable_vendor"] = _spot(Vector3(3.5, 0.12, -7.35), Vector3(3.5, 0, -3.0))
-	Props.drain_grate(root, Vector3(7.2, 0.125, -7.2), 1.3, 0.0, true)
-	Props.heap(root, Vector3(7.0, 0.12, -7.2), 0.75, 70, 7)
-	Props.scatter(root, Vector3(7.0, 0.12, -6.4), Vector2(1.3, 0.7), 14, 3)
+	Props.drain_grate(WorldFx.group(root, refs, "clogged_wall_drain"), Vector3(7.2, 0.125, -7.2), 1.3, 0.0, true)
+	var leftovers := WorldFx.group(root, refs, "leftover_heap_at_drain")
+	Props.heap(leftovers, Vector3(7.0, 0.12, -7.2), 0.75, 70, 7)
+	Props.scatter(leftovers, Vector3(7.0, 0.12, -6.4), Vector2(1.3, 0.7), 14, 3)
 	Props.crate_stack(root, Vector3(0.8, 0.12, -7.1), 0.2, 4, 2)
 	# Ravi: auto stand toward the junction
 	Props.auto(root, Vector3(10.5, 0, 2.7), PI / 2.0)
@@ -201,7 +204,7 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	lane_label.rotation_degrees = Vector3(-90, 0, 0)
 	lane_label.double_sided = true
 	# Manjunath's tempo in the service lane
-	Props.tempo(root, Vector3(-5.5, 0.0, -3.4), PI / 2.0)
+	Props.tempo(WorldFx.group(root, refs, "tempo_in_lane"), Vector3(-5.5, 0.0, -3.4), PI / 2.0)
 	spots["tempo_driver"] = _spot(Vector3(-2.9, 0.12, -5.2), Vector3(-5.5, 0, -3.4))
 	# Kavya at the bus stop
 	Props.bus_stop(root, Vector3(-16.0, 0.12, 6.4), 0.0)
@@ -217,10 +220,13 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	Kit.box(root, Vector3(13.0, 1.5, 7.85), Vector3(4.2, 3.0, 0.2), Color("14110f"))
 	Kit.box(root, Vector3(13.0, 2.6, 7.7), Vector3(4.2, 0.8, 0.12), Color("8a3a28"))
 	Kit.label3d(root, Vector3(13.0, 2.6, 7.62), "BASEMENT PARKING", 50, Color("ffe6a8"), PI, 0.011)
-	Kit.box(root, Vector3(13.0, 1.0, 7.6), Vector3(3.8, 2.0, 0.1), Color("5a5f68"))
+	var shutter := WorldFx.group(root, refs, "parking_shutter_closed")
+	Kit.box(shutter, Vector3(13.0, 1.0, 7.6), Vector3(3.8, 2.0, 0.1), Color("5a5f68"))
+	Kit.label3d(shutter, Vector3(13.0, 1.0, 7.52), "CLOSED FOR\nRENOVATION", 30, Color("ffd27a"), PI, 0.011)
+	var scoots := WorldFx.group(root, refs, "scooters_on_pavement")
 	for i in 5:
-		Props.scooter(root, Vector3(9.4 + i * 1.15, 0.12, 5.7), PI + (i % 2) * 0.2, [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a")][i])
-	Props.scooter(root, Vector3(18.0, 0.12, 5.2), 0.3, Color("c0392b"))
+		Props.scooter(scoots, Vector3(9.4 + i * 1.15, 0.12, 5.7), PI + (i % 2) * 0.2, [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f"), Color("d8a02a")][i])
+	Props.scooter(scoots, Vector3(18.0, 0.12, 5.2), 0.3, Color("c0392b"))
 	# a ring of ordinary market stalls
 	Props.stall(root, Vector3(-1.5, 0.12, 6.2), 0.0, "veg", 21)
 	_bg_vendor(root, Vector3(-1.5, 0.12, 7.1), -1.0, 0, refs)
@@ -241,7 +247,8 @@ static func _krm_l3(root: Node3D, refs: Dictionary) -> Dictionary:
 	_gate(root, 25.0, "KR MARKET")
 	var spots: Dictionary = {}
 	# the heap by the north wall, a green compactor bin, a barrow
-	Props.heap(root, Vector3(3.0, 0.12, -6.4), 1.7, 260, 31)
+	var big_heap := WorldFx.group(root, refs, "mixed_waste_heap")
+	Props.heap(big_heap, Vector3(3.0, 0.12, -6.4), 1.7, 260, 31)
 	Props.cart(root, Vector3(0.6, 0.12, -5.6), PI + 0.3, "cargo", 12)
 	spots["pourakarmika"] = _spot(Vector3(5.4, 0.12, -5.3), Vector3(3.0, 0, -6.4))
 	Props.bin(root, Vector3(-6.0, 0.12, -7.0), 0.0, Color("2f8f5f"))
@@ -474,35 +481,9 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 
 ## Show what the plan fixed on the campus. `met` is the list of requirement ids that were met.
 static func show_fixes(level_id: String, refs: Dictionary, met: Array) -> void:
-	if level_id != "cmr_l1":
-		return
-	if "r1" in met:
-		var lamp: Node3D = refs.get("fix_timetable")
-		if lamp != null:
-			lamp.visible = true
-		var board: Label3D = refs.get("timetable_label")
-		if board != null:
-			board.text = "TIMETABLE\nA 10:50   B 11:00\nC 11:10   LABS 11:20"
-		for p in refs.get("period_crowd", []):
-			(p as Node3D).visible = false
-	if "r2" in met:
-		var aps: Node3D = refs.get("fix_aps")
-		if aps != null:
-			aps.visible = true
-		for w in refs.get("net_warn", []):
-			(w as Node3D).visible = false
-	if "r3" in met:
-		var open2: Node3D = refs.get("counter2_open")
-		if open2 != null:
-			open2.visible = true
-		var bins: Node3D = refs.get("fix_bins")
-		if bins != null:
-			bins.visible = true
-		var trash: Node3D = refs.get("overflow_trash")
-		if trash != null:
-			trash.visible = false
-		for p in refs.get("lunch_queue", []):
-			(p as Node3D).visible = false
+	## Kept for callers that only want the instant version (tests, screenshots): every met need's
+	## prop changes at once, no camera sweep. The game itself uses WorldFx.play().
+	WorldFx.apply_instant(level_id, refs, met)
 
 ## Inside the CMRIT campus at lunch time, in summer: blocks on both sides, a canteen, a hostel tank.
 static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
@@ -528,7 +509,16 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	Kit.cyl(root, Vector3(-10.4, 0.5, -6.2), 0.08, 1.0, Color("9aa0ac"), -1.0, 6)
 	Kit.collider(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6))
 	# the hostel tank, overflowing, and Karthik waiting near it (north side)
-	Props.water_tank(root, Vector3(-1.0, 0.0, -7.2), true)
+	Props.water_tank(root, Vector3(-1.0, 0.0, -7.2), false)
+	var spill := WorldFx.group(root, refs, "tank_overflow_stream")
+	var wet := Kit.cyl(spill, Vector3(-1.0, 0.012, -8.4), 1.1, 0.01, Color("3a6a90"), -1.0, 14, 0.2)
+	wet.scale = Vector3(1.0, 1.0, 0.7)
+	Kit.box(spill, Vector3(-1.0, 1.9, -8.22), Vector3(0.06, 2.0, 0.02), Color("6fb4e8"), 0.0, 0.2)
+	# the canteen's wash-water runs along the pavement into the drain behind the kitchen
+	var wash := WorldFx.group(root, refs, "canteen_wash_runoff")
+	Kit.box(wash, Vector3(12.6, 0.135, 6.5), Vector3(3.6, 0.012, 0.28), Color("4f6f86"), 0.0, 0.2)
+	Kit.box(wash, Vector3(14.6, 0.135, 6.8), Vector3(0.5, 0.012, 0.9), Color("4f6f86"), 0.0, 0.2)
+	Props.drain_grate(wash, Vector3(14.6, 0.13, 7.3), 0.9, 0.0, false)
 	spots["hostel_student"] = _spot(Vector3(-4.0, 0.12, -6.2), Vector3(-4.0, 0, -3.0))
 	# the courtyard drain by the gate end, where the rain goes
 	for i in 6:

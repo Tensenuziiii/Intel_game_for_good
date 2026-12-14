@@ -44,6 +44,20 @@
         "I only know flowers, saar. Ask the auto people about the road.",
         "If it rains today also, all this will go in the dustbin.",
         "Please stand to the side, let the customers come."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_waste_near_drains",
+          "shown": "Suresh says the rotten leftovers get pushed to the wall by the drain.",
+          "says": "Same drain that fills up near my stall? Then it is not only the sky. The water is stuck behind all that muck.",
+          "reveals_clue": "link_water_stuck_behind_muck"
+        },
+        {
+          "when_presented": "clue_traffic_corner",
+          "shown": "Ravi sits stuck at the same corner every evening.",
+          "says": "So the customers are not staying away from me. They are stuck at the corner, and the road is full of water before they reach me.",
+          "reveals_clue": "link_customers_are_stuck"
+        }
       ]
     },
     {
@@ -76,6 +90,20 @@
         "This corner. Every evening. Same drama.",
         "Meter? Meter plus twenty, rain time.",
         "You want to go around? There is no around."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_waste_near_drains",
+          "shown": "Suresh says there is no bin, so leftovers go to the drain.",
+          "says": "Leftovers at the drain, na? After a drizzle I see that same muck floating at my corner. The water cannot go down, so it comes to my wheels.",
+          "reveals_clue": "link_muck_at_my_corner"
+        },
+        {
+          "when_presented": "tag_kerb_backflow",
+          "shown": "You tagged water backing up along the kerb during the drizzle.",
+          "says": "That is exactly where I get stuck. The water backs up there and the whole line stops behind it.",
+          "reveals_clue": "link_backup_is_the_jam"
+        }
       ]
     },
     {
@@ -107,13 +135,30 @@
         "There is no bin here. What can we do?",
         "You are from the corporation? No? Then okay.",
         "Evening time everything has to go, or it rots by morning."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_road_floods",
+          "shown": "A few minutes of drizzle put the whole market street under water.",
+          "says": "A few minutes of drizzle and the road is a river? The drain by my cart is full of our own leftovers. Maybe the water has no way out.",
+          "reveals_clue": "link_my_drain_my_leftovers"
+        },
+        {
+          "when_presented": "clue_customers_gone",
+          "shown": "Lakshmi lost her customers after the rain.",
+          "says": "If people cannot walk through the water, my sales go down too. I never thought my leftovers had anything to do with it.",
+          "reveals_clue": "link_no_customers_no_sales"
+        }
       ]
     }
   ],
   "events": [
     {
       "id": "drizzle",
-      "trigger": {"type": "timer", "seconds": 120},
+      "trigger": {
+        "type": "timer",
+        "seconds": 120
+      },
       "effect": "road_floods",
       "reveals_clue": "clue_road_floods"
     }
@@ -126,43 +171,264 @@
       "clue_waste_near_drains"
     ],
     "causes": [
-      {"id": "blocked_drains", "label": "Drains blocked by market waste", "correct": true},
-      {"id": "too_few_police", "label": "Not enough traffic police", "correct": false},
-      {"id": "bad_road_surface", "label": "The road surface is too old", "correct": false},
-      {"id": "too_much_rain", "label": "This year simply has too much rain", "correct": false}
+      {
+        "id": "blocked_drains",
+        "label": "Drains blocked by market waste",
+        "correct": true
+      },
+      {
+        "id": "too_few_police",
+        "label": "Not enough traffic police",
+        "correct": false
+      },
+      {
+        "id": "bad_road_surface",
+        "label": "The road surface is too old",
+        "correct": false
+      },
+      {
+        "id": "too_much_rain",
+        "label": "This year simply has too much rain",
+        "correct": false
+      }
     ]
   },
   "solution": {
     "budget": 6,
-    "zones": ["market_street", "vendor_area", "junction"],
+    "zones": [
+      "market_street",
+      "vendor_area",
+      "junction"
+    ],
     "cards": [
-      {"id": "clear_drains", "label": "Clear and desilt the storm drains", "cost": 2},
-      {"id": "vendor_waste_plan", "label": "Bins and an evening pickup for vendors", "cost": 2},
-      {"id": "monsoon_plan", "label": "Monsoon readiness plan (check drains before the rains)", "cost": 2},
-      {"id": "widen_road", "label": "Widen the road", "cost": 3, "decoy": true},
-      {"id": "more_police", "label": "Station more traffic police", "cost": 2, "decoy": true}
+      {
+        "id": "clear_drains",
+        "label": "Clear and desilt the storm drains",
+        "cost": 2
+      },
+      {
+        "id": "vendor_waste_plan",
+        "label": "Bins and an evening pickup for vendors",
+        "cost": 2
+      },
+      {
+        "id": "monsoon_plan",
+        "label": "Monsoon readiness plan (check drains before the rains)",
+        "cost": 2
+      },
+      {
+        "id": "widen_road",
+        "label": "Widen the road",
+        "cost": 3,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "More lanes feel faster in the first weeks.",
+          "evening_peak": "The extra space fills with more vehicles, as experts on induced traffic warn, and a blocked drain still floods the corner in a drizzle. The six o'clock jam is back.",
+          "relief": 0.45,
+          "relief_until": 14,
+          "rebound": 0.35
+        }
+      },
+      {
+        "id": "more_police",
+        "label": "Station more traffic police",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Police wave traffic through the corner for an hour.",
+          "evening_peak": "When they leave, the same water and the same line of autos return. Police cannot unblock a drain.",
+          "relief": 0.3,
+          "relief_until": 17,
+          "rebound": 0.25
+        }
+      }
     ],
     "requirements": [
       {
         "id": "r1",
         "text": "The storm drains on the market street are cleared",
-        "rule": {"card": "clear_drains", "zone": "market_street"}
+        "rule": {
+          "card": "clear_drains",
+          "zone": "market_street"
+        }
       },
       {
         "id": "r2",
         "text": "Vendors have somewhere to put their waste, so the drains stay clear",
-        "rule": {"card": "vendor_waste_plan", "zone": "vendor_area"}
+        "rule": {
+          "card": "vendor_waste_plan",
+          "zone": "vendor_area"
+        }
       },
       {
         "id": "r3",
         "text": "The street is checked and ready before the monsoon arrives",
-        "rule": {"card": "monsoon_plan", "zone": "market_street"}
+        "rule": {
+          "card": "monsoon_plan",
+          "zone": "market_street"
+        }
       }
-    ]
+    ],
+    "ripple": {
+      "zone_stress": {
+        "market_street": {
+          "peaks": [
+            [
+              18,
+              70
+            ]
+          ]
+        },
+        "vendor_area": {
+          "peaks": [
+            [
+              17,
+              55
+            ]
+          ]
+        },
+        "junction": {
+          "peaks": [
+            [
+              19,
+              85
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "vendor_area",
+          "to": "market_street",
+          "weight": 0.6,
+          "lag_hours": 1,
+          "why": "Leftovers pushed to the drain choke it."
+        },
+        {
+          "from": "market_street",
+          "to": "junction",
+          "weight": 0.7,
+          "lag_hours": 1,
+          "why": "Water on the street locks up the corner."
+        }
+      ]
+    }
   },
-  "scoring": {"x": 100, "y": 150, "z": 250, "unlock_next_at": 100},
+  "scoring": {
+    "x": 100,
+    "y": 150,
+    "z": 250,
+    "unlock_next_at": 100
+  },
   "real_world_card": {
     "text": "In 2011, IISc researchers surveyed flood spots across Bengaluru during the rains and found solid waste, mostly plastic and cloth, choking the drains at almost 9 in 10 of them. KR Market alone produces about 70 tonnes of waste a day.",
     "source": "Shwetmala, H.N. Chanakya & T.V. Ramachandra (IISc), 'Assessment of solid wastes choking open sewers and vulnerability to urban flooding', ICONSWM 2011, https://wgbis.ces.iisc.ac.in/energy/paper/iconswm_urban_flooding/ufsw.pdf ; Deccan Herald, 22 Jun 2025, https://www.deccanherald.com/india/karnataka/bengaluru/install-cctv-cameras-at-kr-market-bbmp-zone-commissioner-2-3597059"
-  }
+  },
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "clear_drains",
+      "zone": "market_street",
+      "hide_props": [
+        "clogged_wall_drain",
+        "street_flood_water"
+      ],
+      "show_props": [
+        "cleared_wall_drain"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "horns_off",
+      "caption": "The wall drain is clear, so the water has somewhere to go.",
+      "focus": [
+        6.0,
+        -4.5
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "vendor_waste_plan",
+      "zone": "vendor_area",
+      "hide_props": [
+        "leftover_heap_at_drain"
+      ],
+      "show_props": [
+        "vendor_bin_row"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "murmur_up",
+      "caption": "The vendors have bins and an evening pickup, so the leftovers stay out of the drain.",
+      "focus": [
+        4.5,
+        -5.0
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "monsoon_plan",
+      "zone": "market_street",
+      "hide_props": [
+        "evening_jam_corner"
+      ],
+      "show_props": [
+        "monsoon_check_board"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "rain_off",
+      "caption": "The street is checked before the rains, so a drizzle no longer locks up the corner.",
+      "focus": [
+        -2.0,
+        -4.0
+      ]
+    }
+  ],
+  "lens": [
+    {
+      "id": "kerb_backflow",
+      "event": "drizzle",
+      "kind": "backflow",
+      "path": [
+        [
+          7.6,
+          -6.4
+        ],
+        [
+          5.0,
+          -3.6
+        ],
+        [
+          0.0,
+          -2.7
+        ],
+        [
+          -7.0,
+          -2.7
+        ]
+      ],
+      "label": "Water backing up along the kerb",
+      "note": "During the drizzle, water backed up along the north kerb, starting at the wall drain.",
+      "reveals_tag": "tag_kerb_backflow"
+    },
+    {
+      "id": "corner_pulse",
+      "event": "drizzle",
+      "kind": "congestion",
+      "path": [
+        [
+          9.0,
+          1.8
+        ],
+        [
+          14.0,
+          1.8
+        ],
+        [
+          19.0,
+          1.8
+        ]
+      ],
+      "label": "Traffic bunching at the corner",
+      "note": "Autos bunched up and stopped at the corner while the water rose.",
+      "reveals_tag": "tag_corner_pulse"
+    }
+  ]
 }

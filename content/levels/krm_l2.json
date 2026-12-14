@@ -45,6 +45,20 @@
         "No rain today and still I'm stuck. Explain that.",
         "I take the long way now. Costs me petrol.",
         "Get in or move, boss, people are honking."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_no_loading_bay",
+          "shown": "Manjunath has nowhere to stop, so he unloads in the lane for twenty minutes.",
+          "says": "Twenty minutes in the lane? Then that is the big vehicle I keep sitting behind. It is not the rain any more.",
+          "reveals_clue": "link_big_vehicle_in_lane"
+        },
+        {
+          "when_presented": "clue_parking_closed",
+          "shown": "Kavya says the market parking is closed, so everyone parks on the road.",
+          "says": "Closed parking means scooters on the road edge, na. That is why even without a van only one lane is left.",
+          "reveals_clue": "link_scooters_take_the_lane"
+        }
       ]
     },
     {
@@ -77,6 +91,20 @@
         "I also don't like the jam. I'm stuck in it too.",
         "Police say move. Shop says wait. What to do?",
         "I have three more drops after this."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_parking_closed",
+          "shown": "Kavya says the parking is shut and shoppers park on the road.",
+          "says": "So there is no room on the road for me and no room off the road for her. We are both fighting for one lane.",
+          "reveals_clue": "link_both_want_the_road"
+        },
+        {
+          "when_presented": "clue_jam_when_dry",
+          "shown": "Ravi says the jam is the same even on dry days.",
+          "says": "Jam on a dry day also? Then it is not only the weather. When I stop to unload at six, the whole line behind me stops.",
+          "reveals_clue": "link_dry_day_jam_is_us"
+        }
       ]
     },
     {
@@ -108,6 +136,20 @@
         "I need marigold and mango leaves, quick, before the rush.",
         "Every evening this place is a video game.",
         "My scooter is the small one. The trucks are the problem. Joking. Maybe."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_unload_at_peak",
+          "shown": "Manjunath's loads only reach the market in the evening.",
+          "says": "Vans at the same time I finish class? No wonder I cannot cross the road at five-thirty.",
+          "reveals_clue": "link_vans_meet_shoppers"
+        },
+        {
+          "when_presented": "tag_lane_pulse",
+          "shown": "You tagged traffic bunching up behind the unloading van.",
+          "says": "Yes, that is my bus stop. The van stops, my scooter and the others squeeze past, and the road becomes one lane.",
+          "reveals_clue": "link_van_plus_scooters"
+        }
       ]
     },
     {
@@ -133,19 +175,39 @@
         "No flooding this month. Business is a little better.",
         "Evening is still difficult. People can't reach.",
         "Morning lorry comes at four, by six everything is unloaded."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_lane_blocked",
+          "shown": "A van unloading in the lane blocked the road during your visit.",
+          "says": "So that is what my customers mean when they say the road was full. Full of vans, not water.",
+          "reveals_clue": "link_full_of_vans"
+        },
+        {
+          "when_presented": "clue_drains_working",
+          "shown": "The rain drained away in minutes, but the jam stayed.",
+          "says": "Water goes in minutes and the road is still stuck? Then the water was never the whole story.",
+          "reveals_clue": "link_water_was_not_the_story"
+        }
       ]
     }
   ],
   "events": [
     {
       "id": "van_unloads_in_lane",
-      "trigger": {"type": "timer", "seconds": 75},
+      "trigger": {
+        "type": "timer",
+        "seconds": 75
+      },
       "effect": "lane_blocked_by_unloading",
       "reveals_clue": "clue_lane_blocked"
     },
     {
       "id": "drizzle_drains_fast",
-      "trigger": {"type": "timer", "seconds": 160},
+      "trigger": {
+        "type": "timer",
+        "seconds": 160
+      },
       "effect": "rain_drains_quickly",
       "reveals_clue": "clue_drains_working"
     }
@@ -159,45 +221,306 @@
       "clue_lane_blocked"
     ],
     "causes": [
-      {"id": "road_space_lost", "label": "Unloading and parking eat up the road at rush hour", "correct": true},
-      {"id": "drains_blocked_again", "label": "The drains are blocked again", "correct": false},
-      {"id": "too_many_shoppers", "label": "Too many shoppers for one market", "correct": false},
-      {"id": "signal_timing", "label": "The traffic signal timing is wrong", "correct": false}
+      {
+        "id": "road_space_lost",
+        "label": "Unloading and parking eat up the road at rush hour",
+        "correct": true
+      },
+      {
+        "id": "drains_blocked_again",
+        "label": "The drains are blocked again",
+        "correct": false
+      },
+      {
+        "id": "too_many_shoppers",
+        "label": "Too many shoppers for one market",
+        "correct": false
+      },
+      {
+        "id": "signal_timing",
+        "label": "The traffic signal timing is wrong",
+        "correct": false
+      }
     ]
   },
   "solution": {
     "budget": 8,
-    "zones": ["main_road", "service_lane", "basement_parking", "junction"],
+    "zones": [
+      "main_road",
+      "service_lane",
+      "basement_parking",
+      "junction"
+    ],
     "cards": [
-      {"id": "loading_bay", "label": "Mark an off-road loading bay for goods vehicles", "cost": 2},
-      {"id": "unloading_window", "label": "Fixed unloading hours outside the evening rush", "cost": 2},
-      {"id": "reopen_parking", "label": "Reopen the market parking, fairly priced and signposted", "cost": 3},
-      {"id": "clear_drains", "label": "Clear and desilt the storm drains", "cost": 2, "decoy": true},
-      {"id": "ban_goods_vehicles", "label": "Ban all goods vehicles from the market area", "cost": 1, "decoy": true},
-      {"id": "widen_road", "label": "Widen the road", "cost": 4, "decoy": true},
-      {"id": "more_police", "label": "Station more traffic police", "cost": 2, "decoy": true}
+      {
+        "id": "loading_bay",
+        "label": "Mark an off-road loading bay for goods vehicles",
+        "cost": 2
+      },
+      {
+        "id": "unloading_window",
+        "label": "Fixed unloading hours outside the evening rush",
+        "cost": 2
+      },
+      {
+        "id": "reopen_parking",
+        "label": "Reopen the market parking, fairly priced and signposted",
+        "cost": 3
+      },
+      {
+        "id": "clear_drains",
+        "label": "Clear and desilt the storm drains",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Rain drains away within minutes.",
+          "evening_peak": "The jam at six is there on dry days too. The lane, not the water, is what is blocked.",
+          "relief": 0.15,
+          "relief_until": 12,
+          "rebound": 0.1
+        }
+      },
+      {
+        "id": "ban_goods_vehicles",
+        "label": "Ban all goods vehicles from the market area",
+        "cost": 1,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The lane is empty on the first evening.",
+          "evening_peak": "Shops run short of fresh stock by the next day. The stock still has to arrive, so the vehicles are back in the lane within days.",
+          "relief": 0.55,
+          "relief_until": 15,
+          "rebound": 0.4
+        }
+      },
+      {
+        "id": "widen_road",
+        "label": "Widen the road",
+        "cost": 4,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "A wider road looks better on the first weekend.",
+          "evening_peak": "More vehicles fill the new width, and vans still stop in it to unload. The evening jam comes back.",
+          "relief": 0.4,
+          "relief_until": 14,
+          "rebound": 0.3
+        }
+      },
+      {
+        "id": "more_police",
+        "label": "Station more traffic police",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "A constable waves vans on for an hour.",
+          "evening_peak": "When he moves to the next junction the van stops again. There is still nowhere off the road to stop.",
+          "relief": 0.3,
+          "relief_until": 17,
+          "rebound": 0.25
+        }
+      }
     ],
     "requirements": [
       {
         "id": "r1",
         "text": "Goods vehicles have somewhere to unload that is off the road",
-        "rule": {"card": "loading_bay", "zone": "service_lane"}
+        "rule": {
+          "card": "loading_bay",
+          "zone": "service_lane"
+        }
       },
       {
         "id": "r2",
         "text": "Unloading no longer happens during the evening rush",
-        "rule": {"card": "unloading_window", "zone": "main_road"}
+        "rule": {
+          "card": "unloading_window",
+          "zone": "main_road"
+        }
       },
       {
         "id": "r3",
         "text": "Shoppers have somewhere to park that is not the road",
-        "rule": {"card": "reopen_parking", "zone": "basement_parking"}
+        "rule": {
+          "card": "reopen_parking",
+          "zone": "basement_parking"
+        }
       }
-    ]
+    ],
+    "ripple": {
+      "zone_stress": {
+        "main_road": {
+          "peaks": [
+            [
+              18,
+              75
+            ]
+          ]
+        },
+        "service_lane": {
+          "peaks": [
+            [
+              17,
+              65
+            ]
+          ]
+        },
+        "basement_parking": {
+          "peaks": [
+            [
+              18,
+              50
+            ]
+          ]
+        },
+        "junction": {
+          "peaks": [
+            [
+              18,
+              90
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "service_lane",
+          "to": "main_road",
+          "weight": 0.6,
+          "lag_hours": 0,
+          "why": "A van unloading in the lane takes a lane."
+        },
+        {
+          "from": "basement_parking",
+          "to": "main_road",
+          "weight": 0.5,
+          "lag_hours": 0,
+          "why": "Shoppers who cannot park inside park on the road."
+        },
+        {
+          "from": "main_road",
+          "to": "junction",
+          "weight": 0.8,
+          "lag_hours": 1,
+          "why": "A road down to one lane backs up to the junction."
+        }
+      ]
+    }
   },
-  "scoring": {"x": 100, "y": 175, "z": 275, "unlock_next_at": 100},
+  "scoring": {
+    "x": 100,
+    "y": 175,
+    "z": 275,
+    "unlock_next_at": 100
+  },
   "real_world_card": {
     "text": "Shopkeepers and lorry drivers at KR Market have described roadside parking and unloading narrowing the roads into jams. When the market's parking was shut for renovation before Dasara, traders said the lack of parking hurt business. And when Bengaluru banned heavy goods vehicles from 6 am to 10 pm in 2015, wholesale traders said vegetable supply was badly hit, which is why a blanket ban is not a free fix.",
     "source": "The Soft Copy, 'Haphazard parking blocks KR Market roads', https://thesoftcopy.in/?p=36654 ; Deccan Herald, 'KR Market parking shut for renovation hits Dasara trade', https://www.deccanherald.com/india/karnataka/bengaluru/kr-market-parking-shut-for-renovation-hits-dasara-trade-3736631 ; Deccan Herald, 12 Jan 2015, https://www.deccanherald.com/content/452976/ban-heavy-goods-vehicles-hitting.html"
-  }
+  },
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "loading_bay",
+      "zone": "service_lane",
+      "hide_props": [
+        "tempo_in_lane"
+      ],
+      "show_props": [
+        "loading_bay_markings"
+      ],
+      "traffic_flow": "easing",
+      "audio": "horns_off",
+      "caption": "Goods vehicles have a marked bay off the road, so the lane stays open.",
+      "focus": [
+        -4.0,
+        -3.5
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "unloading_window",
+      "zone": "main_road",
+      "hide_props": [
+        "evening_jam_corner"
+      ],
+      "show_props": [
+        "unloading_hours_board"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "horns_off",
+      "caption": "Unloading happens outside the evening rush, so the shoppers and the vans no longer arrive together.",
+      "focus": [
+        2.0,
+        -1.0
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "reopen_parking",
+      "zone": "basement_parking",
+      "hide_props": [
+        "scooters_on_pavement",
+        "parking_shutter_closed"
+      ],
+      "show_props": [
+        "parking_gate_open"
+      ],
+      "traffic_flow": "easing",
+      "audio": "murmur_up",
+      "caption": "The parking is open and signposted, so scooters leave the road edge.",
+      "focus": [
+        13.0,
+        4.0
+      ]
+    }
+  ],
+  "lens": [
+    {
+      "id": "lane_pulse",
+      "event": "van_unloads_in_lane",
+      "kind": "congestion",
+      "path": [
+        [
+          -14.0,
+          -1.2
+        ],
+        [
+          -6.0,
+          -1.2
+        ],
+        [
+          2.0,
+          -1.2
+        ],
+        [
+          10.0,
+          -1.2
+        ]
+      ],
+      "label": "Traffic bunching behind the van",
+      "note": "While the van unloaded in the lane, traffic bunched up behind it and crawled.",
+      "reveals_tag": "tag_lane_pulse"
+    },
+    {
+      "id": "drain_clear",
+      "event": "drizzle_drains_fast",
+      "kind": "runoff",
+      "path": [
+        [
+          -5.0,
+          -2.6
+        ],
+        [
+          3.0,
+          -2.6
+        ],
+        [
+          9.0,
+          -2.6
+        ]
+      ],
+      "label": "Rain draining away fast",
+      "note": "The rain drained away within minutes. The traffic did not clear.",
+      "reveals_tag": "tag_drain_clear"
+    }
+  ]
 }

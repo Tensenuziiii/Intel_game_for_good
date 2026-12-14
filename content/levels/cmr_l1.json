@@ -44,6 +44,20 @@
         "Morning. Period change is when you see this corridor properly.",
         "Ask me after the bell, if you can find me.",
         "Every class thinks it is the one that matters."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_portal_jam_after_bell",
+          "shown": "The portal log shows a jam right after each bell.",
+          "says": "Slow right when the bell rings? That is the same minute all my blocks empty out. One bell, everything at once.",
+          "reveals_clue": "link_one_bell_everything"
+        },
+        {
+          "when_presented": "clue_one_counter_open",
+          "shown": "Pooja says only one of three food counters is open at lunch.",
+          "says": "One counter for the whole break, and the bell sends everyone there together. I never saw those as one problem.",
+          "reveals_clue": "link_bell_to_counter"
+        }
       ]
     },
     {
@@ -76,6 +90,20 @@
         "Welcome to the library. Please do not leave bags on the tables.",
         "It is quiet now. Wait for the bell.",
         "The study hall is full only at certain times."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_bell_crush",
+          "shown": "A crowd packed the one staircase right after the bell.",
+          "says": "The same crowd that fills the stairs fills my library in the next minute. It is one crowd, just moving.",
+          "reveals_clue": "link_crowd_moves_to_library"
+        },
+        {
+          "when_presented": "clue_same_bell_all_blocks",
+          "shown": "Mr. Suresh says every block rings the same bell.",
+          "says": "One bell for every block? Then of course my silent hour turns into a packed hour.",
+          "reveals_clue": "link_silent_then_packed_bell"
+        }
       ]
     },
     {
@@ -107,6 +135,20 @@
         "Watch your step. Cables everywhere.",
         "Project deadlines make everything busy at once.",
         "Don't touch the 3D printer, please."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_same_bell_all_blocks",
+          "shown": "Every block rings the same bell, and all classes end together.",
+          "says": "If every class ends together, every bench submits together. That is why the strips get hot.",
+          "reveals_clue": "link_submit_with_the_bell"
+        },
+        {
+          "when_presented": "clue_lunch_overflow",
+          "shown": "At lunch the courtyard bins and tables overflowed.",
+          "says": "Submissions and lunch in the same short window? Then it is the same ten minutes for everything.",
+          "reveals_clue": "link_same_ten_minutes"
+        }
       ]
     },
     {
@@ -139,6 +181,20 @@
         "Hello! Please don't leave your tray on the steps.",
         "Lunch is the loudest part of my day.",
         "The queue board is the best place to see how it goes."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_bell_crush",
+          "shown": "A crowd squeezed into the one staircase after the bell.",
+          "says": "Then that is why the queue is already long when I get there. Those students walk straight to the counter.",
+          "reveals_clue": "link_staircase_to_queue"
+        },
+        {
+          "when_presented": "tag_stair_pulse",
+          "shown": "You tagged the crowd pulse moving from the corridor to the staircase.",
+          "says": "That pulse is the same crowd that fills my queue ten minutes later.",
+          "reveals_clue": "link_pulse_to_queue"
+        }
       ]
     }
   ],
@@ -221,19 +277,40 @@
         "id": "ban_laptops_cafeteria",
         "label": "Ban laptops in the cafeteria",
         "cost": 1,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "A few more seats are free in the first minutes of lunch.",
+          "evening_peak": "The queue and the bins are the same by the next bell, and the laptops simply move to the library, which is already full.",
+          "relief": 0.3,
+          "relief_until": 13,
+          "rebound": 0.15
+        }
       },
       {
         "id": "corridor_fines",
         "label": "Fine students who run in the corridor",
         "cost": 1,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Students walk more carefully for a day while a warden stands on the stairs.",
+          "evening_peak": "Without a warden the same crowd packs the same staircase at the next bell. A fine does not give them another way down.",
+          "relief": 0.25,
+          "relief_until": 12,
+          "rebound": 0.2
+        }
       },
       {
         "id": "diesel_generators",
         "label": "Buy extra diesel generators for the labs",
         "cost": 3,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The lab strips stop tripping for the hour.",
+          "evening_peak": "The network is still slow after the bell and every bench still submits in the same ten minutes. The generators only burn diesel through it.",
+          "relief": 0.4,
+          "relief_until": 14,
+          "rebound": 0.25
+        }
       }
     ],
     "requirements": [
@@ -261,7 +338,82 @@
           "zone": "cafeteria_courtyard"
         }
       }
-    ]
+    ],
+    "ripple": {
+      "zone_stress": {
+        "academic_corridor": {
+          "peaks": [
+            [
+              11,
+              80
+            ],
+            [
+              13,
+              55
+            ],
+            [
+              15,
+              60
+            ]
+          ]
+        },
+        "central_library": {
+          "peaks": [
+            [
+              11,
+              70
+            ],
+            [
+              14,
+              55
+            ]
+          ]
+        },
+        "makerspace_lab": {
+          "peaks": [
+            [
+              11,
+              65
+            ],
+            [
+              15,
+              80
+            ]
+          ]
+        },
+        "cafeteria_courtyard": {
+          "peaks": [
+            [
+              13,
+              90
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "academic_corridor",
+          "to": "central_library",
+          "weight": 0.6,
+          "lag_hours": 0,
+          "why": "Everyone logs in right after the bell."
+        },
+        {
+          "from": "academic_corridor",
+          "to": "makerspace_lab",
+          "weight": 0.4,
+          "lag_hours": 0,
+          "why": "Labs change over at the same minute."
+        },
+        {
+          "from": "makerspace_lab",
+          "to": "cafeteria_courtyard",
+          "weight": 0.5,
+          "lag_hours": 1,
+          "why": "Submissions and lunch land in the same short window."
+        }
+      ]
+    }
   },
   "scoring": {
     "x": 100,
@@ -294,6 +446,110 @@
       "prompt": "Look behind the bench",
       "text": "Eight lab PCs and two 3D printers run off a single extension strip behind the bench. A warning in marker: 'Do not run printers while submissions are open.' The e-waste bin beside it is full of old strips.",
       "reveals_clue": "clue_lab_power_overload"
+    }
+  ],
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "stagger_timetable",
+      "zone": "academic_corridor",
+      "hide_props": [
+        "period_crowd"
+      ],
+      "show_props": [
+        "staggered_timetable_lamp"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "murmur_up",
+      "caption": "The bells are spread out by block, so the staircase is not crowded all at once.",
+      "focus": [
+        -12.0,
+        -3.0
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "campus_access_points",
+      "zone": "central_library",
+      "hide_props": [
+        "net_warnings"
+      ],
+      "show_props": [
+        "campus_access_points"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "More access points share the logins, so the library network keeps up after the bell.",
+      "focus": [
+        -3.0,
+        -3.0
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "second_food_counter",
+      "zone": "cafeteria_courtyard",
+      "hide_props": [
+        "overflow_trash",
+        "lunch_queue"
+      ],
+      "show_props": [
+        "second_food_counter",
+        "sorting_bins"
+      ],
+      "traffic_flow": "smooth",
+      "audio": "murmur_up",
+      "caption": "A second counter and sorting bins let lunch be served without the courtyard overflowing.",
+      "focus": [
+        18.0,
+        -4.0
+      ]
+    }
+  ],
+  "lens": [
+    {
+      "id": "stair_pulse",
+      "event": "period_bell",
+      "kind": "congestion",
+      "path": [
+        [
+          -20.0,
+          2.0
+        ],
+        [
+          -16.0,
+          -1.0
+        ],
+        [
+          -13.0,
+          -3.8
+        ]
+      ],
+      "label": "Crowd pulse to the staircase",
+      "note": "Right after the bell a crowd pulse moved from the corridor to the one staircase.",
+      "reveals_tag": "tag_stair_pulse"
+    },
+    {
+      "id": "lunch_flow",
+      "event": "lunch_rush",
+      "kind": "congestion",
+      "path": [
+        [
+          12.0,
+          1.0
+        ],
+        [
+          16.0,
+          -2.5
+        ],
+        [
+          19.0,
+          -5.0
+        ]
+      ],
+      "label": "Crowd pulse to the counter",
+      "note": "At lunch the crowd pulse reached the one open counter and the queue wrapped round the courtyard.",
+      "reveals_tag": "tag_lunch_flow"
     }
   ]
 }

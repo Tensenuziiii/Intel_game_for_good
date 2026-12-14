@@ -1,0 +1,9 @@
+{
+  "_about": "Names of the procedural prop groups a level's world_effects may hide or show. The game builds each group in GDScript (game/scripts/world/world_fx.gd and layouts.gd). tools/validate_content.py checks every name used in content/levels/*.json is listed here; game/tests/world_fx_test.gd checks every listed name really exists in the built world.",
+  "krm_l1": ["clogged_wall_drain", "cleared_wall_drain", "street_flood_water", "leftover_heap_at_drain", "vendor_bin_row", "evening_jam_corner", "monsoon_check_board"],
+  "krm_l2": ["tempo_in_lane", "loading_bay_markings", "evening_jam_corner", "unloading_hours_board", "scooters_on_pavement", "parking_shutter_closed", "parking_gate_open"],
+  "krm_l3": ["mixed_waste_heap", "road_spill", "wet_dry_bin_pairs", "wet_waste_unit", "post_rush_pickup_truck"],
+  "cmr_l1": ["period_crowd", "staggered_timetable_lamp", "net_warnings", "campus_access_points", "overflow_trash", "lunch_queue", "second_food_counter", "sorting_bins"],
+  "cmr_l2": ["recharge_pits", "tank_overflow_stream", "tank_valve_and_meter", "canteen_wash_runoff", "greywater_unit", "campus_garden"],
+  "spr_l1": ["manhole_pool", "shoulder_drain_grates", "sealed_sewer_covers", "night_works_barriers", "shop_open_signs"]
+}

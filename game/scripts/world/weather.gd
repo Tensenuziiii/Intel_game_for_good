@@ -356,7 +356,8 @@ static func _crowd_to(ctx: Node, holder: Node3D, list: Array, count: int, from_x
 		t.tween_property(p, "position", spot, seconds + 0.15 * float(i % 5))
 		t.tween_callback(func() -> void:
 			p.walk_amount = 0.0
-			p.rotation.y = Kit.yaw_to(face.x - spot.x, face.z - spot.z))
+			p.rotation.y = Kit.yaw_to(face.x - spot.x, face.z - spot.z)
+			p.freeze())   # standing for good: one mesh instead of eight
 
 static func _period_bell(ctx: Node, refs: Dictionary) -> void:
 	var holder: Node3D = refs.get("world")

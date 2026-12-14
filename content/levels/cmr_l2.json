@@ -46,6 +46,20 @@
         "I have to feed everyone before the lunch bell.",
         "Students are good children. They just get hungry.",
         "Mind the wet floor, it is slippery near the sink."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_borewell_dropping",
+          "shown": "Prasad says the pump sucks air after twenty minutes now.",
+          "says": "So the pump dries up and then only the tanker is left? That is why I cook with cans on the second day.",
+          "reveals_clue": "link_pump_to_cans"
+        },
+        {
+          "when_presented": "clue_rain_runs_off",
+          "shown": "Karthik says rain runs out through the drain at the gate.",
+          "says": "All that rain going out of the gate, and I wash vessels with tanker water. Strange, no?",
+          "reveals_clue": "link_rain_leaves_by_gate"
+        }
       ]
     },
     {
@@ -79,6 +93,20 @@
         "If you see water on the ground, tell me, please.",
         "Summer is the hard season for my work.",
         "Pipes, pumps and valves. That is my day."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_wash_water_drained",
+          "shown": "Janaki says all the washing water goes straight into the drain behind the kitchen.",
+          "says": "All that water down the drain every day, and I worry about my pump. It adds up.",
+          "reveals_clue": "link_wash_water_adds_up"
+        },
+        {
+          "when_presented": "clue_rain_runs_off",
+          "shown": "Karthik says the courtyard turns into a river and the water leaves by the gate.",
+          "says": "If the rain all leaves by the gate, nothing goes back into the ground for my borewell. I never looked at where the water goes after it rains.",
+          "reveals_clue": "link_rain_never_returns"
+        }
       ]
     },
     {
@@ -111,6 +139,20 @@
         "Did you do the assignment? No? Same.",
         "Hostel life is fun, until the taps run dry.",
         "Are you new? Make sure you try the filter coffee."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_tank_overflows",
+          "shown": "Prasad says the hostel tank overflows every morning for ten minutes.",
+          "says": "The tank overflows every morning and our taps are dry by afternoon? Then water goes out of the top before we use it.",
+          "reveals_clue": "link_tank_spills_taps_dry"
+        },
+        {
+          "when_presented": "tag_tank_overflow",
+          "shown": "You tagged the tank overflow running toward the drain.",
+          "says": "That is the water we queue for in the afternoon, running down to the drain.",
+          "reveals_clue": "link_queue_for_what_spills"
+        }
       ]
     }
   ],
@@ -183,25 +225,53 @@
         "id": "deeper_borewell",
         "label": "Drill the borewell deeper",
         "cost": 3,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "A deeper bore gives more water for a few weeks.",
+          "evening_peak": "By the end of summer the water table has fallen again and the pump sucks air as before. Nothing has put water back into the ground.",
+          "relief": 0.55,
+          "relief_until": 15,
+          "rebound": 0.35
+        }
       },
       {
         "id": "bigger_tank",
         "label": "Buy a bigger storage tank",
         "cost": 2,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The tank holds more tanker water, so the taps last a day or two longer.",
+          "evening_peak": "The tank is empty again on the second day because nothing fills it, and the morning overflow keeps running.",
+          "relief": 0.35,
+          "relief_until": 13,
+          "rebound": 0.2
+        }
       },
       {
         "id": "more_tankers",
         "label": "Order more tankers",
         "cost": 3,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Cans and tanks are full for a few days.",
+          "evening_peak": "Tankers cost more in summer and still arrive late, after the lunch rush has drained the tank. The borewell keeps falling.",
+          "relief": 0.5,
+          "relief_until": 13,
+          "rebound": 0.3
+        }
       },
       {
         "id": "save_water_posters",
         "label": "Put up 'save water' posters",
         "cost": 1,
-        "decoy": true
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "Students notice the posters for a day or two.",
+          "evening_peak": "The leaking taps, the tank overflow and the gate drain keep running. A poster does not put water back.",
+          "relief": 0.1,
+          "relief_until": 11,
+          "rebound": 0.1
+        }
       }
     ],
     "requirements": [
@@ -229,7 +299,70 @@
           "zone": "canteen"
         }
       }
-    ]
+    ],
+    "ripple": {
+      "zone_stress": {
+        "courtyard": {
+          "peaks": [
+            [
+              16,
+              55
+            ]
+          ]
+        },
+        "borewell": {
+          "peaks": [
+            [
+              12,
+              70
+            ],
+            [
+              18,
+              85
+            ]
+          ]
+        },
+        "water_tank": {
+          "peaks": [
+            [
+              13,
+              80
+            ]
+          ]
+        },
+        "canteen": {
+          "peaks": [
+            [
+              13,
+              90
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "courtyard",
+          "to": "borewell",
+          "weight": 0.7,
+          "lag_hours": 0,
+          "why": "Rain leaves by the gate and nothing goes back into the ground."
+        },
+        {
+          "from": "borewell",
+          "to": "water_tank",
+          "weight": 0.8,
+          "lag_hours": 1,
+          "why": "When the pump runs dry the tank empties."
+        },
+        {
+          "from": "water_tank",
+          "to": "canteen",
+          "weight": 0.7,
+          "lag_hours": 1,
+          "why": "An empty tank means dry taps at lunch."
+        }
+      ]
+    }
   },
   "scoring": {
     "x": 100,
@@ -240,5 +373,110 @@
   "real_world_card": {
     "text": "In February 2024 Bengaluru's water board said that of the city's 10,955 public borewells, 1,214 had run dry and the water level had fallen sharply in about 3,700 more. Whitefield, where this college stands, has limited Cauvery water and relies heavily on tankers, and by late 2024 many residents there said tankers were their only source. Since the 2009 rules, rainwater harvesting has been mandatory for many buildings in Bengaluru, so that rain refills the ground or a tank instead of running into the drain.",
     "source": "Deccan Herald, 25 Feb 2024, https://www.deccanherald.com/india/karnataka/bengaluru/bbmp-s-water-shortage-plan-revitalise-borewells-dig-new-ones-boost-tanker-supply-2909082 ; Deccan Herald, 2 Oct 2024, https://www.deccanherald.com/india/karnataka/bengaluru/bengalurus-whitefield-continues-to-face-water-woes-3215937 ; Deccan Herald, 'Wanted: a plan to quench Bengaluru's thirst', https://deccanherald.com/specials/point-blank/wanted-a-plan-to-quench-bengalurus-thirst-1205627.html"
-  }
+  },
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "recharge_pits",
+      "zone": "courtyard",
+      "hide_props": [],
+      "show_props": [
+        "recharge_pits"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "rain_off",
+      "caption": "Recharge pits catch the rain and put it back into the ground instead of the gate drain.",
+      "focus": [
+        16.0,
+        -3.5
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "fix_leaks_meter",
+      "zone": "water_tank",
+      "hide_props": [
+        "tank_overflow_stream"
+      ],
+      "show_props": [
+        "tank_valve_and_meter"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "The tank valve and taps are fixed and metered, so the morning overflow stops.",
+      "focus": [
+        -1.0,
+        -5.0
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "reuse_wash_water",
+      "zone": "canteen",
+      "hide_props": [
+        "canteen_wash_runoff"
+      ],
+      "show_props": [
+        "greywater_unit",
+        "campus_garden"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "murmur_up",
+      "caption": "The canteen wash-water is treated and used again for the garden and toilets.",
+      "focus": [
+        9.0,
+        5.0
+      ]
+    }
+  ],
+  "lens": [
+    {
+      "id": "tanker_queue",
+      "event": "tanker_at_lunch",
+      "kind": "congestion",
+      "path": [
+        [
+          4.0,
+          -4.6
+        ],
+        [
+          9.0,
+          -4.6
+        ],
+        [
+          14.0,
+          -4.6
+        ]
+      ],
+      "label": "Students queuing at the tanker",
+      "note": "At lunch, students lined up with cans beside the tanker.",
+      "reveals_tag": "tag_tanker_queue"
+    },
+    {
+      "id": "tank_overflow",
+      "event": "tanker_at_lunch",
+      "kind": "runoff",
+      "path": [
+        [
+          -1.0,
+          -6.0
+        ],
+        [
+          -1.0,
+          -3.6
+        ],
+        [
+          8.0,
+          -3.6
+        ],
+        [
+          15.0,
+          -4.2
+        ]
+      ],
+      "label": "Tank water running to the drain",
+      "note": "Water from the hostel tank overflow was running along the kerb to the gate drain.",
+      "reveals_tag": "tag_tank_overflow"
+    }
+  ]
 }

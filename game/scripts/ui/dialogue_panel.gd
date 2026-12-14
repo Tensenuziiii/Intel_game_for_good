@@ -4,6 +4,8 @@ extends Control
 ## so the UI stays responsive (it only shows "thinking" while a reply is pending).
 
 signal said(text: String)
+## The player showed the citizen a clue from their notebook (cross-examination).
+signal presented(clue_id: String, label: String)
 signal closed
 
 const STARTERS: Array[String] = [
@@ -18,6 +20,8 @@ var _input: LineEdit
 var _send: Button
 var _status: Label
 var _chips: HBoxContainer
+var _show_btn: Button
+var _clue_row: HFlowContainer
 var _name := ""
 var _busy := false
 var _dots_t := 0.0
@@ -73,6 +77,16 @@ func setup(npc_name: String, role_hint: String) -> void:
 		b.pressed.connect(func() -> void: _submit(q))
 		_chips.add_child(b)
 
+	_show_btn = UI.button("Show a clue", "ghost", 15)
+	_show_btn.tooltip_text = "Show something from your notebook and watch how they react."
+	_show_btn.pressed.connect(func() -> void: _clue_row.visible = not _clue_row.visible)
+	_chips.add_child(_show_btn)
+	_clue_row = HFlowContainer.new()
+	_clue_row.add_theme_constant_override("h_separation", 6)
+	_clue_row.add_theme_constant_override("v_separation", 4)
+	_clue_row.visible = false
+	v.add_child(_clue_row)
+
 	var row := UI.hbox(8)
 	v.add_child(row)
 	_input = LineEdit.new()
@@ -87,6 +101,28 @@ func setup(npc_name: String, role_hint: String) -> void:
 	row.add_child(_send)
 	_input.call_deferred("grab_focus")
 	set_status("")
+
+## The clues in the player's notebook: Array of {"id", "label"}. Each one becomes a button under "Show a clue".
+func set_clues(clues: Array) -> void:
+	for c in _clue_row.get_children():
+		c.queue_free()
+	_show_btn.disabled = clues.is_empty()
+	_show_btn.tooltip_text = "Show something from your notebook and watch how they react." if not clues.is_empty() else "Your notebook is empty. Find a clue first."
+	for c in clues:
+		var cid := str((c as Dictionary).get("id", ""))
+		var lbl := str((c as Dictionary).get("label", cid))
+		var b := UI.button(lbl, "ghost", 13)
+		b.pressed.connect(func() -> void: _present(cid, lbl))
+		_clue_row.add_child(b)
+
+func _present(clue_id: String, label: String) -> void:
+	if _busy:
+		return
+	_clue_row.visible = false
+	_input.text = ""
+	add_note("You show them: %s" % label)
+	Sfx.play("click")
+	presented.emit(clue_id, label)
 
 func _process(delta: float) -> void:
 	if _busy:
@@ -115,7 +151,9 @@ func set_thinking(on: bool) -> void:
 	_send.disabled = on
 	_input.editable = not on
 	for c in _chips.get_children():
-		(c as Button).disabled = on
+		if c != _show_btn:
+			(c as Button).disabled = on
+	_show_btn.disabled = on or _clue_row.get_child_count() == 0
 	if on:
 		_status.text = "%s is thinking..." % _name
 		_dots_t = 0.0

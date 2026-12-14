@@ -33,6 +33,30 @@ static func merge_direct(parent: Node3D) -> void:
 			_add(groups, victims, c as MeshInstance3D, (c as MeshInstance3D).transform, -9999, {})
 	_emit(parent, groups, victims)
 
+## Bake everything visible under `root` (a person who has stopped for good) into one mesh per material,
+## in the root's own space. The parts must not move any more. A person drops from ~8 draw calls to 1-2.
+static func merge_frozen(root: Node3D) -> void:
+	var groups: Dictionary = {}
+	var victims: Array[Node] = []
+	var inv := root.global_transform.affine_inverse()
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			if c is Node3D and not (c as Node3D).visible:
+				continue
+			stack.append(c)
+			if c is MeshInstance3D:
+				var mi := c as MeshInstance3D
+				if mi.mesh == null or mi.material_override == null or mi.has_meta("no_merge"):
+					continue
+				var key := "f%d" % mi.material_override.get_instance_id()
+				if not groups.has(key):
+					groups[key] = {"mat": mi.material_override, "parts": []}
+				(groups[key]["parts"] as Array).append([mi.mesh, inv * mi.global_transform, mi])
+				victims.append(mi)
+	_emit(root, groups, victims)
+
 # ---------------------------------------------------------------------------------------------------
 static func _emit(into: Node3D, groups: Dictionary, victims: Array[Node]) -> void:
 	for key in groups.keys():
