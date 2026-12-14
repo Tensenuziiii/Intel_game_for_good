@@ -92,3 +92,7 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - Checks: `weather_check` ALL PASS, `flow_test` krm_l1 0 fails, `hint_test` no failures. `layout_check` was not re-run (only colours and light changed).
 - Palette in use now: golden sun `#ffc882`, cream haze `#efd2ae`, warm ambient `#c9a98c`, plaster ochre `#d9a24e`, terracotta `#c4693f`, rust `#b5502f`, dusty pink `#d49a8a`, turquoise `#7fb3a8`, lilac `#b9a0c4`, cream `#e8d2a6`.
 - Still missing compared with the references: arched shop openings and carved balconies on the approach street, hanging cloth and saris over shop fronts, painted signboards in strong red and magenta, rooftop water tanks and dishes, and more colour variety on the flyover market floor.
+
+**Loop 10 (KR Market) | Shop fronts: painted signs and hanging cloth | Why: the references have bold red, magenta and blue signboards and cloth hanging at shop fronts; ours were all dark navy boards | Changed: `krm_block.gd` only: sign colour picked from 6 painted colours by the shop name, and a rail of hanging cloth (7 colours, varying lengths) under the shutter drum on two shops out of three. No random numbers used, so the layout and colliders are unchanged | FPS: not measured; about 6 small boxes per shop | Kept**
+- Check: `flow_test` krm_l1 0 fails.
+- Still missing: arched shop openings, carved wooden balconies, and more colour variety on the flyover market floor.

@@ -48,15 +48,29 @@ static func _shop(n: Node3D, w: float, rng: RandomNumberGenerator, shop_name: St
 		Kit.box(n, Vector3(0, 2.62 - s * 0.07, -0.28), Vector3(open_w, 0.03, 0.04), front.darkened(0.3))    # slats
 	for i in 3:
 		Kit.box(n, Vector3(-open_w * 0.4 + i * open_w * 0.4, 0.7 + i * 0.1, -0.2), Vector3(open_w * 0.3, 0.5 + i * 0.1, 0.25), [Color("d9a441"), Color("c44a3a"), Color("5aa84a")][i], 0.0, 0.9)
+	# hanging cloth on a rail under the shutter drum, on two shops out of three
+	var seed_w := int(w * 10.0)
+	if seed_w % 3 != 0:
+		var count := maxi(3, int(open_w / 0.62))
+		Kit.box(n, Vector3(0, 2.5, -0.3), Vector3(open_w - 0.1, 0.04, 0.04), Color("2a2d33"))
+		for k in count:
+			var cx := -open_w * 0.5 + (open_w / count) * (k + 0.5)
+			var ch := 0.8 + 0.12 * float((seed_w + k * 5) % 4)
+			Kit.box(n, Vector3(cx, 2.5 - ch * 0.5, -0.31), Vector3(open_w / count * 0.8, ch, 0.03), CLOTH[(seed_w + k * 3) % CLOTH.size()])
 	var kn: bool = kn_name != ""
 	var sign_y := 3.5 if kn else 3.4
 	var sign_h := 0.9 if kn else 0.62
-	Kit.box(n, Vector3(0, sign_y, -0.18), Vector3(w - 0.5, sign_h, 0.12), Color("1f2430"))
+	Kit.box(n, Vector3(0, sign_y, -0.18), Vector3(w - 0.5, sign_h, 0.12), SIGN_COLS[absi(hash(shop_name)) % SIGN_COLS.size()])
 	if kn:
 		Kit.label3d(n, Vector3(0, sign_y + 0.2, -0.26), kn_name, 34, Color("ffe6a8"), PI, 0.011, Kit.kn_font())
 		Kit.label3d(n, Vector3(0, sign_y - 0.22, -0.26), shop_name, 26, Color("ffe6a8"), PI, 0.011)
 	else:
 		Kit.label3d(n, Vector3(0, sign_y, -0.26), shop_name, 36, Color("ffe6a8"), PI, 0.011)
+
+## Bold painted signboards and hanging cloth, from the references (red, magenta and blue boards; saris and cloth on rails).
+## Chosen from the shop name and width, never from the random generator, so the layout stays exactly as it was.
+const SIGN_COLS: Array[Color] = [Color("a8242f"), Color("b02a63"), Color("1f5f8f"), Color("2a6a4a"), Color("7a2a1f"), Color("1f2430")]
+const CLOTH: Array[Color] = [Color("e8c63a"), Color("2fa8a0"), Color("d9487a"), Color("c8402f"), Color("f4efe0"), Color("6a5ab0"), Color("e58a2a")]
 
 const HANG_TEXT: Array[String] = ["LODGING", "TAILORS", "TEA", "MEDICAL", "SWEETS", "STORES", "HOTEL"]
 const HANG_COL: Array[Color] = [Color("2f6fb0"), Color("c0453a"), Color("e0a010"), Color("2f9e8f")]
