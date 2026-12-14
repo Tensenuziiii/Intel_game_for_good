@@ -246,9 +246,21 @@ static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator,
 			Kit.box(n, Vector3(wx, y, -0.06), Vector3(0.95, 1.35, 0.1), Color("33291f"))
 			var glass: Color = Color("f0b055") if lit else Color("30425e")
 			Kit.box(n, Vector3(wx, y, -0.12), Vector3(0.78, 1.18, 0.04), glass, 0.0, 0.3, 0.5 if lit else 0.0)
+			# frame detail (no random numbers used, so the street layout and colours stay as they were):
+			# a stone sill under every window and a pair of louvred shutters in a colour chosen per building
+			Kit.box(n, Vector3(wx, y - 0.7, -0.17), Vector3(1.15, 0.07, 0.22), col.lightened(0.25))
+			var shut: Color = [Color("3f6b5a"), Color("7a4a2a"), Color("2f4f7a"), Color("8a3a2a")][int(w * 10.0) % 4]
+			for sx in [-1.0, 1.0]:
+				Kit.box(n, Vector3(wx + sx * 0.6, y, -0.11), Vector3(0.32, 1.3, 0.04), shut)
+				for sl in 4:
+					Kit.box(n, Vector3(wx + sx * 0.6, y - 0.45 + sl * 0.3, -0.135), Vector3(0.28, 0.025, 0.02), shut.darkened(0.35))
 			if rng.randf() < 0.35:
 				Kit.box(n, Vector3(wx, y - 0.72, -0.4), Vector3(1.2, 0.08, 0.7), col.darkened(0.3))
 				Kit.box(n, Vector3(wx, y - 0.4, -0.72), Vector3(1.2, 0.7, 0.04), Color("3a3d44"))
+				# railing: a top rail and thin balusters along the front edge of the balcony slab
+				Kit.box(n, Vector3(wx, y - 0.05, -0.74), Vector3(1.24, 0.05, 0.05), Color("2a2d33"))
+				for bl in 6:
+					Kit.box(n, Vector3(wx - 0.5 + bl * 0.2, y - 0.3, -0.74), Vector3(0.03, 0.5, 0.03), Color("2a2d33"))
 				if rng.randf() < 0.5:
 					Kit.sphere(n, Vector3(wx + 0.3, y - 0.55, -0.5), 0.18, Color("4f9a45"), 0.8, 6)
 			elif rng.randf() < 0.18:
