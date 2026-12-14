@@ -465,10 +465,26 @@ static func _environment(root: Node3D, refs: Dictionary, mood: Dictionary) -> vo
 	refs["sun"] = sun
 
 ## Re-applies the parts of the look that depend on the Low/Medium/High setting.
-static func apply_quality(refs: Dictionary) -> void:
+## The parts of the look that depend on the quality tier, in one place:
+##   Low:    glow off, SSAO off, sun shadows 1024 (contact darkening comes from the wall overlay instead)
+##   Medium: glow, SSAO at half resolution, shadows 2048
+##   High:   glow, full-resolution SSAO, shadows 2048
+## SSAO exists only in the Forward+ renderer; a level opts in with refs["ssao_ok"].
+static func apply_tier(refs: Dictionary) -> void:
+	var q := Settings.quality
+	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 2048][q], true)
 	var env: Environment = refs.get("env")
-	if env != null:
-		env.glow_enabled = Settings.quality > 0
+	if env == null:
+		return
+	env.glow_enabled = q > 0
+	if bool(refs.get("ssao_ok", false)):
+		var fp := RenderingServer.get_current_rendering_method() == "forward_plus"
+		env.ssao_enabled = fp and q > 0
+		if fp:
+			RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_MEDIUM if q < 2 else RenderingServer.ENV_SSAO_QUALITY_HIGH, q < 2, 0.5, 2, 50.0, 300.0)
+
+static func apply_quality(refs: Dictionary) -> void:
+	apply_tier(refs)
 	var road: ShaderMaterial = refs.get("road_mat")
 	if road != null:
 		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
@@ -573,7 +589,7 @@ static func _grime(root: Node3D, refs: Dictionary, shops: Array, pavement: bool 
 	if pavement:
 		for side in [-1.0, 1.0]:
 			_quad(st, Vector3(-29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 4.5), Vector3(29.0, 0.13, side * 8.0), Vector3(-29.0, 0.13, side * 8.0), Color(1, 0, 0, 1))
-	if Settings.quality > 0:
+	if Settings.quality > 0 or not pavement:
 		for sh in shops:
 			var z: float = float(sh["side"]) * (float(sh.get("z", 8.0)) - 0.012)
 			var y0: float = float(sh.get("y0", 3.0))
