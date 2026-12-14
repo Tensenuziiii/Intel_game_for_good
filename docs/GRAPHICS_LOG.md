@@ -4,9 +4,9 @@
 
 **Setup changed:** Godot 4.8 and Blender 4.0.2 are now installed in the dev container, and the game renders here with the Mobile renderer through software Vulkan (lavapipe). Screenshots are real. **FPS from this path is meaningless**, and per your instruction FPS is not tracked for now.
 
-**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
+**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept), Loop 4 (first Blender models: crates and barrels, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass on krm_l1 and krm_l3.
 **Not done / blocked:** nothing blocked. No FPS numbers, so the performance score is not given. F3 and F12 are still untested by a human.
-**3 best next steps:** (1) stall and cart models from Blender scripts (Blender 4.0.2 is installed); (2) clutter and signs: more crates, sacks, hanging cloth, posters; (3) building details: balconies, arches, rooftop tanks, wires.
+**3 best next steps:** (1) the stalls and carts themselves from Blender (same pipeline, `tools/blender/`); (2) building details: balconies, arches, rooftop tanks, hanging cloth and signs; (3) a second look at the sky and haze, and the High tier.
 
 Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose ...]` (Linux) or `tools/capture_poses.ps1` (Windows).
 
@@ -17,8 +17,8 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 | Lighting | 1 (flat, no shadows, one soft gradient) | 2 (sun shadows on road and people; walls still evenly lit) |
 | Ground materials | 1 (flat brown, noise only when wet) | 2 (asphalt grit and soft patches; pavement has grain; still no cracks or kerb paint) |
 | Wall materials | 1 (flat colour boxes) | 2 (plaster grain, rain streaks, dirty bases; still no arches, balconies or peeling paint) |
-| Stalls and props | 2 (recognisable shapes, flat colour) | 2 |
-| Clutter density | 2 | 2 |
+| Stalls and props | 2 (recognisable shapes, flat colour) | 2.5 (crates and barrels are real shapes now; stalls and carts are still boxes) |
+| Clutter density | 2 | 2.5 (barrels added in krm levels) |
 | Atmosphere | 2 (warm haze good, rain view is the best shot) | 2 |
 | Performance | not scored (FPS not tracked) | not scored |
 
@@ -48,3 +48,10 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 - Learned: the old glow box was lit by the sun AND glowing, so it clipped to near white. A darker colour with a lower glow reads as an interior lit by a lamp, and the stalls in front of it now stand out.
 - Colliders and gameplay are not touched. `flow_test` krm_l2 passes.
 - Next idea: the stalls and carts are still plain boxes. Build better ones with a Blender script.
+
+**Loop 4 | Props: first Blender models | Why: the references are full of slatted crates and barrels, and ours were plain boxes | Changed: new `tools/blender/build_clutter.py` (re-runnable, exports `game/assets/models/crate.glb` and `barrel.glb`), new `scripts/world/models.gd` (loads a mesh from a .glb, falls back to the old boxes if missing), `kit.gd` (`Kit.mesh`), `batcher.gd` (accepts single-surface meshes from files so they still merge), `props.gd` (`crate_stack` uses the crate model; new `barrel`), `layouts.gd` (2 barrels in krm_l1 as a first test) | FPS before/after: not measured; the models are small and merge into the street meshes like before | Scores: props 2 to 2.5, clutter 2 to 2.5 | Kept**
+- Blender needed `python3-numpy` for the glTF exporter in this container. The models have no textures: the game's shared material gives them colour and wood grain.
+- First run showed a blank grey screen: a variable named `yaw` clashed with a function parameter. Fixed and re-captured.
+- Tests: `walk_check` 0 problems on krm_l1, krm_l2, krm_l3 and spr_l1; `flow_test` krm_l1 0 fails; `hint_test` all PASS. The barrels have colliders and do not block any path.
+- Learned: the pipeline works end to end (script, glb, import, game). Adding more props is now cheap: each is a function in the Blender script plus a few lines in `props.gd`.
+- Next: stall and cart models. Their colliders and `stall_points` must stay the same, because the sound and the NPC spots depend on them.

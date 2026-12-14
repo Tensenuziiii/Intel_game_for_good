@@ -3,6 +3,7 @@ extends RefCounted
 ## Every piece is built in local space with its front facing -Z, then placed with `pos` and `yaw`.
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Models := preload("res://scripts/world/models.gd")
 
 const WOOD := Color("8a5a35")
 const WOOD_DARK := Color("5e3b22")
@@ -419,8 +420,15 @@ static func crate_stack(parent: Node, pos: Vector3, yaw: float = 0.0, count: int
 	var n := _node(parent, pos, yaw)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i
+	var crate := Models.mesh("crate", "crate")   # slatted wooden crate from tools/blender/build_clutter.py
 	for i in count:
-		Kit.box(n, Vector3(rng.randf_range(-0.1, 0.1), 0.2 + (i / 2) * 0.4, (i % 2) * 0.55 - 0.25), Vector3(0.7, 0.38, 0.5), Color("c9a063").darkened(rng.randf() * 0.15), rng.randf_range(-0.1, 0.1))
+		var p := Vector3(rng.randf_range(-0.1, 0.1), 0.2 + (i / 2) * 0.4, (i % 2) * 0.55 - 0.25)
+		var c := Color("b88a52").darkened(rng.randf() * 0.2)
+		var tilt := rng.randf_range(-0.1, 0.1)
+		if crate != null:
+			Kit.mesh(n, crate, p, c, tilt)
+		else:
+			Kit.box(n, p, Vector3(0.7, 0.38, 0.5), Color("c9a063").darkened(rng.randf() * 0.15), tilt)
 	Kit.collider(n, Vector3(0, 0.4, 0), Vector3(0.9, 0.8, 1.2))
 	return n
 
@@ -447,6 +455,19 @@ static func sacks(parent: Node, pos: Vector3, count: int = 4, seed_i: int = 1) -
 			var neck := Kit.cyl(n, Vector3(x, y + 0.24, z), 0.07, 0.14, c.darkened(0.15), 0.04, 6)
 			neck.rotation = Vector3(rng.randf_range(-0.3, 0.3), 0.0, rng.randf_range(-0.4, 0.4))
 	Kit.collider(n, Vector3(0.25, 0.3, 0.0), Vector3(1.0, 0.6, 0.7))
+	return n
+
+## A wooden barrel with steel hoops (model from tools/blender/build_clutter.py). Solid, like the bins.
+static func barrel(parent: Node, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var n := _node(parent, pos, yaw)
+	var wood := Models.mesh("barrel", "wood")
+	var hoops := Models.mesh("barrel", "hoops")
+	if wood != null and hoops != null:
+		Kit.mesh(n, wood, Vector3(0, 0.4, 0), Color("8a5a35"))
+		Kit.mesh(n, hoops, Vector3(0, 0.4, 0), Color("3c3f46"), 0.0, 0.5)
+	else:
+		Kit.cyl(n, Vector3(0, 0.4, 0), 0.25, 0.8, Color("8a5a35"), 0.22, 12)
+	Kit.collider(n, Vector3(0, 0.4, 0), Vector3(0.5, 0.8, 0.5))
 	return n
 
 static func stool_set(parent: Node, pos: Vector3, yaw: float = 0.0) -> Node3D:

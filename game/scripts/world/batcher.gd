@@ -85,7 +85,7 @@ static func _collect(node: Node, inv: Transform3D, groups: Dictionary, victims: 
 		_collect(c, inv, groups, victims, protect)
 
 static func _add(groups: Dictionary, victims: Array[Node], mi: MeshInstance3D, t: Transform3D, chunk: int, protect: Dictionary, textured: bool = true) -> void:
-	if not (mi.mesh is PrimitiveMesh) or mi.material_override == null or mi.get_surface_override_material_count() > 1:
+	if not (mi.mesh is PrimitiveMesh or mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() != 1 or mi.material_override == null or mi.get_surface_override_material_count() > 1:
 		return
 	var mat: Material = mi.material_override
 	if protect.has(mat):

@@ -177,6 +177,8 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	_bg_vendor(root, Vector3(-5.5, 0.12, -7.1), 1.0, 1, refs)
 	Props.stall(root, Vector3(13.0, 0.12, -6.0), PI, "flowers", 11)
 	Props.sacks(root, Vector3(-17.5, 0.12, 5.6), 4, 3)
+	Props.barrel(root, Vector3(-11.2, 0.12, 5.55))
+	Props.barrel(root, Vector3(-10.5, 0.12, 5.75), 0.7)
 	Props.crate_stack(root, Vector3(-4.8, 0.12, 5.6), 0.0, 4, 5)
 	Props.crate_stack(root, Vector3(10.0, 0.12, 5.6), 0.3, 3, 6)
 	Props.scooter(root, Vector3(18.5, 0.12, 5.5), 0.4, Color("2f9e8f"))
