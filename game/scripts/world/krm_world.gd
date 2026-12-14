@@ -144,11 +144,12 @@ static func _ground(root: Node3D, refs: Dictionary) -> void:
 	shader.code = Street.ROAD_SHADER
 	var mat := ShaderMaterial.new()
 	mat.shader = shader
-	mat.set_shader_parameter("dry_color", Color("8a7f72"))
+	mat.set_shader_parameter("dry_color", Color("a99c88"))   # pale dusty sandstone slabs
 	mat.set_shader_parameter("wet_color", Color("3b3835"))
+	mat.set_shader_parameter("slab_amt", 1.0)
 	mat.set_shader_parameter("wetness", 0.0)
 	mat.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
-	mat.set_shader_parameter("tint2", Color("6a5f54"))   # darker, greyer patches so the dirt does not read as one flat colour
+	mat.set_shader_parameter("tint2", Color("7c7062"))   # darker, greyer patches so the dirt does not read as one flat colour
 	mat.set_shader_parameter("tint_amt", 0.75)
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()

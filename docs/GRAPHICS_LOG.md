@@ -103,3 +103,8 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 **Loop 12 (characters) | Indian clothing and finishing details | Changed: `crowd.gd` (clothes now saffron, magenta, teal, turmeric, white, maroon, indigo, rose; trousers include cream dhoti and pyjama), `person.gd` (gold hem and pallu border on saris, glass bangles and gold earrings on women, a button placket on kurtas) | Kept**
 - Honest note: the people are still simple low-poly figures built from primitives. This loop improves colour and details, not the shapes. A real character upgrade (Blender-built bodies, faces, clothes with folds, walk animation) is a bigger job and would be its own plan.
 - Checks: `flow_test` krm_l1 and krm_l3 0 fails, `hint_test` krm_l3 no failures.
+
+**Loop 13 (KR Market) | Flyover market floor and pavements | Why: the floor under the flyover was one flat brown with asphalt grit, which is wrong for a market | Changed: `street.gd` road shader gets a `slab_amt` switch (default 0, so every other level is unchanged): stone slabs 0.9 x 0.6 m in running bond, each with its own warm shade, dark joints that fade with distance, worn patches; `krm_world.gd` turns it on with a pale dusty sandstone base | FPS: not measured; the pattern is a few extra shader instructions per pixel on the ground only | Kept**
+- First try looked like orange terracotta tiles; I made the base paler and less orange.
+- Checks: `weather_check` ALL PASS, `flow_test` krm_l1 0 fails, `walk_check` 0 problems on cmr_l1 and spr_l1 (other levels still load).
+- The rain look keeps the wet darkening and puddles (checked in a screenshot).

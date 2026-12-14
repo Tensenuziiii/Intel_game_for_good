@@ -48,6 +48,7 @@ uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float detail : hint_range(0.0, 1.0) = 1.0;
 uniform vec4 tint2 : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float tint_amt : hint_range(0.0, 1.0) = 0.0;
+uniform float slab_amt : hint_range(0.0, 1.0) = 0.0;   // 1 = stone-slab paving (KR Market floor), 0 = plain asphalt or dirt
 varying vec3 wpos;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -72,8 +73,25 @@ void fragment() {
 	float g1 = vnoise(wpos.xz * 26.0);
 	float g2 = vnoise(wpos.xz * 7.0 + 31.0);
 	float chip = step(0.975, hash(floor(wpos.xz * 70.0)));
-	col *= 1.0 + ((g1 - 0.5) * 0.34 + (g2 - 0.5) * 0.24) * detail * near * (1.0 - 0.6 * wetness);
-	col += vec3(0.05) * chip * detail * near * (1.0 - puddle);
+	col *= 1.0 + ((g1 - 0.5) * 0.34 + (g2 - 0.5) * 0.24) * detail * near * (1.0 - 0.6 * wetness) * (1.0 - 0.7 * slab_amt);
+	col += vec3(0.05) * chip * detail * near * (1.0 - puddle) * (1.0 - slab_amt);
+	if (slab_amt > 0.01) {
+		// stone slabs 0.9 x 0.6 m in running bond: each its own warm shade, dark joints, worn and stained patches
+		vec2 q = wpos.xz / vec2(0.9, 0.6);
+		q.x += mod(floor(q.y), 2.0) * 0.5;
+		vec2 cell = floor(q);
+		vec2 f = fract(q);
+		float edge = min(min(f.x, 1.0 - f.x) * 0.9, min(f.y, 1.0 - f.y) * 0.6);   // metres to the nearest joint
+		float h1 = hash(cell);
+		float h2 = hash(cell + 7.3);
+		vec3 shade = mix(vec3(1.0), vec3(1.10, 0.99, 0.86), h2);                  // some slabs more ochre, some greyer
+		float lum = mix(0.80, 1.20, h1);
+		float wear = vnoise(wpos.xz * 2.3 + cell) * 0.5 + 0.5;
+		vec3 slab = col * shade * lum * mix(0.86, 1.0, wear);
+		float joint = 1.0 - smoothstep(0.010, 0.032, edge);
+		slab = mix(slab, slab * 0.35, joint * 0.85 * clamp(near + 0.35, 0.0, 1.0));
+		col = mix(col, slab, slab_amt * (1.0 - puddle * 0.6));
+	}
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.92, 0.35, wetness), 0.05, puddle);
 	SPECULAR = mix(0.3, 0.9, puddle);
