@@ -170,15 +170,25 @@ static func auto(parent: Node, pos: Vector3, yaw: float, body: Color = Color("f0
 	n.set_meta("half_len", 1.5)
 	Kit.blob_shadow(n, Vector3(0, 0, 0.1), 1.5, 0.5)
 	Kit.box(n, Vector3(0, 0.62, 0.3), Vector3(1.3, 0.6, 1.9), Color("1e2127"))
-	Kit.box(n, Vector3(0, 0.55, -1.0), Vector3(0.7, 0.45, 0.8), body)      # nose
-	var fender := Kit.box(n, Vector3(0, 0.88, -1.2), Vector3(0.74, 0.08, 0.7), body)
-	fender.rotation.x = 0.1
+	# shaped nose and canopy from tools/blender/build_auto.py; the old boxes are the fallback
+	var nose_mesh := Models.mesh("auto", "nose")
+	var roof_mesh := Models.mesh("auto", "roof")
+	var shaped := nose_mesh != null and roof_mesh != null
+	if shaped:
+		Kit.mesh(n, nose_mesh, Vector3.ZERO, body, 0.0, 0.45)
+	else:
+		Kit.box(n, Vector3(0, 0.55, -1.0), Vector3(0.7, 0.45, 0.8), body)      # nose
+		var fender := Kit.box(n, Vector3(0, 0.88, -1.2), Vector3(0.74, 0.08, 0.7), body)
+		fender.rotation.x = 0.1
 	Kit.box(n, Vector3(0, 0.92, 0.6), Vector3(1.25, 0.34, 0.9), Color("30343c"))  # seat
 	Kit.box(n, Vector3(0, 1.4, 0.9), Vector3(1.25, 0.9, 0.1), body)               # back panel
 	for sx in [-1.0, 1.0]:
 		Kit.box(n, Vector3(sx * 0.62, 1.2, 0.55), Vector3(0.05, 0.9, 1.2), Color(0.2, 0.2, 0.22, 1.0))  # side posts
-	Kit.box(n, Vector3(0, 1.88, 0.0), Vector3(1.4, 0.07, 2.3), body)              # canopy
-	Kit.box(n, Vector3(0, 1.84, -1.1), Vector3(1.4, 0.07, 0.3), Color("1e2127")).rotation.x = 0.0
+	if shaped:
+		Kit.mesh(n, roof_mesh, Vector3.ZERO, Color("2f6b3f"), 0.0, 0.6)           # green canopy
+	else:
+		Kit.box(n, Vector3(0, 1.88, 0.0), Vector3(1.4, 0.07, 2.3), body)              # canopy
+		Kit.box(n, Vector3(0, 1.84, -1.1), Vector3(1.4, 0.07, 0.3), Color("1e2127")).rotation.x = 0.0
 	var screen := Kit.box(n, Vector3(0, 1.35, -0.75), Vector3(1.0, 0.85, 0.03), Color(0.7, 0.85, 0.95, 0.35))
 	screen.rotation.x = -0.12
 	Kit.sphere(n, Vector3(0, 0.78, -1.42), 0.11, Color("fff3c0"), 1.0, 8, 0.3, 0.9)

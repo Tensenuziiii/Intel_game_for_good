@@ -4,9 +4,9 @@
 
 **Setup changed:** Godot 4.8 and Blender 4.0.2 are now installed in the dev container, and the game renders here with the Mobile renderer through software Vulkan (lavapipe). Screenshots are real. **FPS from this path is meaningless**, and per your instruction FPS is not tracked for now.
 
-**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept), Loop 4 (first Blender models: crates and barrels, kept), Loop 5 (crowd people, kept), Loop 6 (plank stall counters, kept), Loop 7 (window shutters and sills, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass after every loop (levels krm_l1, krm_l2, krm_l3, spr_l1, cmr_l1, cmr_l2 each covered by at least one test; the High tier and the cmr and spr levels were not looked at visually).
+**Done:** Loop 0 (baseline shots of all 6 poses, rubric), Loop 1 (sun shadows, kept), Loop 2 (wall and road surface detail, kept), Loop 3 (shop interiors, kept), Loop 4 (first Blender models: crates and barrels, kept), Loop 5 (crowd people, kept), Loop 6 (plank stall counters, kept), Loop 7 (window shutters and sills, kept), Loop 8 (auto-rickshaw nose and canopy, kept). Tests: `flow_test`, `walk_check`, `hint_test` pass after every loop (levels krm_l1, krm_l2, krm_l3, spr_l1, cmr_l1, cmr_l2 each covered by at least one test; the High tier and the cmr and spr levels were not looked at visually).
 **Not done / blocked:** nothing blocked. No FPS numbers, so the performance score is not given. F3 and F12 are still untested by a human.
-**3 best next steps:** (1) carts, autos and the stall awning poles from Blender (same pipeline); (2) building details: balconies, arches, rooftop tanks, hanging cloth and signs; (3) the full-rig people (vendors, NPCs) are still primitive, and the crowd does not face where it walks.
+**3 best next steps:** (1) handcarts, the van, bus and truck, and the stall awning poles from Blender (same pipeline); (2) building details: balconies, arches, rooftop tanks, hanging cloth and signs; (3) the full-rig people (vendors, NPCs) are still primitive, and the crowd does not face where it walks.
 
 Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose ...]` (Linux) or `tools/capture_poses.ps1` (Windows).
 
@@ -72,3 +72,9 @@ Capture the poses yourself with `GODOT=... tools/capture_poses.sh OUT_DIR [pose 
 - Tests: `walk_check` 0 problems on krm_l1 and cmr_l2; `flow_test` and `hint_test` pass on spr_l1.
 - Next: arched shop openings and rooftop clutter (tanks, dishes), then autos and carts from Blender.
 - Not checked: the cost of the extra boxes on the real laptop. If the street feels slow, the shutter slats (4 per shutter) are the first thing to remove.
+
+**Loop 8 | Auto-rickshaw | Why: the auto is the most recognisable vehicle in the references and ours was a stack of boxes | Changed: new `tools/blender/build_auto.py` (exports `auto.glb`: a rounded "nose" and a curved "roof" with a drooping visor, 112 faces), `props.gd` (`auto` uses them and a green canopy; chassis, seat, wheels, glass, lamp and collider unchanged; old boxes remain as the fallback) | FPS before/after: not measured; 2 small meshes per auto, merged | Scores: props stay 3 | Kept**
+- The auto now has the right silhouette from the front: round nose, headlight, green canopy. Seen from the side or back it is still partly boxes.
+- Tests: `walk_check` 0 problems on krm_l1, krm_l2 and cmr_l1; `flow_test` krm_l1 0 fails; `hint_test` krm_l2 no failures.
+- Learned: shaping just the two most visible parts (front and roof) gives most of the look for 112 faces.
+- Eight loops are done, so I stop here for this session as the plan says.
