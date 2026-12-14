@@ -21,3 +21,9 @@ environment, scene structure) is logged here: **what | why (which reference) | c
 | Z1-3 | Forecourt MultiMesh scatter (tarps, umbrellas, crates, sacks) in `scatter.gd`; crowd figure rebuilt (legs, torso with arms, head, hair), counts 20 / 52 / 84 | refs 02, 04, 05 | none (no collision, lanes kept clear) | scatter counts dumped; renders in `docs/shots/z1/` |
 | Z1-4 | Mood, tone mapping (ACES), shadows on all tiers, SSAO on Forward+ Medium/High, grime overlay re-enabled for krm_l1 (`Street._grime` now takes `pavement` and `extra`) | g2, g3, g1 | none | `docs/look/` stats in `docs/geo/z1_notes.md` |
 | Z1-5 | Sun yaw 62 -> 40, sky colours deeper | gate view too bright | none | loop 3 numbers |
+| Z2-1 | Flyover rebuilt (`krm_world.gd:_flyover`): railing, girders, painted piers with caps, tube lights; same footprint (deck z 10.5-19.5, pillars at x -40..0 every 10 m, one collider each) | ref 02 | none (pillar colliders at the same spots) | layout_check_z2: ALL PASS |
+| Z2-2 | Six trees along z ~ 23 and at (-45, 12) with trunk colliders (0.6 m) | refs 04, 06 | none (south lane z 20-22.5 stays clear) | layout_check_z2 |
+| Z2-3 | `scatter.gd:market`: garland beds, flower sacks, crates, umbrellas, seated sellers (`pose = "sit"`), keeping lanes z 16.3-18.9, z 9-11.3, z 21.5-23.5 and the Lakshmi approach clear | refs 02, 05 | Lakshmi's stall at (-4, 14.6) and her talk range unchanged | layout_check_z2: NPC reachable, 2 m route through the market |
+| Z2-4 | Three autos (-26, 10.3), (-34.5, 10.4), (-41, 17.5) and two handcarts (-17, 12.3), (-37, 12.4) with colliders | refs 01, 04 | none | layout_check_z2 |
+| Z2-5 | Ground tint patches (`Street.ROAD_SHADER` tint2/tint_amt, off by default); plaster palette for the plain blocks; decals re-enabled for krm_l1 | refs 02, 05, g1 | none | renders in `docs/shots/z2/` |
+| Z2-6 | Crowd: three market lanes, figures fade at 4.2-4.8 m | density in the market | none | render |
