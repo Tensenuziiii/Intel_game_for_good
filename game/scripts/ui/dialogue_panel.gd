@@ -6,6 +6,14 @@ extends Control
 signal said(text: String)
 signal closed
 
+const Portrait := preload("res://scripts/ui/npc_portrait.gd")
+const Backdrop := preload("res://scripts/ui/dialogue_backdrop.gd")
+
+## Visual-novel layout: scenery behind, the citizen's portrait in the middle,
+## the conversation card along the bottom. Text appears letter by letter.
+const TYPE_SPEED: float = 110.0
+const CARD_HEIGHT: int = 330
+
 const STARTERS: Array[String] = [
 	"Hello! How has your day been?",
 	"What has been bothering you lately?",
@@ -22,26 +30,58 @@ var _name := ""
 var _busy := false
 var _dots_t := 0.0
 var _thinking_line := false
+var _portrait: Portrait
+var _shown: float = 0.0
+var _last_npc := false
 
-func setup(npc_name: String, role_hint: String) -> void:
+func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id: String = "") -> void:
 	_name = npc_name
 	UI.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	# 1. scenery
+	var backdrop := Backdrop.new()
+	backdrop.theme_name = Backdrop.theme_for_level(level_id)
+	UI.fill(backdrop)
+	add_child(backdrop)
+
+	# 2. the citizen, standing behind the card
+	var por_size := Vector2(529.0, 713.0)
+	_portrait = Portrait.new()
+	_portrait.look = look
+	_portrait.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_portrait.offset_left = -por_size.x * 0.5 + 40.0
+	_portrait.offset_right = por_size.x * 0.5 + 40.0
+	_portrait.offset_bottom = 40.0
+	_portrait.offset_top = 40.0 - por_size.y
+	add_child(_portrait)
+
+	# 3. the conversation card
 	var wrap := MarginContainer.new()
 	wrap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	wrap.offset_top = -380
-	wrap.add_theme_constant_override("margin_left", 60)
-	wrap.add_theme_constant_override("margin_right", 60)
-	wrap.add_theme_constant_override("margin_bottom", 24)
+	wrap.offset_top = -CARD_HEIGHT
+	wrap.add_theme_constant_override("margin_left", 50)
+	wrap.add_theme_constant_override("margin_right", 50)
+	wrap.add_theme_constant_override("margin_bottom", 16)
 	add_child(wrap)
-	var panel := UI.panel(Color(0.07, 0.10, 0.19, 0.95), UI.SAFFRON, 18, 2, 18)
+	var panel := UI.panel(Color(0.07, 0.10, 0.19, 0.90), UI.SAFFRON, 18, 2, 18)
 	wrap.add_child(panel)
+
+	# the name tab, sitting on the top-left edge of the card
+	var tab := UI.panel(UI.SAFFRON, UI.JASMINE, 10, 2, 8)
+	tab.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	tab.offset_left = 74.0
+	tab.offset_right = 74.0
+	tab.offset_top = -CARD_HEIGHT - 20.0
+	tab.offset_bottom = -CARD_HEIGHT - 20.0
+	tab.add_child(UI.label(npc_name, 26, UI.INK, true))
+	add_child(tab)
+
 	var v := UI.vbox(10)
 	panel.add_child(v)
 
 	var head := UI.hbox(12)
 	v.add_child(head)
-	head.add_child(UI.label(npc_name, 26, UI.SAFFRON, true))
 	var role := UI.label(role_hint, 15, UI.MIST)
 	role.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(role)
@@ -58,7 +98,7 @@ func setup(npc_name: String, role_hint: String) -> void:
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
-	_log.custom_minimum_size = Vector2(0, 150)
+	_log.custom_minimum_size = Vector2(0, 100)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 19)
 	_log.add_theme_font_size_override("bold_font_size", 19)
@@ -91,6 +131,15 @@ func setup(npc_name: String, role_hint: String) -> void:
 func _process(delta: float) -> void:
 	if _busy:
 		_dots_t += delta
+	var total: int = _log.get_total_character_count()
+	if _shown < float(total):
+		_shown = minf(float(total), _shown + TYPE_SPEED * delta)
+		_log.visible_characters = int(_shown)
+		_portrait.talking = _last_npc
+	else:
+		if _log.visible_characters != -1:
+			_log.visible_characters = -1
+		_portrait.talking = false
 
 func _submit(text: String) -> void:
 	var t := text.strip_edges()
@@ -103,15 +152,19 @@ func _submit(text: String) -> void:
 
 func add_player_line(text: String) -> void:
 	_log.append_text("[color=#6fb5ff][b]You:[/b][/color] %s\n" % _escape(text))
+	_last_npc = false
+	_shown = float(_log.get_total_character_count())   # your own words show at once
 
 func add_npc_line(text: String) -> void:
 	_log.append_text("[color=#ffb347][b]%s:[/b][/color] %s\n\n" % [_name, _escape(text)])
+	_last_npc = true
 
 func add_note(text: String) -> void:
 	_log.append_text("[color=#aab6d3][i]%s[/i][/color]\n" % _escape(text))
 
 func set_thinking(on: bool) -> void:
 	_busy = on
+	_portrait.thinking = on
 	_send.disabled = on
 	_input.editable = not on
 	for c in _chips.get_children():

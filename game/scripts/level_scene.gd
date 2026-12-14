@@ -575,7 +575,7 @@ func _open_dialogue(npc_id: String) -> void:
 	_talk_npc = npc_id
 	n["talked"] = true
 	var panel := DialoguePanel.new()
-	panel.setup(str(data.get("name", "")), "")
+	panel.setup(str(data.get("name", "")), "", Layouts.look_for(npc_id), str(level.get("id", "")))
 	panel.said.connect(func(t: String) -> void: _on_said(npc_id, t))
 	panel.closed.connect(_close_panel)
 	_set_panel(panel, Mode.TALK)
