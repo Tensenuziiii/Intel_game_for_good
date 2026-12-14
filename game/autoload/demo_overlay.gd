@@ -10,6 +10,8 @@ var _panel: PanelContainer
 var _ai_line: Label
 var _sys_line: Label
 var _fps_line: Label
+var _gfx_line: Label
+var _frame_ms := 0.0
 var _mode_line: Label
 var _telemetry: Dictionary = {}
 var _health_timer := 0.0
@@ -46,8 +48,9 @@ func _build() -> void:
 	_ai_line = UI.label("", 16, UI.JASMINE, true)
 	_mode_line = UI.label("", 14, UI.MIST)
 	_fps_line = UI.label("", 14, UI.MIST)
+	_gfx_line = UI.label("", 14, UI.MIST)
 	_sys_line = UI.label("", 13, UI.MIST)
-	for l in [_ai_line, _mode_line, _fps_line, _sys_line]:
+	for l in [_ai_line, _mode_line, _fps_line, _gfx_line, _sys_line]:
 		(l as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		(l as Label).custom_minimum_size = Vector2(440, 0)
 		v.add_child(l)
@@ -59,6 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
+	_frame_ms = lerpf(_frame_ms, delta * 1000.0, 0.1)   # smoothed, so the number is readable
 	_health_timer += delta
 	if _health_timer >= HEALTH_EVERY:
 		_health_timer = 0.0
@@ -121,6 +125,9 @@ func _refresh() -> void:
 		avg += s
 	avg = avg / maxf(1.0, float(_fps_samples.size()))
 	_fps_line.text = "Game: %d fps (avg %d) · quality %s" % [Engine.get_frames_per_second(), int(avg), Settings.QUALITY_NAMES[Settings.quality]]
+	var draws := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	var objs := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME))
+	_gfx_line.text = "Frame: %.1f ms · draw calls %d · objects drawn %d" % [_frame_ms, draws, objs]
 	_sys_line.text = "%s · %d threads · graphics: %s (%s)" % [
 		OS.get_processor_name(), OS.get_processor_count(),
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method()]
