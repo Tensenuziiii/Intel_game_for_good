@@ -1,0 +1,50 @@
+[
+	{
+		"adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+		"camera": "CAM_GATE",
+		"draw_calls": 84,
+		"file": "CAM_GATE_dry_low.png",
+		"fps": 18.3,
+		"layout": "baseline",
+		"level": "krm_l1",
+		"objects": 84,
+		"primitives": 38088,
+		"renderer": "forward_plus",
+		"save_err": 0,
+		"tier": "low",
+		"video_mem_mb": 125.5,
+		"weather": "dry"
+	},
+	{
+		"adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+		"camera": "CAM_FLOWERS",
+		"draw_calls": 39,
+		"file": "CAM_FLOWERS_dry_low.png",
+		"fps": 22.8,
+		"layout": "baseline",
+		"level": "krm_l1",
+		"objects": 39,
+		"primitives": 52416,
+		"renderer": "forward_plus",
+		"save_err": 0,
+		"tier": "low",
+		"video_mem_mb": 125.5,
+		"weather": "dry"
+	},
+	{
+		"adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+		"camera": "CAM_STREET",
+		"draw_calls": 215,
+		"file": "CAM_STREET_dry_low.png",
+		"fps": 19.2,
+		"layout": "baseline",
+		"level": "krm_l1",
+		"objects": 215,
+		"primitives": 94220,
+		"renderer": "forward_plus",
+		"save_err": 0,
+		"tier": "low",
+		"video_mem_mb": 125.5,
+		"weather": "dry"
+	}
+]
