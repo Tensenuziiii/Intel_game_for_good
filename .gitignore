@@ -32,3 +32,6 @@ game/data/levels/
 Thumbs.db
 .vscode/
 .idea/
+
+# F12 screenshots
+screenshots/

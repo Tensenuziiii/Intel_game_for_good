@@ -56,6 +56,10 @@ func _build() -> void:
 		v.add_child(l)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("screenshot"):
+		_save_screenshot()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("toggle_overlay"):
 		_panel.visible = not _panel.visible
 		_refresh()
@@ -131,3 +135,15 @@ func _refresh() -> void:
 	_sys_line.text = "%s · %d threads · graphics: %s (%s)" % [
 		OS.get_processor_name(), OS.get_processor_count(),
 		RenderingServer.get_video_adapter_name(), RenderingServer.get_current_rendering_method()]
+
+## F12: save the current view as screenshots/shot_<date>_<time>.png (next to the game folder when run from the
+## editor, next to the .exe in a build). The folder is created if it is missing.
+func _save_screenshot() -> void:
+	await RenderingServer.frame_post_draw   # wait until the frame is fully drawn
+	var base := ProjectSettings.globalize_path("res://").path_join("..") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir()
+	var dir := base.path_join("screenshots").simplify_path()
+	DirAccess.make_dir_recursive_absolute(dir)
+	var stamp := Time.get_datetime_string_from_system().replace(":", "-").replace("T", "_")
+	var path := dir.path_join("shot_%s.png" % stamp)
+	var err := get_viewport().get_texture().get_image().save_png(path)
+	print("screenshot ", path, " err=", err)
