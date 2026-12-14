@@ -75,12 +75,13 @@ static func build(level_id: String, root: Node3D) -> Dictionary:
 	var mood: Dictionary = MOODS.get(level_id, MOODS["krm_l1"])
 	refs["mood"] = mood
 	_ground(root, refs, rng)
-	_buildings(root, rng, prefix)
+	var shops := _buildings(root, rng, prefix)
 	_backdrop(root, rng)
 	_overhead(root, rng, mood)
 	_lamps(root)
 	_environment(root, refs, mood)
 	_flood(root, refs)
+	_spill(root, refs, shops)
 	_boundaries(root)
 	return refs
 
@@ -144,7 +145,8 @@ static func _ground(root: Node3D, refs: Dictionary, rng: RandomNumberGenerator) 
 			Props.drain_grate(root, Vector3(-22.0 + i * 5.6, 0.0, side * 4.28), 1.1, 0.0, false)
 
 # ---- buildings ----------------------------------------------------------------------------
-static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String) -> void:
+static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String) -> Array:
+	var shops: Array = []   # [{"x": centre, "side": +-1, "w": opening width}] for the wet-ground light spill
 	var names: Array = SHOP_NAMES.get(prefix, SHOP_NAMES["krm"])
 	for side in [1.0, -1.0]:
 		var x := -HALF_LEN - 3.0
@@ -157,8 +159,10 @@ static func _buildings(root: Node3D, rng: RandomNumberGenerator, prefix: String)
 			holder.rotation.y = 0.0 if side > 0 else PI
 			root.add_child(holder)
 			_building(holder, w, h, rng, FACADES[rng.randi() % FACADES.size()], str(names[(idx + (0 if side > 0 else 3)) % names.size()]))
+			shops.append({"x": x + w * 0.5, "side": side, "w": w - 1.2})
 			x += w + 0.1
 			idx += 1
+	return shops
 
 ## One building, facing -Z in local space (its front face is the plane z = 0).
 static func _building(n: Node3D, w: float, h: float, rng: RandomNumberGenerator, col: Color, shop_name: String) -> void:
@@ -291,6 +295,7 @@ static func apply_quality(refs: Dictionary) -> void:
 	var road: ShaderMaterial = refs.get("road_mat")
 	if road != null:
 		road.set_shader_parameter("detail", 0.0 if Settings.quality == 0 else 1.0)
+	_update_spill(refs)
 
 ## 0 = dry mood, 1 = full rain mood. Called while the drizzle fades in.
 static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
@@ -312,6 +317,8 @@ static func apply_rain_mood(refs: Dictionary, amount: float) -> void:
 	sun.light_energy = lerpf(float(mood["sun_e"]), float(RAIN_MOOD["sun_e"]), a)
 	# wet road: darker and shinier
 	(refs["road_mat"] as ShaderMaterial).set_shader_parameter("wetness", a)
+	refs["wet"] = a
+	_update_spill(refs)
 
 # ---- flood water (puddles are in the road shader) ---------------------------------------------------------------------------
 static func _flood(root: Node3D, refs: Dictionary) -> void:
@@ -330,6 +337,52 @@ static func _flood(root: Node3D, refs: Dictionary) -> void:
 	flood.visible = false
 	root.add_child(flood)
 	refs["flood"] = flood
+
+# ---- shop light spilling onto wet ground -----------------------------------------------------------------
+## One mesh (one draw call) of soft warm streaks in front of every shop opening, on the pavement and a
+## little way onto the road. Hidden when dry and on Low; fades in with the rain.
+static func _spill(root: Node3D, refs: Dictionary, shops: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var warm := Color(1.0, 0.78, 0.42)
+	for sh in shops:
+		var x: float = sh["x"]
+		var side: float = sh["side"]
+		var w: float = float(sh["w"]) * 0.9
+		# pavement part: bright at the shop, gone at the kerb
+		_streak(st, x, side * 7.9, side * 4.7, 0.135, w, w * 0.65, Color(warm, 0.9), Color(warm, 0.0))
+		# road part: fainter, tapering
+		_streak(st, x, side * 4.45, side * 1.9, 0.02, w * 0.7, w * 0.4, Color(warm, 0.45), Color(warm, 0.0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(1, 1, 1, 0.0)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	root.add_child(mi)
+	refs["spill"] = mi
+	refs["spill_mat"] = m
+
+static func _streak(st: SurfaceTool, x: float, z0: float, z1: float, y: float, w0: float, w1: float, c0: Color, c1: Color) -> void:
+	var v := [Vector3(x - w0 * 0.5, y, z0), Vector3(x + w0 * 0.5, y, z0), Vector3(x + w1 * 0.5, y, z1), Vector3(x - w1 * 0.5, y, z1)]
+	var c := [c0, c0, c1, c1]
+	for i in [0, 1, 2, 0, 2, 3]:
+		st.set_color(c[i])
+		st.add_vertex(v[i])
+
+static func _update_spill(refs: Dictionary) -> void:
+	var mi: MeshInstance3D = refs.get("spill")
+	if mi == null:
+		return
+	var a: float = float(refs.get("wet", 0.0))
+	mi.visible = Settings.quality > 0 and a > 0.05
+	(refs["spill_mat"] as StandardMaterial3D).albedo_color.a = 0.55 * a
 
 # ---- invisible walls so the player stays in the block ------------------------------------------------------------
 static func _boundaries(root: Node3D) -> void:
