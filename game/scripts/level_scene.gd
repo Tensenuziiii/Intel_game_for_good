@@ -9,6 +9,7 @@ const Layouts := preload("res://scripts/world/layouts.gd")
 const Weather := preload("res://scripts/world/weather.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
 const Person := preload("res://scripts/world/person.gd")
+const Props := preload("res://scripts/world/props.gd")
 const PlayerScript := preload("res://scripts/world/player.gd")
 const LocalRules := preload("res://scripts/logic/local_rules.gd")
 const DialoguePanel := preload("res://scripts/ui/dialogue_panel.gd")
@@ -73,8 +74,9 @@ func _ready() -> void:
 	_build_ui()
 	_prepare_clues()
 	_prepare_events()
-	Sfx.market(true, -20.0)
+	Sfx.market(true, -26.0)   # the global murmur is now only a quiet bed; the stalls carry the rest
 	Sfx.rain(false)
+	_build_soundscape()
 	AiClient.check_health()
 	Settings.quality_changed.connect(func(_q: int) -> void:
 		Settings.apply_quality(get_viewport())
@@ -108,6 +110,38 @@ func _build_world() -> void:
 	add_child(player)
 	player.place(lay.get("spawn", Vector3(-20, 0, 0.5)), lay.get("spawn_face", Vector3(1, 0, 0)))
 	_build_focus_fx()
+
+## Positional sound: murmur and awning-patter loops placed over stalls, plus distant horns from the road.
+## Low: 2 murmurs. Medium: 4 murmurs, 2 awnings, horns. High: 6, 3, horns. (Max 9 positional voices.)
+var _horn_in := 8.0
+
+func _build_soundscape() -> void:
+	var pts: Array[Vector3] = Props.stall_points
+	var q := Settings.quality
+	if pts.is_empty():
+		return
+	var n_m: int = [2, 4, 6][q]
+	var n_t: int = [0, 2, 3][q]
+	for i in n_m:
+		var p: Vector3 = pts[int(i * pts.size() / float(n_m)) % pts.size()]
+		Sfx.spawn_3d(self, p + Vector3(0, 1.6, 0), "murmur", -12.0)
+	var tarps: Array = []
+	for i in n_t:
+		var p2: Vector3 = pts[(int(i * pts.size() / float(n_t)) + 1) % pts.size()]
+		var t := Sfx.spawn_3d(self, p2 + Vector3(0, 2.3, 0), "tarp", -60.0, false)
+		if t != null:
+			tarps.append(t)
+	Sfx.set_tarps(tarps)
+
+## The distant auto horn: every 6-14 s from somewhere along the road (not on Low, not while talking).
+func _update_horns(delta: float) -> void:
+	_horn_in -= delta
+	if _horn_in > 0.0:
+		return
+	_horn_in = randf_range(6.0, 14.0)
+	if Settings.quality > 0 and mode == Mode.EXPLORE:
+		var side := -1.0 if randf() < 0.5 else 1.0
+		Sfx.play_at(self, Vector3(side * 22.0, 1.5, randf_range(-2.5, 2.5)), "honk", -9.0, randf_range(0.9, 1.1))
 
 ## The in-world cue for the NPC you can talk to: a floating prompt, plus a ground ring on Medium/High.
 func _build_focus_fx() -> void:
@@ -355,6 +389,7 @@ func _process(delta: float) -> void:
 		_check_events()
 	_update_clock()
 	Layouts.update_walkers(refs, delta)
+	_update_horns(delta)
 	var rain: GPUParticles3D = refs.get("rain")
 	if rain != null and player != null:
 		rain.global_position = player.global_position + Vector3(0, 11, 0)

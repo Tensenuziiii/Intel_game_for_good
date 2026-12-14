@@ -56,6 +56,7 @@ func _ready() -> void:
 	_apply_view()
 
 var _ease_tw: Tween
+var _step_t := 0.0
 
 ## Eases the third-person camera in while talking and back out afterwards (first person is left alone).
 func ease_dialogue(on: bool) -> void:
@@ -132,3 +133,11 @@ func _physics_process(delta: float) -> void:
 	person.rotation.y = lerp_angle(person.rotation.y, _face_yaw, 0.18)
 	var planar := Vector2(velocity.x, velocity.z).length()
 	person.walk_amount = clampf(planar / WALK_SPEED, 0.0, 1.4)
+	# footsteps: a tap every stride while walking on the floor; the surface decides the sound
+	if planar > 0.5 and is_on_floor():
+		_step_t -= delta
+		if _step_t <= 0.0:
+			_step_t = 0.33 if speed > WALK_SPEED + 0.1 else 0.5
+			Sfx.step(absf(global_position.z) > 4.5)
+	else:
+		_step_t = 0.15

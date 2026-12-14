@@ -69,6 +69,7 @@ const SHOP_NAMES := {
 ## Builds the shared street into `root` and returns references the level needs.
 static func build(level_id: String, root: Node3D) -> Dictionary:
 	var refs: Dictionary = {}
+	Props.stall_points.clear()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(level_id)
 	var prefix := level_id.substr(0, 3)

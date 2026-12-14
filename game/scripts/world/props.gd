@@ -22,7 +22,11 @@ static func _wheel(parent: Node, pos: Vector3, r: float, w: float) -> void:
 	hub.rotation.z = PI / 2.0
 
 # ---- stalls and carts -----------------------------------------------------------------
+## Where stalls were placed this level (read by the sound set-up; cleared by Street.build).
+static var stall_points: Array[Vector3] = []
+
 static func stall(parent: Node, pos: Vector3, yaw: float, kind: String, seed_i: int = 1) -> Node3D:
+	stall_points.append(pos)
 	var n := _node(parent, pos, yaw)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_i * 977
