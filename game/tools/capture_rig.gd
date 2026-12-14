@@ -18,6 +18,20 @@ const CAMS := {
 		"CAM_MARKET": {"pos": Vector3(-14.0, 1.7, 17.6), "look": Vector3(-30.0, 1.5, 15.5), "fov": 66.0},
 		"CAM_TOP": {"pos": Vector3(-10.0, 80.0, 4.0), "look": Vector3(-10.0, 0.0, 4.0), "up": Vector3(0.0, 0.0, -1.0), "ortho": true, "size": 84.0, "fov": 62.0},
 	},
+	# level 2 starts at the west end and looks east toward the standing queue and the service lane
+	"krm2": {
+		"CAM_STREET": {"pos": Vector3(3.0, 2.0, 0.6), "look": Vector3(24.0, 2.4, -0.5), "fov": 62.0},
+		"CAM_GATE": {"pos": Vector3(-0.5, 1.9, 1.5), "look": Vector3(-14.0, 6.3, 0.0), "fov": 68.0},
+		"CAM_FLOWERS": {"pos": Vector3(-4.0, 1.7, 9.8), "look": Vector3(-4.0, 1.0, 14.6), "fov": 62.0},
+		"CAM_LANE": {"pos": Vector3(12.0, 1.8, 2.4), "look": Vector3(17.0, 1.2, -2.4), "fov": 64.0},
+	},
+	# level 3: the heap, the bins and the truck
+	"krm3": {
+		"CAM_STREET": {"pos": Vector3(24.0, 2.0, 1.0), "look": Vector3(2.0, 2.4, -1.0), "fov": 62.0},
+		"CAM_HEAP": {"pos": Vector3(13.0, 1.8, 0.6), "look": Vector3(9.0, 1.0, -4.0), "fov": 66.0},
+		"CAM_FLOWERS": {"pos": Vector3(-4.0, 1.7, 9.8), "look": Vector3(-4.0, 1.0, 14.6), "fov": 62.0},
+		"CAM_TOP": {"pos": Vector3(-10.0, 80.0, 4.0), "look": Vector3(-10.0, 0.0, 4.0), "up": Vector3(0.0, 0.0, -1.0), "ortho": true, "size": 84.0, "fov": 62.0},
+	},
 }
 static var layout := "baseline"
 

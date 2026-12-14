@@ -93,7 +93,7 @@ func _build_world() -> void:
 	world.name = "World"
 	add_child(world)
 	var level_id := str(level["id"])
-	refs = KrmWorld.build_street(world, level_id) if level_id == "krm_l1" else Street.build(level_id, world)
+	refs = KrmWorld.build_street(world, level_id) if level_id.begins_with("krm_") else Street.build(level_id, world)
 	refs["world"] = world
 	var lay: Dictionary = Layouts.build(level_id, world, refs)
 	Batcher.merge_static(world, refs)

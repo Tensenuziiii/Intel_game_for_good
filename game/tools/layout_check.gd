@@ -56,20 +56,11 @@ func _initialize() -> void:
 		var p: Vector3 = (scene.npcs[id]["node"] as Node3D).global_position
 		targets.append({"name": "NPC " + str(id), "pos": p, "color": Color(0.2, 0.5, 1.0)})
 		_check(_reaches(reach_player, p, TALK_RANGE - 0.3), "NPC %s is reachable and within talk range (%.1f m)" % [id, TALK_RANGE])
-	# the visible evidence for the waste clue: the drain and the heap beside it
-	var evidence := [{"name": "waste heap", "pos": Vector3(-12.0, 0, -9.2)}, {"name": "clogged drain", "pos": Vector3(-12.2, 0, -9.3)}]
-	for e in evidence:
+	# each level's visible evidence, and the places the demo route must reach with a 2 m wide body
+	for e in _evidence(level_id):
 		targets.append({"name": e["name"], "pos": e["pos"], "color": Color(1.0, 0.2, 0.9)})
 		_check(_reaches(reach_player, e["pos"], 5.0), "evidence '%s' can be reached to within 5 m" % e["name"])
-	# the route the demo takes, as 2 m-wide places
-	var route := [
-		{"name": "approach street, mid", "pos": Vector3(12.0, 0, 0.0)},
-		{"name": "plaza centre", "pos": Vector3(-8.0, 0, 0.0)},
-		{"name": "gate arch (3.6 m)", "pos": Vector3(GATE_X, 0, 0.0)},
-		{"name": "hall interior", "pos": Vector3(-32.0, 0, 0.0)},
-		{"name": "flower market under the flyover", "pos": Vector3(-20.0, 0, 10.5)},
-	]
-	for r in route:
+	for r in _route(level_id):
 		targets.append({"name": r["name"], "pos": r["pos"], "color": Color(1.0, 0.7, 0.1)})
 		_check(_reaches(reach_wide, r["pos"], 1.6), "route: %s is reachable with a 2 m wide body (within 1.6 m of the point)" % r["name"])
 	# the world must be closed: no reachable cell near the edge of the grid
@@ -79,8 +70,12 @@ func _initialize() -> void:
 			if reach_player[iz * _nx + ix] and (ix < 2 or iz < 2 or ix >= _nx - 2 or iz >= _nz - 2):
 				leak += 1
 	_check(leak == 0, "world is closed (%d reachable cells at the grid edge)" % leak)
-	# the event objects the rain event needs
-	_check(scene.refs.has("flood") and scene.refs.has("jam"), "flood water and the jam group exist for the road_floods event")
+	# the objects each level's timed events need
+	match level_id:
+		"krm_l3":
+			_check(scene.refs.has("flood") and scene.refs.has("spill"), "the pool box and the hidden spill group exist for the heap events")
+		_:
+			_check(scene.refs.has("flood") and scene.refs.has("jam"), "flood water and the jam group exist for the road/lane events")
 	var open_not_reached := _count(free_player) - _count(reach_player)
 	print("INFO   open cells cut off from the spawn: %d (%.1f%% of open space)" % [open_not_reached, 100.0 * open_not_reached / maxf(1.0, _count(free_player))])
 
@@ -89,6 +84,25 @@ func _initialize() -> void:
 	quit(_fails)
 
 const GATE_X := -14.0
+
+func _evidence(level_id: String) -> Array:
+	match level_id:
+		"krm_l2":
+			return [{"name": "tempo in the service lane", "pos": Vector3(17.5, 0, -2.4)}, {"name": "shut basement parking", "pos": Vector3(13.0, 0, 5.4)}, {"name": "bus stop", "pos": Vector3(0.5, 0, 6.9)}, {"name": "standing queue", "pos": Vector3(19.0, 0, 0.0)}]
+		"krm_l3":
+			return [{"name": "waste heap", "pos": Vector3(9.0, 0, -4.5)}, {"name": "clogged drain", "pos": Vector3(10.9, 0, -3.0)}, {"name": "garbage truck", "pos": Vector3(18.5, 0, -2.0)}, {"name": "spill area", "pos": Vector3(9.0, 0, -2.4)}]
+		_:
+			return [{"name": "waste heap", "pos": Vector3(-12.0, 0, -9.2)}, {"name": "clogged drain", "pos": Vector3(-12.2, 0, -9.3)}]
+
+func _route(level_id: String) -> Array:
+	var street_x := 6.0 if level_id == "krm_l2" else 12.0   # level 2's queue fills the lane east of x 14 by design
+	return [
+		{"name": "approach street", "pos": Vector3(street_x, 0, 0.0)},
+		{"name": "plaza centre", "pos": Vector3(-8.0, 0, 0.0)},
+		{"name": "gate arch (3.6 m)", "pos": Vector3(GATE_X, 0, 0.0)},
+		{"name": "hall interior", "pos": Vector3(-32.0, 0, 0.0)},
+		{"name": "flower market under the flyover", "pos": Vector3(-20.0, 0, 10.5)},
+	]
 
 # ---- grid ------------------------------------------------------------------------------------------------------------
 func _free_grid(radius: float, height: float) -> PackedByteArray:

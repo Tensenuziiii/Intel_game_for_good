@@ -75,6 +75,9 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	refs["rain_mood"] = RAIN_MOOD
 	refs["rain_grade"] = RAIN_GRADE
 	refs["rain_tween"] = RAIN_TWEEN
+	refs["van_z"] = -2.2         # level 2: the unloading van parks in the painted service lane and stops here
+	refs["van_stop"] = 7.5
+	refs["pool_offset"] = 0.0    # level 3: the pool around the heap shows 10 cm of water (the old road was lower than its pavement)
 	refs["kerb_z"] = 1000.0      # flat ground: crowd figures never step up onto a pavement
 	refs["jam_to"] = 0.0         # the queue stops on the approach street (positions are set in layouts.gd:_jam_krm)
 	refs["probe_box"] = {"center": Vector3(-10.0, 5.0, 4.0), "size": Vector3(90.0, 12.0, 46.0)}
@@ -91,7 +94,7 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	_lamps(root)
 	Street._environment(root, refs, mood)
 	_look(refs)
-	_flood(root, refs)
+	_flood(root, refs, level_id)
 	Street._grime(root, refs, shops, false, _gate_wall_quads())
 	Street._barricade(root, STREET_E + 0.15, 1.0, "ROAD CLOSED")
 	Kit.collider(root, Vector3(STREET_E + 0.7, 3.0, 0.0), Vector3(1.0, 8.0, 2.0 * ROW_Z))
@@ -365,7 +368,7 @@ static func _lamps(root: Node3D) -> void:
 	Props.lamp_post(root, Vector3(-24.0, 0.0, 8.8), false, PI)
 
 ## Water that rises on the approach street when the drizzle starts (the road_floods event).
-static func _flood(root: Node3D, refs: Dictionary) -> void:
+static func _flood(root: Node3D, refs: Dictionary, level_id: String = "krm_l1") -> void:
 	var wm := StandardMaterial3D.new()
 	wm.albedo_color = Color(0.30, 0.24, 0.17, 0.82)
 	wm.roughness = 0.06
@@ -375,9 +378,13 @@ static func _flood(root: Node3D, refs: Dictionary) -> void:
 	var flood := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = Vector3(STREET_E - STREET_W + 4.0, 0.3, 2.0 * ROAD_HALF + 0.6)
+	var centre := Vector3((STREET_E + STREET_W) * 0.5, -0.4, 0.0)
+	if level_id == "krm_l3":   # level 3 floods only a pool around the heap and its drain
+		bm.size = Vector3(7.5, 0.3, 3.0)
+		centre = Vector3(9.0, -0.4, -2.7)
 	flood.mesh = bm
 	flood.material_override = wm
-	flood.position = Vector3((STREET_E + STREET_W) * 0.5, -0.4, 0.0)
+	flood.position = centre
 	flood.visible = false
 	root.add_child(flood)
 	refs["flood"] = flood
