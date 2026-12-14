@@ -248,6 +248,15 @@ func _accessory(a: String, top: Color, bottom: Color, skin: Color, hair: Color, 
 			Kit.box(_torso, Vector3(0, -0.02, -0.18), Vector3(0.3, 0.42, 0.14), Color("c26a2e"))
 			Kit.box(_torso, Vector3(-0.12, 0.12, 0.02), Vector3(0.03, 0.36, 0.34), Color("8a4a1c"))
 			Kit.box(_torso, Vector3(0.12, 0.12, 0.02), Vector3(0.03, 0.36, 0.34), Color("8a4a1c"))
+		"jhola":
+			# a cloth shoulder bag on a strap that crosses the chest and the back (the front of a person is +Z)
+			var strap_f := Kit.box(_torso, Vector3(-0.01, -0.02, torso_w * 0.72 + 0.012), Vector3(0.045, 0.78, 0.016), Color("5a3a22"))
+			strap_f.rotation.z = -0.55
+			var strap_b := Kit.box(_torso, Vector3(-0.01, -0.02, -torso_w * 0.72 - 0.012), Vector3(0.045, 0.78, 0.016), Color("5a3a22"))
+			strap_b.rotation.z = 0.55
+			Kit.box(_torso, Vector3(-torso_w - 0.075, -0.40, -0.02), Vector3(0.13, 0.30, 0.32), Color("d49a2a"))          # the bag
+			Kit.box(_torso, Vector3(-torso_w - 0.075, -0.27, -0.02), Vector3(0.145, 0.07, 0.335), Color("a8741c"))         # its flap
+			Kit.box(_torso, Vector3(-torso_w - 0.145, -0.40, -0.02), Vector3(0.012, 0.12, 0.12), Color("b0301f"))          # a patch of red cloth
 		"garland":
 			var g2 := Kit.torus(_torso, Vector3(0, 0.22, 0.02), 0.04, 0.2, Color("ff9a1f"))
 			g2.rotation.x = 0.5

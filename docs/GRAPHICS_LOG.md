@@ -129,3 +129,9 @@ My graphics loops (1 to 8) started from `main`. Your earlier redesign (heritage 
 - Hair and trousers keep their own colours because legs and hair are separate parts.
 - The crowd still does not turn to face its walking direction; the figure is nearly the same from front and back to hide that.
 - Checks: `flow_test` 0 fails on krm_l1, krm_l2 and spr_l1; `weather_check` ALL PASS; `hint_test` krm_l1 no failures.
+
+**Loop 18 (player) | Player redesign | Why: the player was a generic teal-shirt figure with a bulky orange backpack, and is on screen all the time | Changed: `layouts.gd` `PLAYER_LOOK` (a young field researcher: teal cotton kurta shirt, jeans, round glasses, a notebook in hand, a cloth shoulder bag instead of the backpack), `person.gd` (new "jhola" accessory: a cross-body strap over the chest and back, a mustard bag with a flap and a red cloth patch at the hip) | FPS: not measured; about 8 extra boxes | Kept**
+- Checked from four angles in a lineup (front, three-quarter, side, back) and in the real game camera. The strap and bag sit on the same hip front and back.
+- Gameplay is unchanged: the player collision, camera, controls and animation are the same; only the look changed.
+- Checks: `flow_test` 0 fails on krm_l1 and cmr_l1; `walk_check` spr_l1 0 problems.
+- Not done: the player has no walk-specific animation beyond the shared limb swing; the notebook is a plain yellow box.
