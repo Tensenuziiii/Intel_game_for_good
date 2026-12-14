@@ -90,6 +90,10 @@ func _build_world() -> void:
 	var rain := Weather.make_rain(Settings.density())
 	add_child(rain)
 	refs["rain"] = rain
+	var splashes := Weather.make_splashes()
+	for sp in splashes:
+		add_child(sp)
+	refs["splashes"] = splashes
 	var spots: Dictionary = lay.get("npc_spots", {})
 	var i := 0
 	for npc in level.get("npcs", []):
@@ -310,6 +314,11 @@ func _process(delta: float) -> void:
 	var rain: GPUParticles3D = refs.get("rain")
 	if rain != null and player != null:
 		rain.global_position = player.global_position + Vector3(0, 11, 0)
+		var sp: Array = refs.get("splashes", [])
+		if sp.size() == 2:
+			var pp := player.global_position
+			(sp[0] as GPUParticles3D).global_position = Vector3(pp.x, 0.02, 0.0)
+			(sp[1] as GPUParticles3D).global_position = Vector3(pp.x, 0.135, signf(pp.z) * 6.25 if pp.z != 0.0 else 6.25)
 	_update_npcs(delta)
 	_animate_water(delta)
 

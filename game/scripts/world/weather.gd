@@ -18,6 +18,8 @@ const DESCRIPTIONS: Dictionary = {
 	"manhole_overflows": {"banner": "A light drizzle begins.", "seen": "In the drizzle, dark water bubbled up out of a manhole and spread across the road."},
 }
 
+const DRIZZLE := 0.55   # share of the full rain drawn for "a light drizzle" events
+
 static func make_rain(density: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
 	p.amount = maxi(200, int(2200.0 * density))
@@ -46,10 +48,83 @@ static func make_rain(density: float) -> GPUParticles3D:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
-static func rain_on(ctx: Node, refs: Dictionary, on: bool, seconds: float = 6.0) -> void:
+## Ground splashes: flat expanding rings, one emitter over the road and one over the pavement (the kerb is
+## 12 cm high, so a single emitter would hide rings under it or float them above the road).
+## Returns [] on Low. Particles are 125 / 225 per emitter on Medium / High.
+static func make_splashes() -> Array:
+	if Settings.quality == 0:
+		return []
+	var out: Array = []
+	var each := 125 if Settings.quality == 1 else 225
+	for ext in [Vector3(10.0, 0.01, 4.4), Vector3(10.0, 0.01, 1.6)]:
+		var p := GPUParticles3D.new()
+		p.amount = each
+		p.lifetime = 0.3
+		p.local_coords = false
+		p.visibility_aabb = AABB(Vector3(-12, -1, -12), Vector3(24, 2, 24))
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = ext
+		pm.gravity = Vector3.ZERO
+		pm.initial_velocity_min = 0.0
+		pm.initial_velocity_max = 0.0
+		var grow := Curve.new()
+		grow.add_point(Vector2(0.0, 0.3))
+		grow.add_point(Vector2(1.0, 1.4))
+		var grow_tex := CurveTexture.new()
+		grow_tex.curve = grow
+		pm.scale_curve = grow_tex
+		var fade := Gradient.new()
+		fade.colors = PackedColorArray([Color(1, 1, 1, 0.7), Color(1, 1, 1, 0.0)])
+		fade.offsets = PackedFloat32Array([0.0, 1.0])
+		var fade_tex := GradientTexture1D.new()
+		fade_tex.gradient = fade
+		pm.color_ramp = fade_tex
+		p.process_material = pm
+		var q := QuadMesh.new()
+		q.size = Vector2(0.3, 0.3)
+		q.orientation = PlaneMesh.FACE_Y
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.vertex_color_use_as_albedo = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = Color(0.85, 0.9, 1.0)
+		m.albedo_texture = _ring_tex()
+		q.material = m
+		p.draw_pass_1 = q
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.emitting = false
+		out.append(p)
+	return out
+
+static var _ring: GradientTexture2D = null
+
+static func _ring_tex() -> GradientTexture2D:
+	if _ring == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+		g.offsets = PackedFloat32Array([0.0, 0.55, 0.8, 1.0])
+		_ring = GradientTexture2D.new()
+		_ring.gradient = g
+		_ring.fill = GradientTexture2D.FILL_RADIAL
+		_ring.fill_from = Vector2(0.5, 0.5)
+		_ring.fill_to = Vector2(1.0, 0.5)
+		_ring.width = 64
+		_ring.height = 64
+	return _ring
+
+## `intensity` 0..1 scales how many drops and splashes are drawn: drizzle is thin, a downpour is dense.
+static func rain_on(ctx: Node, refs: Dictionary, on: bool, seconds: float = 6.0, intensity: float = 1.0) -> void:
 	var rain: GPUParticles3D = refs.get("rain")
 	if rain != null:
 		rain.emitting = on
+		if on:
+			rain.amount_ratio = intensity
+	for sp in refs.get("splashes", []):
+		(sp as GPUParticles3D).emitting = on
+		if on:
+			(sp as GPUParticles3D).amount_ratio = intensity
 	Sfx.rain(on, -10.0)
 	var tw := ctx.create_tween()
 	var from := 0.0 if on else 1.0
@@ -61,13 +136,13 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 	var info: Dictionary = DESCRIPTIONS.get(effect, {"banner": "Something changes on the street.", "seen": "Something changed on the street."})
 	match effect:
 		"road_floods":
-			rain_on(ctx, refs, true, 6.0)
+			rain_on(ctx, refs, true, 6.0, DRIZZLE)
 			_rise_flood(ctx, refs, 0.0, 16.0)
 			_bring_jam(ctx, refs)
 		"lane_blocked_by_unloading":
 			_van_arrives(ctx, refs)
 		"rain_drains_quickly":
-			rain_on(ctx, refs, true, 4.0)
+			rain_on(ctx, refs, true, 4.0, 1.0)
 			var tw := ctx.create_tween()
 			tw.tween_interval(26.0)
 			tw.tween_callback(func() -> void: rain_on(ctx, refs, false, 8.0))
@@ -79,10 +154,10 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 				var t2 := ctx.create_tween()
 				t2.tween_property(spill, "scale", Vector3.ONE, 3.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		"water_pools_at_heap":
-			rain_on(ctx, refs, true, 5.0)
+			rain_on(ctx, refs, true, 5.0, DRIZZLE)
 			_rise_flood(ctx, refs, -0.12, 14.0)
 		"manhole_overflows":
-			rain_on(ctx, refs, true, 5.0)
+			rain_on(ctx, refs, true, 5.0, DRIZZLE)
 			_overflow(ctx, refs)
 	return info
 
