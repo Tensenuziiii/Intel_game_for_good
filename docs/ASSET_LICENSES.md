@@ -20,3 +20,6 @@ Rule: only CC0 assets (Poly Haven, ambientCG). Add one row per asset: name, URL,
 
 ## CMRIT audit pass (Loop 30)
 No new assets. The net texture and the palm crown are generated in code at run time (`Kit.net`, `CmrWorld._crown`). `campus.glb` keeps its `palm_crown` mesh, which the game no longer uses.
+
+## campus_kit.glb (Loop 31)
+Made for this game by `tools/blender/build_campus_kit.py` (window bay, shade tree, royal palm, park bench), with Blender's `bpy` module from PyPI (Blender Foundation, GPL, used only as a tool; its output is ours). No outside models or textures.

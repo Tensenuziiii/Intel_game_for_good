@@ -106,11 +106,22 @@ static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int,
 		for f in range(1, floors):
 			var wy := GROUND_H + float(f - 1) * FLOOR_H + FLOOR_H * 0.5 + 0.15
 			if not accent:
-				Kit.box(root, Vector3(bx, wy, zf - side * 0.08), Vector3(bw - 0.55, 1.95, 0.14), Pal.CAMPUS_WHITE_SHADE)
-				Kit.box(root, Vector3(bx, wy, zf - side * 0.15), Vector3(bw - 0.95, 1.55, 0.06), Pal.CAMPUS_GLASS, 0.0, 0.2)
-				Kit.box(root, Vector3(bx, wy, zf - side * 0.17), Vector3(0.05, 1.55, 0.05), Pal.CAMPUS_WHITE)   # a mullion
-				Kit.box(root, Vector3(bx, wy - 1.0, zf - side * 0.2), Vector3(bw - 0.4, 0.06, 0.3), Pal.CAMPUS_WHITE_SHADE)   # the sill
-				Kit.box(root, Vector3(bx, wy + 1.12, zf - side * 0.33), Vector3(bw - 0.4, 0.07, 0.62), Pal.CAMPUS_WHITE)   # sunshade
+				var bay_w := bw - 0.55
+				var fr := Models.mesh("campus_kit", "bay_frame")
+				var gl := Models.mesh("campus_kit", "bay_glass")
+				var tr := Models.mesh("campus_kit", "bay_trim")
+				if fr != null and gl != null and tr != null:
+					# a modelled bay: bevelled frame with a mullion and transom, glass set back, a sill with a drip lip and a sunshade with a fascia
+					var yaw := 0.0 if side < 0.0 else PI
+					for part in [[fr, Pal.CAMPUS_WHITE, 0.6], [gl, Pal.CAMPUS_GLASS, 0.2], [tr, Pal.CAMPUS_WHITE_SHADE, 0.7]]:
+						var bi := Kit.mesh(root, part[0], Vector3(bx, wy, zf), part[1], yaw, part[2])
+						bi.scale = Vector3(bay_w / 2.7, 1.0, 1.0)
+				else:
+					Kit.box(root, Vector3(bx, wy, zf - side * 0.08), Vector3(bay_w, 1.95, 0.14), Pal.CAMPUS_WHITE_SHADE)
+					Kit.box(root, Vector3(bx, wy, zf - side * 0.15), Vector3(bw - 0.95, 1.55, 0.06), Pal.CAMPUS_GLASS, 0.0, 0.2)
+					Kit.box(root, Vector3(bx, wy, zf - side * 0.17), Vector3(0.05, 1.55, 0.05), Pal.CAMPUS_WHITE)
+					Kit.box(root, Vector3(bx, wy - 1.0, zf - side * 0.2), Vector3(bw - 0.4, 0.06, 0.3), Pal.CAMPUS_WHITE_SHADE)
+					Kit.box(root, Vector3(bx, wy + 1.12, zf - side * 0.33), Vector3(bw - 0.4, 0.07, 0.62), Pal.CAMPUS_WHITE)
 			else:
 				Kit.box(root, Vector3(bx, wy, zf - side * 0.3), Vector3(bw - 1.3, 1.55, 0.06), Pal.CAMPUS_GLASS, 0.0, 0.2)
 	# the roofline: a parapet, rooftop tanks, a lift shaft, a row of solar panels
@@ -191,9 +202,8 @@ static func _garden(root: Node3D) -> void:
 		for hz in [-9.4, -8.6, -7.8]:
 			Kit.sphere(root, Vector3(hx, 0.34, hz), 0.38, Pal.LEAFY.darkened(0.12), 0.85, 12)
 	Kit.box(root, Vector3(cx, 0.3, -8.35), Vector3(w, 0.1, 0.3), Pal.STAINED_CONCRETE)   # the low kerb at the edge
-	for b in 2:   # benches under the palms
-		Kit.box(root, Vector3(cx + (-1.0 if b == 0 else 1.0) * 1.6, 0.45, -16.0), Vector3(0.5, 0.08, 1.6), Pal.WEATHERED_WOOD)
-		Kit.box(root, Vector3(cx + (-1.0 if b == 0 else 1.0) * 1.6, 0.22, -16.0), Vector3(0.4, 0.44, 1.4), Pal.STAINED_CONCRETE)
+	for b in 2:   # benches under the palms, facing the path
+		_bench(root, Vector3(cx + (-1.0 if b == 0 else 1.0) * 1.7, 0.0, -16.0), PI * 0.5 if b == 0 else -PI * 0.5)
 	_palm(root, Vector3(cx - 1.6, 0.0, -13.0), 1.0, 0.3)
 	_palm(root, Vector3(cx + 1.6, 0.0, -19.0), 1.15, 1.7)
 	# a flagpole with the tricolour at the far end
@@ -204,9 +214,9 @@ static func _garden(root: Node3D) -> void:
 
 static func _parking(root: Node3D) -> void:
 	# a car park behind Block C and D, seen through the gap: a yellow college bus, cars and rows of bikes
-	Kit.box(root, Vector3(-12.0, -0.04, 20.0), Vector3(46.0, 0.1, 24.0), Pal.DRY_ASPHALT)
+	Kit.box(root, Vector3(-8.5, -0.04, 20.0), Vector3(39.0, 0.1, 24.0), Pal.DRY_ASPHALT)   # ends at the wall line (x = -28): it used to spill 7 m onto the sports field
 	for k in 7:
-		Kit.box(root, Vector3(-30.0 + float(k) * 4.0, 0.02, 16.0), Vector3(0.1, 0.02, 7.0), Pal.JASMINE)   # bay lines
+		Kit.box(root, Vector3(-26.0 + float(k) * 4.0, 0.02, 16.0), Vector3(0.1, 0.02, 7.0), Pal.JASMINE)   # bay lines
 	Props.bus(root, Vector3(-12.0, 0.0, 17.5), PI / 2.0 + 0.1, Pal.AUTO_YELLOW, "CMRIT BUS")
 	Props.bus(root, Vector3(-4.5, 0.0, 22.5), PI / 2.0, Pal.AUTO_YELLOW, "CMRIT BUS")
 	var cars: Array[Color] = [Pal.JASMINE, Pal.SHUTTER_GREY, Pal.TARP_BLUE, Pal.JASMINE]
@@ -214,7 +224,7 @@ static func _parking(root: Node3D) -> void:
 		Props.van(root, Vector3(-24.0 + float(i) * 3.4, 0.0, 14.5), 0.0, cars[i], "")
 	for r in 3:   # bike rows
 		for i in 14:
-			Props.scooter(root, Vector3(-30.0 + float(i) * 0.95, 0.0, 26.0 + float(r) * 1.6), PI * 0.5 * (1.0 if r % 2 == 0 else -1.0), [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Pal.SHUTTER_GREY, Pal.AUTO_GREEN][(i + r) % 5])
+			Props.scooter(root, Vector3(-26.5 + float(i) * 0.95, 0.0, 26.0 + float(r) * 1.6), PI * 0.5 * (1.0 if r % 2 == 0 else -1.0), [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Pal.SHUTTER_GREY, Pal.AUTO_GREEN][(i + r) % 5])
 	for px in [-30.0, -22.0, 0.0, 4.0]:
 		_palm(root, Vector3(px, 0.0, 12.0), 1.0, px)
 
@@ -342,11 +352,36 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 		_palm(root, Vector3(px, 0.0, pz), ps, pyaw)
 	for i in 6:   # spreading shade trees along the walkway edge of the field
 		var tp := Vector3(-34.0 - float(i) * 7.0, 0.0, 12.5 if i % 2 == 0 else -9.5)
-		Kit.cyl(root, tp + Vector3(0, 1.5, 0), 0.25, 3.0, Pal.WEATHERED_WOOD, 0.2, 7)
-		Kit.sphere(root, tp + Vector3(0, 4.2, 0), 2.6, Pal.LEAFY, 0.8, 16)
-		Kit.sphere(root, tp + Vector3(1.4, 3.6, 0.8), 1.8, Pal.LEAFY.lightened(0.08), 0.8, 14)
-		Kit.sphere(root, tp + Vector3(-1.5, 3.7, -0.6), 1.6, Pal.LEAFY.darkened(0.06), 0.8, 14)
-		Kit.sphere(root, tp + Vector3(0.2, 5.3, 0.3), 1.4, Pal.LEAFY.lightened(0.14), 0.8, 12)
+		_shade_tree(root, tp, 1.0 + 0.1 * float(i % 3), float(i) * 1.3)
+
+## A broadleaf shade tree from tools/blender/build_campus_kit.py: a flared, branching trunk under a full two-tone canopy.
+static func _shade_tree(root: Node3D, pos: Vector3, scale: float, yaw: float) -> void:
+	var tk := Models.mesh("campus_kit", "tree_trunk")
+	var dk := Models.mesh("campus_kit", "tree_dark")
+	var lt := Models.mesh("campus_kit", "tree_light")
+	if tk != null and dk != null and lt != null:
+		for part in [[tk, Pal.WEATHERED_WOOD.darkened(0.1), 0.95], [dk, Pal.LEAFY.darkened(0.1), 0.85], [lt, Pal.LEAFY.lightened(0.1), 0.85]]:
+			var mi := Kit.mesh(root, part[0], pos, part[1], yaw, part[2])
+			mi.scale = Vector3.ONE * scale
+	else:
+		Kit.cyl(root, pos + Vector3(0, 1.5, 0), 0.25, 3.0, Pal.WEATHERED_WOOD, 0.2, 7)
+		Kit.sphere(root, pos + Vector3(0, 4.2, 0), 2.6, Pal.LEAFY, 0.8, 16)
+		Kit.sphere(root, pos + Vector3(1.4, 3.6, 0.8), 1.8, Pal.LEAFY.lightened(0.08), 0.8, 14)
+		Kit.sphere(root, pos + Vector3(-1.5, 3.7, -0.6), 1.6, Pal.LEAFY.darkened(0.06), 0.8, 14)
+	Kit.collider(root, pos + Vector3(0, 1.0, 0), Vector3(0.6, 2.0, 0.6) * scale)   # the trunk is solid
+
+## A slatted park bench from the kit, facing +Z rotated by `yaw`. Solid.
+static func _bench(root: Node3D, pos: Vector3, yaw: float) -> void:
+	var bw := Models.mesh("campus_kit", "bench_wood")
+	var bi := Models.mesh("campus_kit", "bench_iron")
+	if bw != null and bi != null:
+		Kit.mesh(root, bw, pos, Pal.WEATHERED_WOOD, yaw, 0.85)
+		Kit.mesh(root, bi, pos, Pal.SHUTTER_GREY, yaw, 0.5)
+	else:
+		Kit.box(root, pos + Vector3(0, 0.45, 0), Vector3(1.8, 0.08, 0.5), Pal.WEATHERED_WOOD, yaw)
+		Kit.box(root, pos + Vector3(0, 0.22, 0), Vector3(1.7, 0.44, 0.4), Pal.STAINED_CONCRETE, yaw)
+	var cb := Kit.collider(root, pos + Vector3(0, 0.45, 0).rotated(Vector3.UP, yaw), Vector3(1.8, 0.9, 0.55))
+	cb.rotation.y = yaw
 
 ## True when a palm at (x, z) would stand clear of everything built on the field.
 static func _palm_ok(x: float, z: float) -> bool:
@@ -401,19 +436,26 @@ static func _crown() -> ArrayMesh:
 	_crown_mesh = st.commit()
 	return _crown_mesh
 
-## A royal palm: the trunk from tools/blender/build_campus.py (or a stand-in) and a crown built in code.
+## A royal palm from tools/blender/build_campus_kit.py: a ringed trunk and a pinnate crown (the old code crown is the fallback).
 static func _palm(root: Node3D, pos: Vector3, scale: float, yaw: float) -> void:
-	var trunk := Models.mesh("campus", "palm_trunk")
-	if trunk != null:
+	var trunk := Models.mesh("campus_kit", "palm_trunk")
+	var crown := Models.mesh("campus_kit", "palm_crown")
+	if trunk != null and crown != null:
 		var t := Kit.mesh(root, trunk, pos, Pal.WEATHERED_WOOD.lightened(0.18), yaw, 0.9)
 		t.scale = Vector3.ONE * scale
-		var top := trunk.get_aabb().end.y - 0.35
-		var c := Kit.mesh(root, _crown(), pos + Vector3(0.0, top * scale, 0.0), Pal.LEAFY, yaw, 0.8)
+		var c := Kit.mesh(root, crown, pos + Vector3(0.0, (trunk.get_aabb().end.y - 0.05) * scale, 0.0), Pal.LEAFY, yaw, 0.8)
 		c.scale = Vector3.ONE * scale
+		return
+	var old_trunk := Models.mesh("campus", "palm_trunk")
+	if old_trunk != null:
+		var t2 := Kit.mesh(root, old_trunk, pos, Pal.WEATHERED_WOOD.lightened(0.18), yaw, 0.9)
+		t2.scale = Vector3.ONE * scale
+		var c2 := Kit.mesh(root, _crown(), pos + Vector3(0.0, (old_trunk.get_aabb().end.y - 0.35) * scale, 0.0), Pal.LEAFY, yaw, 0.8)
+		c2.scale = Vector3.ONE * scale
 	else:
 		Kit.cyl(root, pos + Vector3(0, 3.5 * scale, 0), 0.25 * scale, 7.0 * scale, Pal.WEATHERED_WOOD, 0.18 * scale, 7)
-		var c2 := Kit.mesh(root, _crown(), pos + Vector3(0.0, 7.0 * scale, 0.0), Pal.LEAFY, yaw, 0.8)
-		c2.scale = Vector3.ONE * scale
+		var c3 := Kit.mesh(root, _crown(), pos + Vector3(0.0, 7.0 * scale, 0.0), Pal.LEAFY, yaw, 0.8)
+		c3.scale = Vector3.ONE * scale
 
 # ---- the world around -----------------------------------------------------------------------------------
 static func _skyline(root: Node3D, rng: RandomNumberGenerator) -> void:
@@ -482,8 +524,7 @@ static func _sports_extras(root: Node3D) -> void:
 		Kit.box(root, Vector3(-46.0, 0.2 + float(tier) * 0.3, -14.0 - float(tier) * 0.6), Vector3(14.0, 0.4, 0.6), Pal.STAINED_CONCRETE.lightened(0.1))
 	Kit.collider(root, Vector3(-46.0, 0.5, -14.6), Vector3(14.0, 1.0, 1.8))
 	for i in 4:
-		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.45, 13.5), Vector3(2.0, 0.08, 0.5), Pal.WEATHERED_WOOD)
-		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.22, 13.5), Vector3(1.9, 0.44, 0.4), Pal.STAINED_CONCRETE)
+		_bench(root, Vector3(-38.0 + float(i) * 3.0, 0.0, 13.9), PI)   # facing the pitch
 	# goal nets behind and beside each goal: real see-through netting, so the pitch and the street stay in view
 	for k in [-1.0, 1.0]:
 		var gx: float = -66.0 + k * 31.0
