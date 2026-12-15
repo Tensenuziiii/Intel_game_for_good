@@ -912,7 +912,8 @@ func use_door(door_id: String) -> void:
 	tw.tween_property(_fade, "color:a", 1.0, t)
 	tw.tween_callback(func() -> void:
 		player.velocity = Vector3.ZERO
-		player.place(d["dest"], d["face"]))
+		player.place(d["dest"], d["face"])
+		player.set_indoor(str(d.get("room", "")) != ""))
 	tw.tween_property(_fade, "color:a", 0.0, t * 1.4)
 	tw.tween_callback(func() -> void: _door_busy = false)
 
