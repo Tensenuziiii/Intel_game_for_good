@@ -12,7 +12,7 @@ Plain-English guide to `content/levels/<id>.json`, using `krm_l1` as the example
 | `npcs[].knowledge_shards[]` | The **only facts this person knows**. Each shard is one piece of the truth. If a shard has `reveals_clue`, saying it adds that clue to the player's notebook. Shards without a clue are colour: they make the person feel real and can point the player somewhere. |
 | `npcs[].will_not_say[]` | Topics the AI must not give away (for example "why the road floods"). This stops a chatty model from handing over the answer. |
 | `npcs[].scripted_lines[]` | Fallback lines used when the AI is switched off or slow. With the AI off, the game still reveals the shards through scripted dialogue; these lines are the small talk around them. At least 3, ideally 5, so they don't repeat too fast. |
-| `events[]` | Things that **happen** in the world on a timer, such as the drizzle at 120 seconds that floods the road. An event can reveal a clue too, so at least one clue comes from *watching*, not talking. |
+| `events[]` | Things that **happen** in the world on a timer, such as the drizzle at 30 seconds that floods the road. An event can reveal a clue too, so at least one clue comes from *watching*, not talking. |
 | `diagnosis.required_clues[]` | The clues the player must have in the notebook before they can name the cause. |
 | `diagnosis.causes[]` | The multiple-choice list "What's really wrong here?". Exactly one is correct; the rest are believable wrong answers. |
 | `solution.zones[]` | The areas on the planning-board map where cards can be dropped. |
@@ -24,7 +24,7 @@ Plain-English guide to `content/levels/<id>.json`, using `krm_l1` as the example
 
 ## The `krm_l1` run in one paragraph
 
-Meera opens KR Market and reads the intro. Lakshmi says customers vanish after rain (clue: customers gone). Ravi says he loses an hour at the same corner every evening (clue: traffic corner). Suresh, once he trusts her, says leftovers get pushed near the drain because there's no bin (clue: waste near drains). At 120 seconds it drizzles and the street floods (clue: road floods, seen, not told). With all four clues she picks "Drains blocked by market waste". On the planning board she has a budget of 6. Clearing the drains on the market street meets 1 requirement (100 points). Adding bins and an evening pickup in the vendor area meets 2 (250). Adding the monsoon plan meets all 3 (500), which passes 400 and unlocks Level 2. Spending on "widen the road" or "more police" uses up budget and meets nothing.
+Meera opens KR Market and reads the intro. Lakshmi says customers vanish after rain (clue: customers gone). Ravi says he loses an hour at the same corner every evening (clue: traffic corner). Suresh, once he trusts her, says leftovers get pushed near the drain because there's no bin (clue: waste near drains). At 30 seconds it drizzles and the street floods (clue: road floods, seen, not told). With all four clues she picks "Drains blocked by market waste". On the planning board she has a budget of 6. Clearing the drains on the market street meets 1 requirement (100 points). Adding bins and an evening pickup in the vendor area meets 2 (250). Adding the monsoon plan meets all 3 (500), which passes 400 and unlocks Level 2. Spending on "widen the road" or "more police" uses up budget and meets nothing.
 
 ## Before every commit
 

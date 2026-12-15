@@ -181,7 +181,7 @@
       "id": "drizzle",
       "trigger": {
         "type": "timer",
-        "seconds": 120
+        "seconds": 30
       },
       "effect": "road_floods",
       "reveals_clue": "clue_road_floods"
