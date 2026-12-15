@@ -13,6 +13,7 @@ const Pal := preload("res://scripts/world/palette.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Street := preload("res://scripts/world/street.gd")
 const Models := preload("res://scripts/world/models.gd")
+const WorldFx := preload("res://scripts/world/world_fx.gd")
 
 const H := 3.8
 ## The rooms live on their own render layer. The sun does not light that layer (otherwise it shines through the roof in bands
@@ -560,6 +561,8 @@ static func story_props(root: Node3D, refs: Dictionary, level_id: String) -> Dic
 		var warn2 := Kit.label3d(root, sp + Vector3(0, 2.0, 0), "PORTAL SLOW", 40, Color("ff6b5a"), 0.0, 0.012)
 		warn2.visible = false
 		refs["net_warn"] = [warn1, warn2]
+	elif level_id == "cmr_l3":
+		_story_cmr_l3(root, refs, stations)
 	elif level_id == "cmr_l2":
 		var oc2 := origin("cafeteria")
 		Kit.box(root, oc2 + Vector3(5.5, 1.4, -7.82), Vector3(1.8, 1.1, 0.06), Color("2a2f3a"))
@@ -568,9 +571,102 @@ static func story_props(root: Node3D, refs: Dictionary, level_id: String) -> Dic
 		_set_layer(root.get_child(ci), LAYER)   # the timetable, screen, terminal and bench sit in rooms, so the sun must not light them
 	return {"stations": stations}
 
+# ---- case A: the classroom PC that gets hot (cmr_l3) -----------------------------------------------------
+const VIDEO_SHADER := """
+shader_type spatial;
+render_mode unshaded;
+uniform float jitter = 1.0;   // 1 = the PC is struggling: the picture moves in jerks; 0 = smooth
+void fragment() {
+	float tt = mix(TIME, floor(TIME * 2.5) / 2.5, jitter);
+	vec2 uv = UV;
+	vec3 sky = mix(vec3(0.16, 0.36, 0.62), vec3(0.82, 0.88, 0.96), uv.y);
+	float hill = 0.32 + 0.06 * sin(uv.x * 9.0 + tt * 1.4);
+	vec3 col = mix(sky, vec3(0.26, 0.5, 0.27), step(uv.y, hill));
+	float cx = fract(tt * 0.18);
+	float body = step(abs(uv.x - cx), 0.05) * step(abs(uv.y - 0.5), 0.09);
+	col = mix(col, vec3(0.95, 0.78, 0.2), body);
+	col = mix(col, col * 0.85, step(0.97, fract(uv.y * 40.0)));
+	ALBEDO = col;
+}
+"""
+
+## The classroom in cmr_l3: the teacher's old PC with dusty vents, the stalled lecture video, and the Purchase desk in the corridor.
+static func _story_cmr_l3(root: Node3D, refs: Dictionary, stations: Dictionary) -> void:
+	var o := origin("classrooms")   # the middle classroom: x 295..305, z -8..3
+	var table := o + Vector3(3.0, 0.78, -6.5)   # the teacher's table (built by _classrooms)
+	# the lecture screen with the video
+	Kit.box(root, o + Vector3(0, 1.8, -7.84), Vector3(3.7, 2.0, 0.05), Color("0f1218"))
+	var scr := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(3.5, 1.85)
+	scr.mesh = q
+	var sh := Shader.new()
+	sh.code = VIDEO_SHADER
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.set_shader_parameter("jitter", 1.0)
+	scr.material_override = sm
+	scr.position = o + Vector3(0, 1.8, -7.80)
+	scr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	scr.set_meta("no_merge", true)
+	root.add_child(scr)
+	refs["video_screen"] = scr
+	refs["video_label"] = Kit.label3d(root, o + Vector3(0, 2.95, -7.78), "VIDEO   9 fps   (game data)", 22, Color("ff9a7a"), 0.0, 0.012)
+	var cap := Kit.label3d(root, o + Vector3(0, 1.8, -7.76), "", 44, Color("ffffff"), 0.0, 0.012)
+	cap.visible = false
+	refs["video_caption"] = cap
+	# a projector on the ceiling
+	Kit.box(root, o + Vector3(0, 3.55, -2.0), Vector3(0.45, 0.14, 0.32), Pal.CAMPUS_WHITE_SHADE, 0.0, 0.5)
+	Kit.cyl(root, o + Vector3(0, 3.5, -2.18), 0.05, 0.08, Pal.DEEP_SHADOW, -1.0, 10)
+	# the badge that appears once hardware decoding is on
+	var badge := WorldFx.group(root, refs, "hw_decode_badge")
+	Kit.box(badge, o + Vector3(1.35, 2.5, -7.74), Vector3(0.95, 0.2, 0.03), Color("1f6f4a"), 0.0, 0.4, 0.8)
+	Kit.label3d(badge, o + Vector3(1.35, 2.5, -7.715), "HW DECODE ON", 18, Color("eafff2"), 0.0, 0.01)
+	# the teacher's PC on the table: a beige tower with slotted vents on the front
+	var pc := table + Vector3(-0.35, 0.0, 0.0)
+	var old_pc := WorldFx.group(root, refs, "old_office_pc")
+	Kit.box(old_pc, pc + Vector3(0, 0.22, 0), Vector3(0.2, 0.44, 0.45), Pal.LIMEWASH.darkened(0.14), 0.0, 0.6)
+	Kit.box(old_pc, pc + Vector3(0, 0.38, 0.228), Vector3(0.05, 0.02, 0.01), Pal.SHUTTER_GREY)
+	Kit.cyl(old_pc, pc + Vector3(0.05, 0.37, 0.232), 0.012, 0.012, Color("45e08a"), -1.0, 8, 0.4, 1.4).rotation.x = PI / 2.0
+	for k in 6:   # the vent slots
+		Kit.box(old_pc, pc + Vector3(0, 0.1 + float(k) * 0.03, 0.228), Vector3(0.14, 0.012, 0.01), Pal.DEEP_SHADOW)
+	var dust := WorldFx.group(root, refs, "dusty_vents")
+	for k in 9:   # grey lumps of dust caught in the slots
+		Kit.sphere(dust, pc + Vector3(-0.06 + float(k % 5) * 0.03, 0.09 + float(k % 4) * 0.035, 0.236), 0.022 + 0.004 * float(k % 3), Color("8a8478"), 0.8, 6)
+	var clean := WorldFx.group(root, refs, "clean_vents")
+	for k in 6:
+		Kit.box(clean, pc + Vector3(0, 0.1 + float(k) * 0.03, 0.234), Vector3(0.14, 0.012, 0.006), Color("1a1814"))
+	refs["pc_vent_pos"] = pc + Vector3(0, 0.2, 0.26)
+	refs["pc_temp_label"] = Kit.label3d(root, pc + Vector3(0.0, 0.62, 0.26), "CPU 95 C   (game data)", 16, Color("ff9a7a"), 0.0, 0.01)
+	# the new machine: a compact Intel Core Ultra PC, shown when the replacement need is met
+	var intel := WorldFx.group(root, refs, "intel_pc")
+	Kit.box(intel, pc + Vector3(0, 0.05, 0.0), Vector3(0.22, 0.1, 0.22), Pal.CAMPUS_WHITE, 0.0, 0.4)
+	Kit.box(intel, pc + Vector3(0, 0.05, 0.111), Vector3(0.12, 0.012, 0.004), Pal.TARP_BLUE, 0.0, 0.4, 0.5)
+	Kit.label3d(intel, pc + Vector3(0, 0.18, 0.12), "Intel Core Ultra", 14, Color("2a3a5a"), 0.0, 0.008)
+	# a monitor and keyboard that stay
+	Kit.box(root, table + Vector3(0.35, 0.3, 0.0), Vector3(0.5, 0.32, 0.04), Color("1a1f26"))
+	Kit.box(root, table + Vector3(0.35, 0.3, 0.025), Vector3(0.44, 0.26, 0.01), Color("5f96b8"), 0.0, 0.4, 0.4)
+	Kit.box(root, table + Vector3(0.35, 0.02, 0.28), Vector3(0.38, 0.02, 0.13), Color("2a2f3a"))
+	stations["pc_log"] = {"pos": o + Vector3(3.2, 0.0, -5.3)}
+	# the Purchase desk in the corridor, on the south side of the partition
+	var dk := o + Vector3(12.2, 0.0, 5.0)
+	Kit.box(root, dk + Vector3(0, 0.74, 0), Vector3(1.6, 0.06, 0.8), Pal.WEATHERED_WOOD, 0.0, 0.5)
+	for sx in [-0.72, 0.72]:
+		for sz in [-0.34, 0.34]:
+			Kit.box(root, dk + Vector3(sx, 0.37, sz), Vector3(0.06, 0.74, 0.06), Pal.SHUTTER_GREY)
+	Kit.box(root, dk + Vector3(0.5, 0.55, 0.0), Vector3(0.5, 0.35, 0.7), Pal.WEATHERED_WOOD.darkened(0.15))   # drawers
+	Kit.collider(root, dk + Vector3(0, 0.45, 0), Vector3(1.6, 0.9, 0.8))
+	for k in 3:   # the three quotes, laid out
+		Kit.box(root, dk + Vector3(-0.5 + float(k) * 0.42, 0.775, 0.1), Vector3(0.3, 0.01, 0.4), Pal.CAMPUS_WHITE, 0.0, 0.7)
+	Kit.label3d(root, o + Vector3(12.2, 3.0, 3.12), "PURCHASE OFFICE", 26, Pal.DARK_WOOD, 0.0, 0.012)
+	var boxed := intel   # the same group: the new machine and its box appear together
+	Kit.box(boxed, dk + Vector3(-0.55, 0.9, -0.1), Vector3(0.45, 0.3, 0.32), Color("c9b48a"), 0.0, 0.8)
+	Kit.label3d(boxed, o + Vector3(11.65, 1.35, 5.07), "Intel\nCore Ultra", 16, Color("2a3a5a"), 0.0, 0.01)
+	stations["purchase_quotes"] = {"pos": o + Vector3(12.2, 0.0, 6.3)}
+
 # ---- people ------------------------------------------------------------------------------------------------
 ## Students and staff standing about in the rooms, and players on the sports ground. `looks` is Layouts.BG_LOOKS.
-static func add_people(root: Node3D, refs: Dictionary, looks: Array) -> void:
+static func add_people(root: Node3D, refs: Dictionary, looks: Array, corridor_walkers: bool = true) -> void:
 	var q: int = Settings.quality
 	var list: Array = refs.get("walkers", [])
 	# standing people inside: id, local x, local z, yaw
@@ -595,7 +691,7 @@ static func add_people(root: Node3D, refs: Dictionary, looks: Array) -> void:
 		_room_person(p)
 	# a few students walking the classroom corridor, and a game of football on the field
 	var oc := origin("classrooms")
-	var runners: int = [1, 2, 3][q]
+	var runners: int = [1, 2, 3][q] if corridor_walkers else 0
 	for i in runners:
 		var w := Person.new()
 		root.add_child(w)

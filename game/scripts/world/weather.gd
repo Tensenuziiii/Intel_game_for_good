@@ -443,6 +443,10 @@ static func video_mode(refs: Dictionary, mode: String) -> void:
 	if lbl != null:
 		lbl.text = "VIDEO   9 fps   (game data)" if mode == "stutter" else "VIDEO   24 fps   (game data)"
 		lbl.modulate = Color("ff9a7a") if mode == "stutter" else Color("8ae3a8")
+	var tl: Label3D = refs.get("pc_temp_label")
+	if tl != null:
+		tl.text = "CPU 95 C   (game data)" if mode == "stutter" else "CPU 52 C   (game data)"
+		tl.modulate = Color("ff9a7a") if mode == "stutter" else Color("8ae3a8")
 
 ## Raghu cleans the vents and replays the video: it runs well for a few minutes, then the stutter comes back.
 static func _vents_retry(ctx: Node, refs: Dictionary) -> void:

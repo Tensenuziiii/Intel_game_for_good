@@ -242,6 +242,7 @@
               {
                 "label": "Temperature",
                 "unit": "degrees C (game data)",
+                "max": 100,
                 "color": "ff8a6a",
                 "points": [
                   [
@@ -277,6 +278,7 @@
               {
                 "label": "Clock speed",
                 "unit": "% of full speed (game data)",
+                "max": 100,
                 "color": "7fb6d8",
                 "points": [
                   [
@@ -312,6 +314,7 @@
               {
                 "label": "Video frames",
                 "unit": "frames per second (game data)",
+                "max": 30,
                 "color": "8ae3a8",
                 "points": [
                   [
@@ -354,6 +357,7 @@
               {
                 "label": "Temperature",
                 "unit": "degrees C (game data)",
+                "max": 100,
                 "color": "ff8a6a",
                 "points": [
                   [
@@ -389,6 +393,7 @@
               {
                 "label": "Clock speed",
                 "unit": "% of full speed (game data)",
+                "max": 100,
                 "color": "7fb6d8",
                 "points": [
                   [
@@ -424,6 +429,7 @@
               {
                 "label": "Video frames",
                 "unit": "frames per second (game data)",
+                "max": 30,
                 "color": "8ae3a8",
                 "points": [
                   [
@@ -466,6 +472,7 @@
               {
                 "label": "Temperature",
                 "unit": "degrees C (game data)",
+                "max": 100,
                 "color": "ff8a6a",
                 "points": [
                   [
@@ -501,6 +508,7 @@
               {
                 "label": "Clock speed",
                 "unit": "% of full speed (game data)",
+                "max": 100,
                 "color": "7fb6d8",
                 "points": [
                   [
@@ -536,6 +544,7 @@
               {
                 "label": "Video frames",
                 "unit": "frames per second (game data)",
+                "max": 30,
                 "color": "8ae3a8",
                 "points": [
                   [
@@ -1002,7 +1011,9 @@
       "card": "replace_with_intel_pc",
       "zone": "purchase_office",
       "hide_props": [
-        "old_office_pc"
+        "old_office_pc",
+        "dusty_vents",
+        "clean_vents"
       ],
       "show_props": [
         "intel_pc"

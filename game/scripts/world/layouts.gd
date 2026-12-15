@@ -35,6 +35,10 @@ const LOOKS: Dictionary = {
 	"librarian": {"skin": Color("b98258"), "hair": Color("6b6b6b"), "hair_style": "bun", "top": Color("7d4fa3"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["glasses", "dupatta", "lanyard"]},
 	"lab_assistant": {"skin": Color("96613c"), "hair": Color("15110e"), "hair_style": "short", "top": Color("3a6fd0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["lanyard"]},
 	"student_coordinator": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("e07aa0"), "bottom": Color("3b4a8a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "lanyard", "dupatta"]},
+	"prof_anita": {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "bun", "top": Color("5f7f8a"), "bottom": Color("2a2d3a"), "outfit": "saree", "female": true, "accessories": ["glasses", "lanyard", "bindi"]},
+	"raghu_tech": {"skin": Color("96613c"), "hair": Color("15110e"), "hair_style": "short", "top": Color("3a6fd0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["lanyard", "towel"]},
+	"divya_student": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("d8742a"), "bottom": Color("3b4a8a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "lanyard"]},
+	"prakash_purchase": {"skin": Color("a06b46"), "hair": Color("6b6b6b"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
 	"gate_guard": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "cap", "top": Color("3a4f7a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "stocky": true, "accessories": ["moustache", "lanyard"]},
 	"bus_driver": {"skin": Color("9a6440"), "hair": Color("15110e"), "hair_style": "short", "top": Color("b9a46a"), "bottom": Color("3a3f4a"), "outfit": "shirt", "accessories": ["moustache", "towel"]},
 	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
@@ -55,6 +59,11 @@ const BG_LOOKS: Array = [
 ## One per planning-board zone (zones with no requirement are used for a decoy that was placed there).
 ## Each pose was checked on screen: the camera stays on the street or plaza, never inside a building.
 const CAM_BOOKMARKS := {
+	"cmr_l3": {
+		"teacher_pc": {"pos": Vector3(301.2, 1.75, -3.6), "target": Vector3(302.9, 1.0, -6.5)},
+		"classroom": {"pos": Vector3(300.0, 2.4, 1.8), "target": Vector3(300.0, 1.6, -7.0)},
+		"purchase_office": {"pos": Vector3(309.6, 1.9, 7.2), "target": Vector3(312.0, 0.95, 5.0)},
+	},
 	"krm_l1": {
 		"market_street": {"pos": Vector3(-8, 5, 1), "target": Vector3(-12, 0.9, -8.5)},
 		"market_street:r3": {"pos": Vector3(-3, 4.5, 2), "target": Vector3(-6.5, 1.2, -9)},
@@ -120,6 +129,7 @@ static func build(level_id: String, root: Node3D, refs: Dictionary) -> Dictionar
 		"spr_l1": return _spr_l1(root, refs)
 		"cmr_l1": return _cmr_l1(root, refs)
 		"cmr_l2": return _cmr_l2(root, refs)
+		"cmr_l3": return _cmr_l3(root, refs)
 		_: return _krm_l1(root, refs)
 
 static func _spot(pos: Vector3, face: Vector3) -> Dictionary:
@@ -673,6 +683,25 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Color("5f8f86")][i])
 	_walkers(root, refs, 6, 61)
 	CmrInterior.add_people(root, refs, BG_LOOKS)
+	return {"npc_spots": spots, "station_spots": stations, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+## The classroom PC that gets hot: the story happens in the middle classroom and the Purchase desk in the corridor beside it;
+## the campus street outside is just the way in (the player starts there).
+static func _cmr_l3(root: Node3D, refs: Dictionary) -> Dictionary:
+	var spots: Dictionary = {}
+	var inner: Dictionary = CmrInterior.story_props(root, refs, "cmr_l3")
+	var o: Vector3 = CmrInterior.origin("classrooms")
+	spots["prof_anita"] = _spot(o + Vector3(-1.0, 0.0, -5.7), o + Vector3(-1.0, 0.0, -2.0))
+	spots["raghu_tech"] = _spot(o + Vector3(1.0, 0.0, -5.7), o + Vector3(1.0, 0.0, -2.0))
+	spots["divya_student"] = _spot(o + Vector3(-2.0, 0.0, -1.5), o + Vector3(-2.0, 0.0, -6.0))
+	spots["prakash_purchase"] = _spot(o + Vector3(12.2, 0.0, 3.95), o + Vector3(12.2, 0.0, 6.0))
+	var stations: Dictionary = inner["stations"]
+	# daily life on the street outside: a few bikes in the shade and students walking
+	var bike_cols: Array[Color] = [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Pal.AUTO_GREEN]
+	for i in 4:
+		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), bike_cols[i])
+	_walkers(root, refs, 6, 93)
+	CmrInterior.add_people(root, refs, BG_LOOKS, false)
 	return {"npc_spots": spots, "station_spots": stations, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
 
 ## Show what the plan fixed on the campus. `met` is the list of requirement ids that were met.

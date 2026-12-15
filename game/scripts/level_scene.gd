@@ -28,6 +28,8 @@ const TutorialGuide := preload("res://scripts/ui/tutorial_guide.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const OptionsPanel := preload("res://scripts/ui/options_panel.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
+const PerfChartPanel := preload("res://scripts/ui/perf_chart_panel.gd")
+const SpecSheetPanel := preload("res://scripts/ui/spec_sheet_panel.gd")
 const WorldFx := preload("res://scripts/world/world_fx.gd")
 const CivicLens := preload("res://scripts/world/civic_lens.gd")
 
@@ -946,6 +948,16 @@ func inspect_station(station_id: String) -> void:
 	var data: Dictionary = stn["data"]
 	stn["done"] = true
 	Sfx.play("click")
+	if data.has("chart") or data.has("sheets"):
+		# a station with its own screen: a chart of what the machine says about itself, or the spec sheets side by side
+		var cid_panel := str(data.get("reveals_clue", ""))
+		if cid_panel != "":
+			_reveal_clue(cid_panel)
+		if data.has("chart"):
+			_open_chart(data)
+		else:
+			_open_sheets(data)
+		return
 	if is_instance_valid(_note):
 		_note.queue_free()
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.94), UI.TEAL, 14, 2, 16)
@@ -971,6 +983,57 @@ func inspect_station(station_id: String) -> void:
 	var cid := str(data.get("reveals_clue", ""))
 	if cid != "":
 		_reveal_clue(cid)
+
+## Needs the player's plan has met in this visit (used for the chart's "After your plan" tab).
+var _met_ever: Array[String] = []
+
+func _open_chart(data: Dictionary) -> void:
+	var chart: Dictionary = data["chart"]
+	var states: Array = []
+	for st in chart.get("states", []):
+		var ok := true
+		var ne := str(st.get("needs_event", ""))
+		if ne != "":
+			ok = false
+			for ev in events:
+				if str(ev["id"]) == ne and bool(ev["fired"]):
+					ok = true
+		var nr := str(st.get("needs_requirement", ""))
+		if nr != "" and not (nr in _met_ever):
+			ok = false
+		if ok:
+			states.append(st)
+	var pc := PerfChartPanel.new()
+	pc.setup(chart, states)
+	pc.closed.connect(_close_panel)
+	_set_panel(pc, Mode.NOTEBOOK)
+
+func _open_sheets(data: Dictionary) -> void:
+	var sp := SpecSheetPanel.new()
+	sp.setup(data.get("sheets", []), str(data.get("name", "Specification sheets")))
+	sp.closed.connect(_close_panel)
+	_set_panel(sp, Mode.NOTEBOOK)
+	_fill_live_line(sp)
+
+## Only what is really measured on this laptop right now: the same values as the F3 demo overlay. Nothing is invented, and a
+## missing value is left out rather than guessed.
+func _fill_live_line(panel: Control) -> void:
+	var tele: Dictionary = {}
+	if AiClient.service_up:
+		var res: Dictionary = await AiClient.get_json("/telemetry", AiClient.OTHER_TIMEOUT)
+		if res.get("ok", false):
+			tele = res
+	var parts: Array[String] = ["game %d fps" % Engine.get_frames_per_second()]
+	var h: Dictionary = AiClient.last_health if AiClient.service_up else {}
+	if h.has("device"):
+		parts.append("the citizens' AI is running on %s" % str(h["device"]))
+	var tps := float(tele.get("tokens_per_sec", 0.0))
+	if tps > 0.0:
+		parts.append("%.1f tokens per second" % tps)
+	if not AiClient.service_up:
+		parts.append("AI service not running, so no AI reading")
+	if is_instance_valid(panel):
+		panel.call("set_live", "This laptop, measured now:  " + "  ·  ".join(parts))
 
 func _toast(msg: String, accent: Color = UI.SAFFRON) -> void:
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.9), accent, 12, 2, 12)
@@ -1097,6 +1160,9 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 	# local result first: always available, and what we fall back on
 	var result: Dictionary = LocalRules.evaluate(level, placements)
 	var decoy_used: bool = bool(result.get("decoy_used", false))
+	for mid in _met_ids(result):
+		if not (str(mid) in _met_ever):
+			_met_ever.append(str(mid))
 	var use_ai: bool = Settings.ai_enabled and AiClient.service_up
 	if use_ai:
 		var body := {"level_id": str(level["id"]), "placements": placements}
