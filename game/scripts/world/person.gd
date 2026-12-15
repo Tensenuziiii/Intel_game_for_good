@@ -32,6 +32,7 @@ var _skel: Skeleton3D
 var _anim: AnimationPlayer
 var _anim_now := ""
 var _wave_left := 0.0
+var action_lock := false     # true while a fight/cutscene is driving the animation (see play_action)
 
 func build(s: Dictionary) -> Node3D:
 	spec = s
@@ -467,8 +468,43 @@ func _play_rig(name: String, blend: float = 0.2) -> void:
 	_anim_now = name
 	_anim.play(name, blend)
 
+## True when this person is a rigged model that can play named animations.
+func can_act() -> bool:
+	return _rigged and _anim != null
+
+## Take over the animation: play `anim_name` once (or looping) at `speed`. Returns its length in seconds
+## (0.0 if the model has no such animation, so callers must not depend on it for timing).
+## While a person is "locked" the idle/walk/talk logic leaves the animation alone. Call release_action() to give it back.
+func play_action(anim_name: String, speed: float = 1.0, loop: bool = false, blend: float = 0.08) -> float:
+	if not can_act() or not _anim.has_animation(anim_name):
+		return 0.0
+	action_lock = true
+	_anim_now = ""
+	var a: Animation = _anim.get_animation(anim_name)
+	a.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	_anim.speed_scale = 1.0
+	_anim.play(anim_name, blend, speed)
+	_anim_now = anim_name
+	return a.length / maxf(absf(speed), 0.01)
+
+## Play an animation backwards from its last frame (used for standing up after a fall).
+func play_action_backwards(anim_name: String, speed: float = 1.0, blend: float = 0.0) -> float:
+	if not can_act() or not _anim.has_animation(anim_name):
+		return 0.0
+	action_lock = true
+	var a: Animation = _anim.get_animation(anim_name)
+	a.loop_mode = Animation.LOOP_NONE
+	_anim.speed_scale = 1.0
+	_anim.play(anim_name, blend, -absf(speed), true)
+	_anim_now = anim_name
+	return a.length / maxf(absf(speed), 0.01)
+
+func release_action() -> void:
+	action_lock = false
+	_anim_now = ""
+
 func _process_rigged(delta: float) -> void:
-	if _anim == null:
+	if _anim == null or action_lock:
 		return
 	if walk_amount > 0.1:
 		_play_rig("Walk")
