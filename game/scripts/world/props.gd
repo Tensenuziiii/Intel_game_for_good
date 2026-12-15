@@ -167,7 +167,9 @@ static func cart(parent: Node, pos: Vector3, yaw: float, kind: String = "veg", s
 	elif kind == "cargo":
 		for i in 6:
 			Kit.box(n, Vector3(-0.7 + (i % 3) * 0.7, 1.1 + (i / 3) * 0.3, rng.randf_range(-0.1, 0.1)), Vector3(0.55, 0.28, 0.5), Color("c9a063"))
-	Kit.collider(n, Vector3(0, 0.6, 0.4), Vector3(2.1, 1.2, 1.2))
+	# the bed and its wheels, then the handles: all of the cart is solid, not only its middle
+	Kit.collider(n, Vector3(0, 0.6, 0.0), Vector3(2.1, 1.2, 1.1))
+	Kit.collider(n, Vector3(0, 0.6, 1.2), Vector3(0.7, 1.2, 1.3))
 	return n
 
 # ---- vehicles -----------------------------------------------------------------------
