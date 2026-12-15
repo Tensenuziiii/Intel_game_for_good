@@ -5,18 +5,34 @@ extends Node
 const RATE := 22050
 
 var _cache: Dictionary = {}
-var _rain: AudioStreamPlayer
+var _rain: AudioStreamPlayer          # mid layer of the rain
+var _drizzle: AudioStreamPlayer       # thin, soft drops: how rain starts
+var _heavy: AudioStreamPlayer         # dense downpour with a low body
 var _murmur: AudioStreamPlayer
 var _pool: Array[AudioStreamPlayer] = []
 var _rain_target := -60.0
 var _murmur_target := -60.0
 var _tarp: Array = []            # 3D "rain on awning" loops placed over stalls (level_scene fills this)
 var _tarp_target := -60.0
+var _rain_level := 0.0       # 0 = dry, ~0.2 drizzle, ~0.6 steady rain, 1 downpour; always moves slowly
+var _rain_goal := 0.0
+var _rain_rate := 0.1        # level units per second
+var _thunder_done := false
+var _duck_tw: Tween
+var _voice: AudioStreamPlayer
+var _voice_cache: Dictionary = {}
+const VOICE_DIR := "res://assets/audio/voices/"
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_ensure_ambient_bus()
 	_rain = _loop_player()
+	_drizzle = _loop_player()
+	_heavy = _loop_player()
 	_murmur = _loop_player()
+	_voice = AudioStreamPlayer.new()
+	_voice.volume_db = -3.0
+	add_child(_voice)
 	for i in 6:
 		var p := AudioStreamPlayer.new()
 		p.bus = "Master"
@@ -27,35 +43,87 @@ func _ready() -> void:
 func _loop_player() -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
 	p.volume_db = -60.0
+	p.bus = "Ambient"
 	add_child(p)
 	return p
 
+## Everything that is "the place" (rain, murmur, stalls, radios) goes through this bus,
+## so it can be turned down as one while someone is talking to you.
+func _ensure_ambient_bus() -> void:
+	if AudioServer.get_bus_index("Ambient") >= 0:
+		return
+	AudioServer.add_bus()
+	var idx: int = AudioServer.bus_count - 1
+	AudioServer.set_bus_name(idx, "Ambient")
+	AudioServer.set_bus_send(idx, "Master")
+
+## Lower the surroundings while a conversation is open, bring them back after.
+func duck(on: bool) -> void:
+	var idx: int = AudioServer.get_bus_index("Ambient")
+	if idx < 0:
+		return
+	if _duck_tw != null:
+		_duck_tw.kill()
+	_duck_tw = create_tween()
+	var to: float = -9.0 if on else 0.0
+	_duck_tw.tween_method(func(v: float) -> void: AudioServer.set_bus_volume_db(idx, v), AudioServer.get_bus_volume_db(idx), to, 0.45)
+
 func _process(delta: float) -> void:
-	_rain.volume_db = move_toward(_rain.volume_db, _rain_target, 40.0 * delta)
+	# Rain: the level creeps toward its goal, so a drizzle fades in and swells into a downpour.
+	_rain_level = move_toward(_rain_level, _rain_goal, _rain_rate * delta)
+	var lv: float = _rain_level
+	_layer(_drizzle, smoothstep(0.0, 0.14, lv) * (1.0 - 0.75 * smoothstep(0.5, 0.9, lv)), -13.0)
+	_layer(_rain, smoothstep(0.18, 0.6, lv) * (1.0 - 0.45 * smoothstep(0.8, 1.0, lv)), -10.0)
+	_layer(_heavy, smoothstep(0.55, 1.0, lv), -11.0)
+	_rain_target = -10.0 if lv > 0.04 else -60.0       # "is it wet?" for the footsteps
+	_tarp_target = lerpf(-32.0, -9.0, clampf(lv / 0.8, 0.0, 1.0)) if lv > 0.04 else -60.0
+	if lv >= 0.8 and not _thunder_done:
+		_thunder_done = true
+		play("thunder", -22.0, 0.75)                    # one far-off rumble, only once the rain is already heavy
+	elif lv <= 0.0 and _rain_goal <= 0.0:
+		_thunder_done = false
 	_murmur.volume_db = move_toward(_murmur.volume_db, _murmur_target, 40.0 * delta)
-	_stop_if_silent(_rain, _rain_target)
 	_stop_if_silent(_murmur, _murmur_target)
 	for tp in _tarp:
 		if not is_instance_valid(tp):
 			continue
 		var t3 := tp as AudioStreamPlayer3D
-		t3.volume_db = move_toward(t3.volume_db, _tarp_target, 40.0 * delta)
+		t3.volume_db = move_toward(t3.volume_db, _tarp_target, 8.0 * delta)
 		if _tarp_target > -59.0 and not t3.playing:
 			t3.play(randf() * 2.0)
 		elif t3.playing and _tarp_target <= -59.0 and t3.volume_db <= -59.0:
 			t3.stop()
+
+func _layer(p: AudioStreamPlayer, amount: float, base_db: float) -> void:
+	if amount < 0.01:
+		p.volume_db = -60.0
+		if p.playing and _rain_goal <= 0.0:
+			p.stop()
+		return
+	p.volume_db = base_db + linear_to_db(amount)
 
 func _stop_if_silent(p: AudioStreamPlayer, target: float) -> void:
 	if p.playing and target <= -59.0 and p.volume_db <= -59.0:
 		p.stop()
 
 # ---- public ------------------------------------------------------------------------------
-func rain(on: bool, gain_db: float = -9.0) -> void:
-	_rain_target = gain_db if on else -60.0
-	_tarp_target = gain_db + 3.0 if on else -60.0
-	if on and not _rain.playing:
-		_rain.stream = _stream("rain")
-		_rain.play()
+## Old on/off switch, kept for the callers that only need "rain" or "no rain".
+func rain(on: bool, _gain_db: float = -9.0) -> void:
+	rain_to(0.6 if on else 0.0, 10.0 if on else 3.0)
+
+## Move the rain sound to `level` (0 dry .. 1 downpour) over `seconds`. Call it again later to swell it:
+## rain_to(0.2, 10) then rain_to(0.85, 20) is a drizzle that grows into heavy rain.
+func rain_to(level: float, seconds: float = 8.0) -> void:
+	_rain_goal = clampf(level, 0.0, 1.0)
+	_rain_rate = absf(_rain_goal - _rain_level) / maxf(seconds, 0.1)
+	if _rain_goal > 0.0:
+		if _drizzle.stream == null:
+			_drizzle.stream = _stream("drizzle")
+			_rain.stream = _stream("rain")
+			_heavy.stream = _stream("heavy")
+		for p in [_drizzle, _rain, _heavy]:
+			if not (p as AudioStreamPlayer).playing:
+				(p as AudioStreamPlayer).play()
 
 func market(on: bool, gain_db: float = -16.0) -> void:
 	_murmur_target = gain_db if on else -60.0
@@ -76,15 +144,17 @@ func play(name: String, gain_db: float = -6.0, pitch: float = 1.0) -> void:
 			return
 
 ## A looping sound fixed in the world: loud close up, fading with distance. `parent` must be in the tree.
-func spawn_3d(parent: Node, pos: Vector3, name: String, gain_db: float, autoplay: bool = true) -> AudioStreamPlayer3D:
+func spawn_3d(parent: Node, pos: Vector3, name: String, gain_db: float, autoplay: bool = true, max_dist: float = 26.0, unit: float = 3.0) -> AudioStreamPlayer3D:
 	var s := _stream(name)
 	if s == null:
 		return null
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.volume_db = gain_db
-	p.unit_size = 3.0
-	p.max_distance = 26.0
+	p.unit_size = unit
+	p.max_distance = max_dist
+	p.attenuation_filter_cutoff_hz = 4000.0   # farther away also means a little more muffled
+	p.bus = "Ambient"
 	parent.add_child(p)
 	p.global_position = pos
 	if autoplay:
@@ -107,7 +177,7 @@ func set_tarps(players: Array) -> void:
 ## One footstep: tap on the pavement, scuff on the road, splash on the wet road.
 func step(on_pavement: bool) -> void:
 	var n := "step_pave" if on_pavement else ("step_wet" if _rain_target > -59.0 else "step_road")
-	play(n, -16.0, randf_range(0.9, 1.1))
+	play(n, randf_range(-23.0, -20.0), randf_range(0.92, 1.1))
 
 # ---- generation ---------------------------------------------------------------------------
 func _stream(name: String) -> AudioStreamWAV:
@@ -116,6 +186,9 @@ func _stream(name: String) -> AudioStreamWAV:
 	var s: AudioStreamWAV = null
 	match name:
 		"rain": s = _make_rain()
+		"drizzle": s = _make_drizzle()
+		"heavy": s = _make_heavy()
+		"radio": s = _make_radio()
 		"murmur": s = _make_murmur()
 		"click": s = _make_tone([900.0], 0.05, 0.35, 40.0)
 		"chime": s = _make_tone([784.0, 1175.0, 1568.0], 0.55, 0.3, 5.0, 0.07)
@@ -125,9 +198,12 @@ func _stream(name: String) -> AudioStreamWAV:
 		"thunder": s = _make_rumble()
 		"honk": s = _make_tone([392.0, 466.0], 0.42, 0.45, 2.2)
 		"tarp": s = _make_patter()
-		"step_pave": s = _make_step(0.07, 0.45, 55.0, 0.5)
-		"step_road": s = _make_step(0.10, 0.30, 32.0, 0.2)
-		"step_wet": s = _make_step(0.16, 0.50, 18.0, 0.7)
+		"step_pave": s = _make_step(0.06, 0.34, 60.0, 0.4)
+		"step_road": s = _make_step(0.09, 0.24, 34.0, 0.2)
+		"step_wet": s = _make_step(0.14, 0.38, 20.0, 0.6)
+		_:
+			if name.begins_with("blip"):
+				s = _make_blip(150.0 + float(int(name.substr(4))) * 28.0)
 	if s != null:
 		_cache[name] = s
 	return s
@@ -243,3 +319,148 @@ func _make_rumble() -> AudioStreamWAV:
 		lp += (rng.randf_range(-1.0, 1.0) - lp) * 0.02
 		out[i] = lp * 5.0 * exp(-1.4 * t) * minf(1.0, t * 12.0)
 	return _wav(out, false)
+
+## Fold the tail of a freshly made loop into its head so the loop point has no click.
+func _seam(raw: PackedFloat32Array, fade: int) -> PackedFloat32Array:
+	var n: int = raw.size() - fade
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		out[i] = raw[i]
+	for i in fade:
+		var a: float = float(i) / float(fade)
+		out[i] = raw[i] * a + raw[n + i] * (1.0 - a)
+	return out
+
+## The start of rain: a soft hiss with small, sparse drops. Quiet on purpose.
+func _make_drizzle() -> AudioStreamWAV:
+	var fade: int = RATE / 5
+	var n: int = RATE * 4 + fade
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23
+	var lp := 0.0
+	var tick := 0.0
+	var ring := 0.0
+	for i in n:
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += (white - lp) * 0.22
+		if rng.randf() < 0.0011:
+			tick = rng.randf_range(0.25, 0.8)
+			ring = rng.randf_range(0.0, TAU)
+		tick *= 0.9965
+		ring += 0.55
+		out[i] = (lp * 0.16 + (white - lp) * tick * 0.35 + sin(ring) * tick * tick * 0.12) * 1.6
+	return _wav(_seam(out, fade), true)
+
+## Steady downpour: dense noise, a low body, and a faint rumble under it.
+func _make_heavy() -> AudioStreamWAV:
+	var fade: int = RATE / 5
+	var n: int = RATE * 4 + fade
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41
+	var lp := 0.0
+	var lp2 := 0.0
+	var lp3 := 0.0
+	var splat := 0.0
+	for i in n:
+		var white := rng.randf_range(-1.0, 1.0)
+		lp += (white - lp) * 0.5
+		lp2 += (lp - lp2) * 0.07
+		lp3 += (white - lp3) * 0.006
+		if rng.randf() < 0.012:
+			splat = rng.randf_range(0.3, 0.9)
+		splat *= 0.985
+		out[i] = (lp * 0.42 + lp2 * 1.1 + lp3 * 3.0 + (white - lp) * splat * 0.3) * 0.55
+	return _wav(_seam(out, fade), true)
+
+## A short, voiced "bleep" for one letter of a citizen's speech. `f` is their pitch.
+func _make_blip(f: float) -> AudioStreamWAV:
+	var n: int = int(RATE * 0.06)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for i in n:
+		var t: float = float(i) / RATE
+		var vib: float = 1.0 + 0.02 * sin(TAU * 38.0 * t)
+		var w: float = sin(TAU * f * vib * t) + 0.5 * sin(TAU * 2.0 * f * vib * t) + 0.22 * sin(TAU * 3.0 * f * vib * t)
+		out[i] = w * exp(-30.0 * t) * minf(1.0, t * 260.0) * 0.28
+	return _wav(out, false)
+
+## One letter of speech: pitch depends on who is talking, so each citizen sounds a little different.
+func blip(who: String) -> void:
+	play("blip%d" % (absi(who.hash()) % 7), -26.0, randf_range(0.93, 1.1))
+
+## A tinny little radio tune, original, in a minor raga-like scale, with a dhol-ish beat.
+## Played through a thin filter so it sounds like an old speaker at the auto stand.
+func _make_radio() -> AudioStreamWAV:
+	var fade: int = RATE / 10
+	var secs: int = 6
+	var n: int = RATE * secs + fade
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	var scale: Array[int] = [0, 1, 4, 5, 7, 8, 11, 12]   # Bhairav-like: flat 2nd and 6th
+	var base: float = 220.0
+	var note_len: float = 0.25
+	var deg: int = 0
+	var notes: Array[float] = []
+	for k in int(secs / note_len):
+		deg = clampi(deg + rng.randi_range(-2, 2), 0, scale.size() - 1)
+		if k % 8 == 7:
+			deg = 0                                         # come home at the end of each phrase
+		notes.append(base * pow(2.0, float(scale[deg]) / 12.0))
+	for i in n:
+		var t: float = float(i) / RATE
+		var k: int = int(t / note_len) % notes.size()
+		var nt: float = fmod(t, note_len)
+		var f: float = notes[k]
+		var env: float = exp(-5.0 * nt) * minf(1.0, nt * 300.0)
+		var lead: float = (sin(TAU * f * t) + 0.45 * sin(TAU * 3.0 * f * t) + 0.2 * sin(TAU * 5.0 * f * t)) * env * 0.3
+		var bt: float = fmod(t, note_len * 2.0)
+		var kick: float = sin(TAU * (70.0 + 90.0 * exp(-30.0 * bt)) * bt) * exp(-12.0 * bt) * 0.5
+		var tap: float = rng.randf_range(-1.0, 1.0) * exp(-60.0 * fmod(t + note_len, note_len * 2.0)) * 0.15
+		out[i] = lead + kick + tap
+	# thin it out like a cheap speaker: cut the bass and the very top, add a little crackle
+	var lo := 0.0
+	var hi := 0.0
+	for i in n:
+		lo += (out[i] - lo) * 0.18
+		hi += (lo - hi) * 0.02
+		out[i] = (lo - hi) * 1.15 + rng.randf_range(-1.0, 1.0) * 0.012
+	return _wav(_seam(out, fade), true)
+
+# ---- voice clips (made by tools/make_voices.py; nothing happens if a clip is missing) ----------------
+static func voice_key(text: String) -> String:
+	return text.md5_text().substr(0, 10)
+
+## The clip for exactly this line, or null.
+func voice_stream(text: String) -> AudioStream:
+	var key: String = voice_key(text)
+	if _voice_cache.has(key):
+		return _voice_cache[key]
+	var path: String = VOICE_DIR + key + ".mp3"
+	var st: AudioStream = null
+	if ResourceLoader.exists(path):
+		st = load(path) as AudioStream
+	_voice_cache[key] = st
+	return st
+
+func has_voice(text: String) -> bool:
+	return voice_stream(text) != null
+
+## Say a line out loud (the dialogue card). Returns false if there is no clip for it.
+func play_voice(text: String) -> bool:
+	var st: AudioStream = voice_stream(text)
+	if st == null:
+		return false
+	_voice.stream = st
+	_voice.play()
+	return true
+
+func stop_voice() -> void:
+	if _voice != null:
+		_voice.stop()

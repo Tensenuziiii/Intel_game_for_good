@@ -49,6 +49,10 @@
         "Namaskara, saar! Come, come. Take a little jasmine for your house?",
         "Hello, hello, amma. Ask me anything, I am here all day with my flowers."
       ],
+      "barks": [
+        "Mallige, mallige! Fresh jasmine, two for ten, two for ten!",
+        "After the rain, no customers. Flowers don't wait."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_waste_near_drains",
@@ -99,6 +103,10 @@
         "Hello, saar! Auto? No? Okay, okay, we can just talk. What do you want to ask?",
         "Namaskara. I am only waiting for passengers, so ask me anything."
       ],
+      "barks": [
+        "Auto, auto! Shivajinagar, Majestic, auto!",
+        "Same corner, every evening, one hour gone."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_waste_near_drains",
@@ -147,6 +155,10 @@
       "greetings": [
         "Namaskara, saar! Tomato, beans, fresh-fresh. Or you want to just talk?",
         "Hello, hello. Ask whatever you like, saar. Business is slow anyway."
+      ],
+      "barks": [
+        "Tomato, beans, carrot! Fresh-fresh, come, come!",
+        "The rotten ones, where to throw? There is no bin here."
       ],
       "clue_reactions": [
         {

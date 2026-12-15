@@ -49,6 +49,10 @@
         "Namaskara, saar. I am in the middle of work, but you can ask.",
         "Hello, amma. We are here from early morning, ask me what you want."
       ],
+      "barks": [
+        "Make way, please, make way!",
+        "By eight there is a mountain, and the next pickup is much later."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_one_bin",
@@ -92,6 +96,10 @@
       "greetings": [
         "Namaskara, saar! Tomato, beans, fresh-fresh. Or you want to just talk?",
         "Hello, hello. Ask whatever you like, saar. Business is slow anyway."
+      ],
+      "barks": [
+        "Cabbage, cauliflower! Fresh-fresh, two for ten!",
+        "One bin only, and it is full by eight."
       ],
       "clue_reactions": [
         {
@@ -137,6 +145,10 @@
         "Salaam, saar. Welcome. The flowers are coming in, but ask me anything.",
         "Hello, hello. Busy morning, but tell me what you want to know."
       ],
+      "barks": [
+        "Roses, marigold, wholesale rate! Come, come!",
+        "After a festival, sacks and sacks of flowers are thrown."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_mixed_rejected",
@@ -180,6 +192,10 @@
       "greetings": [
         "Hello, saar. Long drive today. What do you want to ask?",
         "Namaskara. I have a load to deliver, so ask quickly."
+      ],
+      "barks": [
+        "Hold on, hold on, truck reversing!",
+        "One trip takes hours. More waste, more trips."
       ],
       "clue_reactions": [
         {

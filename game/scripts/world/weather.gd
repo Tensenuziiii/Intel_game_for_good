@@ -129,11 +129,25 @@ static func rain_on(ctx: Node, refs: Dictionary, on: bool, seconds: float = 6.0,
 		(sp as GPUParticles3D).emitting = on
 		if on:
 			(sp as GPUParticles3D).amount_ratio = intensity
-	Sfx.rain(on, -10.0)
+	# The sound never jumps: it fades in over at least ~12 s as a soft drizzle, and fades out slowly.
+	if on:
+		Sfx.rain_to(intensity * 0.65, maxf(seconds * 2.0, 12.0))
+	else:
+		Sfx.rain_to(0.0, maxf(seconds, 6.0))
 	var tw := ctx.create_tween()
 	var from := 0.0 if on else 1.0
 	var to := 1.0 if on else 0.0
 	tw.tween_method(func(a: float) -> void: Street.apply_rain_mood(refs, a), from, to, float(refs.get("rain_tween", seconds)))
+
+## After `delay` seconds, grow the rain (drops and sound together) to `to_intensity` over `seconds`.
+static func _swell_rain(ctx: Node, refs: Dictionary, delay: float, to_intensity: float, seconds: float) -> void:
+	var tw := ctx.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void:
+		var rain: GPUParticles3D = refs.get("rain")
+		if rain != null and rain.emitting:   # skip if the rain was already switched off
+			Sfx.rain_to(to_intensity, seconds)
+			ctx.create_tween().tween_property(rain, "amount_ratio", to_intensity, seconds))
 
 ## Runs one event effect. Returns {"banner": String, "seen": String}.
 static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
@@ -141,6 +155,7 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 	match effect:
 		"road_floods":
 			rain_on(ctx, refs, true, 6.0, DRIZZLE)
+			_swell_rain(ctx, refs, 12.0, 0.9, 22.0)   # it starts as a drizzle and builds into heavy rain
 			_rise_flood(ctx, refs, 0.0, 16.0)
 			_bring_jam(ctx, refs)
 		"lane_blocked_by_unloading":
