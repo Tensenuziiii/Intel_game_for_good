@@ -96,6 +96,14 @@
           },
           "reveals_clue": {
             "type": "string"
+          },
+          "chart": {
+            "type": "object",
+            "description": "Optional. Opens a small line chart instead of the plain text. {title, x_label, states: [{id, label, needs_event?, needs_requirement?, series: [{label, unit, color, points: [[x, y], ...]}]}]}. All numbers are game data."
+          },
+          "sheets": {
+            "type": "array",
+            "description": "Optional. Opens side-by-side spec sheets. [{title, kind: 'real'|'game', source?, rows: [[label, value], ...], note?}]."
           }
         }
       }
@@ -112,6 +120,18 @@
           "minItems": 1,
           "items": {
             "type": "string"
+          }
+        },
+        "required_any_of": {
+          "type": "array",
+          "description": "Optional groups of clues. The player needs at least ONE clue from each group, in addition to every clue in required_clues.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
           }
         },
         "causes": {
@@ -745,6 +765,15 @@
         },
         "reveals_clue": {
           "type": "string"
+        },
+        "room": {
+          "type": "string",
+          "description": "Optional. A room id (see game/scripts/world/cmr_interiors.gd). The event is armed when its timer runs out but only plays while the player is inside that room."
+        },
+        "clue_delay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Optional. Seconds after the event starts before its clue reaches the notebook (the clue is what the player SEES at the end of the scene)."
         }
       }
     }

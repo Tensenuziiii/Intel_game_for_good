@@ -162,6 +162,14 @@ def check_level(path):
     for clue in level["diagnosis"]["required_clues"]:
         if clue not in revealed:
             errors.append(f"required clue '{clue}' is never revealed by any shard or event")
+    any_of = level["diagnosis"].get("required_any_of", [])
+    plain = set(level["diagnosis"]["required_clues"])
+    for group in any_of:
+        for clue in group:
+            if clue not in revealed:
+                errors.append(f"required_any_of clue '{clue}' is never revealed by any shard or event")
+            if clue in plain:
+                errors.append(f"required_any_of clue '{clue}' is also in required_clues (it would not be a choice)")
 
     # Diagnosis
     correct = [c for c in level["diagnosis"]["causes"] if c["correct"]]
@@ -171,7 +179,7 @@ def check_level(path):
     # Cause chain (optional): the notebook's 3-step builder. A level without it keeps the single pick.
     chain = level["diagnosis"].get("chain_builder")
     if chain is not None:
-        required_clues = set(level["diagnosis"]["required_clues"])
+        required_clues = set(level["diagnosis"]["required_clues"]) | {c for g in any_of for c in g}
         for step in ("bottleneck", "symptom"):
             block = chain.get(step)
             if not block or not block.get("prompt") or not block.get("options"):

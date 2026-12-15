@@ -302,7 +302,10 @@ func _prepare_clues() -> void:
 		var tag := str(v.get("reveals_tag", ""))
 		if tag != "":
 			clue_info[tag] = {"id": tag, "label": "Tagged: " + str(v.get("label", UI.pretty(tag))).to_lower(), "text": str(v.get("note", "")), "source": "What you saw"}
-	for cid3 in level.get("diagnosis", {}).get("required_clues", []):
+	var every_required: Array = (level.get("diagnosis", {}).get("required_clues", []) as Array).duplicate()
+	for grp in level.get("diagnosis", {}).get("required_any_of", []):
+		every_required.append_array(grp)
+	for cid3 in every_required:
 		if not clue_info.has(str(cid3)):
 			clue_info[str(cid3)] = {"id": str(cid3), "label": UI.pretty(str(cid3)), "text": UI.pretty(str(cid3)), "source": "What you saw"}
 
@@ -311,7 +314,8 @@ func _prepare_events() -> void:
 	for ev in level.get("events", []):
 		var trig: Dictionary = ev.get("trigger", {})
 		if str(trig.get("type", "")) == "timer":
-			events.append({"id": str(ev["id"]), "at": float(trig.get("seconds", 60)), "effect": str(ev.get("effect", "")), "clue": str(ev.get("reveals_clue", "")), "fired": false})
+			events.append({"id": str(ev["id"]), "at": float(trig.get("seconds", 60)), "effect": str(ev.get("effect", "")), "clue": str(ev.get("reveals_clue", "")), "fired": false,
+				"room": str(ev.get("room", "")), "clue_delay": float(ev.get("clue_delay", 0.0))})
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 	if Settings.vary_rain and Settings.ai_enabled:
 		_apply_seed()
@@ -500,7 +504,20 @@ func _clock_running() -> bool:
 func _check_events() -> void:
 	for ev in events:
 		if not ev["fired"] and elapsed >= float(ev["at"]):
+			# an event tied to a room waits (armed) until the player is inside it, so they always see it
+			if str(ev.get("room", "")) != "" and not _player_in_room(str(ev["room"])):
+				ev["armed_hint"] = true
+				continue
 			_fire_event(ev)
+
+## True when the player stands inside the footprint of an interior room (see CmrInteriorScript.ROOMS).
+func _player_in_room(room_id: String) -> bool:
+	if player == null or not CmrInteriorScript.ROOMS.has(room_id):
+		return false
+	var o: Vector3 = CmrInteriorScript.origin(room_id)
+	var sz: Vector2 = CmrInteriorScript.ROOMS[room_id]["size"]
+	var d: Vector3 = player.global_position - o
+	return absf(d.x) < sz.x * 0.5 and absf(d.z) < sz.y * 0.5
 
 func _fire_event(ev: Dictionary) -> void:
 	ev["fired"] = true
@@ -509,7 +526,12 @@ func _fire_event(ev: Dictionary) -> void:
 	_show_banner(str(info.get("banner", "")))
 	tutorial.trigger("T4")
 	if str(ev["clue"]) != "":
-		_reveal_clue(str(ev["clue"]))
+		var delay := float(ev.get("clue_delay", 0.0))
+		if delay > 0.0:
+			var cid_later := str(ev["clue"])
+			get_tree().create_timer(delay * (0.02 if DisplayServer.get_name() == "headless" else 1.0)).timeout.connect(func() -> void: _reveal_clue(cid_later))
+		else:
+			_reveal_clue(str(ev["clue"]))
 	if lens != null and lens.activate_event(str(ev["id"])) > 0 and not _lens_hinted and not lens.on:
 		_lens_hinted = true
 		_toast("Something is moving out there. Press Q (or right-click) for the Civic Lens.", UI.TEAL)
@@ -540,6 +562,8 @@ func _clock_words(effect: String) -> Array:
 		return ["Period bell in", "Period change", "The bell has rung"]
 	if effect == "lunch_rush_overflow":
 		return ["Lunch break in", "Lunch break", "The courtyard is full"]
+	if effect == "vents_cleaned_retry":
+		return ["Raghu tries again at", "Retry", "The video stuttered again"]
 	if effect == "class_rush_at_gate":
 		return ["Nine o'clock rush in", "Class time", "The rush has come"]
 	return ["Rain expected in", "Monsoon clock", "The rain has come"]
@@ -846,10 +870,7 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 
 # ---- clues -----------------------------------------------------------------------------------------------------
 func _all_required() -> bool:
-	for c in level.get("diagnosis", {}).get("required_clues", []):
-		if not (str(c) in GameState.clues_found):
-			return false
-	return true
+	return Hints.missing_clues(level, GameState.clues_found).is_empty()
 
 func _reveal_clue(clue_id: String) -> void:
 	if not GameState.add_clue(clue_id):

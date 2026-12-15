@@ -1,0 +1,1019 @@
+{
+  "id": "cmr_l3",
+  "society": "it",
+  "title": "The Screen That Gets Hot",
+  "intro_text": "A hot afternoon at CMR Institute of Technology, a quarter past two. A lecture in Block A has stalled again, and the teacher has asked for someone to look at the classroom computer. Nobody will tell you what is wrong, so talk to people, read what the machine says about itself, and keep your eyes open.",
+  "hidden_problem": {
+    "root_cause": "The classroom PC is an old office machine that overheats and has to do all the video work with its main processor. Dust and dried thermal paste keep the heat in, so the chip slows itself down to cool off (thermal throttling). Hardware video decoding is switched off in its settings, so every frame loads the processor cores. And even with the dust cleaned and the setting on, the newer video files used in lectures are in a form its graphics cannot decode in hardware, so the processor runs flat out again and the stutter comes back.",
+    "chain": [
+      "the lecture videos are in a newer video format than the old graphics can decode in hardware",
+      "hardware decoding is also switched off, so the processor cores do all the work",
+      "dust and dried paste keep the heat in the case",
+      "the processor reaches its temperature limit and slows itself down",
+      "the slower processor cannot keep up with the video, so frames are dropped",
+      "cleaning helps for a few minutes, then the same chain starts again"
+    ]
+  },
+  "npcs": [
+    {
+      "id": "prof_anita",
+      "name": "Prof. Anita",
+      "persona": "A computer science teacher in her forties who has complained about this classroom three times. Brisk, a little tired, precise about what she has seen and careful never to guess at causes she cannot check. Speaks in short, clear sentences and will not name a cause she has not seen proven.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "It only happens with video. My slides are fine all afternoon, but a lecture video freezes and stutters after about fifteen minutes. It is worse after lunch.",
+          "reveals_clue": "clue_video_only"
+        },
+        {
+          "id": "s2",
+          "text": "The department has complained three times. Each time somebody comes, it plays well for ten minutes, and then they leave."
+        },
+        {
+          "id": "s3",
+          "text": "Students at the back keep asking me to pause the video. I would like to show it properly once."
+        }
+      ],
+      "will_not_say": [
+        "what is wrong inside the machine",
+        "what machine to buy"
+      ],
+      "scripted_lines": [
+        "Give me a moment, I want to restart the video.",
+        "Slides are fine. It is only the video.",
+        "I have a class in twenty minutes.",
+        "Thank you for coming. The department has asked three times.",
+        "Please do not stand in front of the projector."
+      ],
+      "greetings": [
+        "Hello. You are the person who is going to look at the computer? Good. Ask me anything.",
+        "Come in. The video is on the screen, as you can see."
+      ],
+      "barks": [
+        "Can someone please look at this computer?",
+        "Slides fine, video stutters. Every afternoon."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_phone_fine",
+          "shown": "Divya says the same video plays smoothly on her phone.",
+          "says": "On a phone? Then the file is not the problem, and I should stop blaming my downloads.",
+          "reveals_clue": "link_not_the_file"
+        }
+      ]
+    },
+    {
+      "id": "raghu_tech",
+      "name": "Raghu",
+      "persona": "The lab technician, in his thirties, who looks after every computer in Block A with a screwdriver and a can of compressed air. Practical and a bit defensive, because everyone calls him when a machine misbehaves. Talks about hardware in plain words and says what he has done, not what he thinks it means.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "That fan is very loud after a few minutes, and the vents are full of dust. I cleaned them last term and it is already back.",
+          "reveals_clue": "clue_dusty_loud_fan"
+        },
+        {
+          "id": "s2",
+          "text": "This PC is seven years old. It was an office machine to begin with, it was never meant to play lecture videos."
+        },
+        {
+          "id": "s3",
+          "text": "I can open it and clean it again. It is easy, but I always wonder what the machine itself says when it is hot."
+        }
+      ],
+      "will_not_say": [
+        "what the performance log shows",
+        "which machine to replace it with"
+      ],
+      "scripted_lines": [
+        "Careful, the case is hot to touch.",
+        "I have a screwdriver and a can of air, that is my whole toolbox.",
+        "Twelve labs, one technician. Ask the machine, it is more patient than me.",
+        "Dust, always dust.",
+        "It is an old PC. It does what it can."
+      ],
+      "greetings": [
+        "Hello. If you have come about the computer, I have a lot to say about its fan.",
+        "Ah, finally. Come, ask me, I will not hide anything."
+      ],
+      "barks": [
+        "Fan again... I cleaned it last term.",
+        "Somebody please keep the vents clear."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_log_throttle",
+          "shown": "The log shows the temperature climbing to its limit and the speed falling right after.",
+          "says": "So it was the heat the whole time. The fan was shouting because the machine was slowing itself down.",
+          "reveals_clue": "link_fan_matches_log"
+        },
+        {
+          "when_presented": "clue_phone_fine",
+          "shown": "Divya says the same video plays smoothly on her phone.",
+          "says": "A phone has a small chip just for video. This old PC pushes every frame through its main processor, and that is a lot of heat.",
+          "reveals_clue": "link_phone_has_video_chip"
+        }
+      ]
+    },
+    {
+      "id": "divya_student",
+      "name": "Divya",
+      "persona": "A second-year student who sits at the front of this class. Curious, a bit cheeky, always has her phone out. Tells what she noticed with her own hands and eyes, in everyday words, and never uses technical terms she is not sure of.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "Last week I sat at the front, and the side of the computer was hot to touch. When the video froze, I put my hand there and it was like a hot plate.",
+          "reveals_clue": "clue_hot_to_touch"
+        },
+        {
+          "id": "s2",
+          "text": "The same video plays perfectly on my phone, even in the bus. So it is not the video, I think.",
+          "reveals_clue": "clue_phone_fine"
+        },
+        {
+          "id": "s3",
+          "text": "Everyone at the back has stopped complaining. We just wait for it to catch up."
+        }
+      ],
+      "will_not_say": [
+        "the technical cause",
+        "what the college should buy"
+      ],
+      "scripted_lines": [
+        "Sorry, I was watching the video on my phone to check it. It works.",
+        "It gets hot. Truly, touch the side.",
+        "Please fix it, I want to see the whole lecture once.",
+        "Our class is the one the screen always freezes in.",
+        "I would help, but I only know phones."
+      ],
+      "greetings": [
+        "Hi. You are here about the computer? It gets super hot, I can show you.",
+        "Oh good, somebody is finally looking at it."
+      ],
+      "barks": [
+        "It froze again!",
+        "Touch the side of the computer. Hot!"
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_dusty_loud_fan",
+          "shown": "Raghu says the vents are full of dust and the fan is very loud.",
+          "says": "That explains why it is a hot plate. Dust must be like a blanket on it.",
+          "reveals_clue": "link_hot_side_dust"
+        }
+      ]
+    },
+    {
+      "id": "prakash_purchase",
+      "name": "Mr. Prakash",
+      "persona": "The purchase officer, in his fifties, who spends the college's money carefully and has been blamed for it often. Courteous, a little guarded, answers with dates and rules. Will tell you what he is allowed to buy and when, but never offers a price or an opinion on a machine before he has seen the evidence.",
+      "knowledge_shards": [
+        {
+          "id": "s1",
+          "text": "That PC is out of warranty and it is not in this year's replacement plan. A new machine needs a reason I can write down.",
+          "reveals_clue": "clue_old_out_of_plan"
+        },
+        {
+          "id": "s2",
+          "text": "I have three quotes on my desk from the last round. I can show them, but I do not know which kind of machine fits this problem."
+        },
+        {
+          "id": "s3",
+          "text": "Every year somebody asks me for the biggest machine on the list. It is usually not the one that is needed."
+        }
+      ],
+      "will_not_say": [
+        "prices of the other machines",
+        "which quote is best"
+      ],
+      "scripted_lines": [
+        "Everything I buy has to have a reason on paper.",
+        "The quotes are on my desk, you may read them.",
+        "I am not allowed to buy because someone is cross.",
+        "Please keep the quotes in the order you found them.",
+        "Budget is limited, as always."
+      ],
+      "greetings": [
+        "Good afternoon. I handle the purchases. Please ask, and I will tell you what I can.",
+        "Hello. You are looking at the classroom machine, I hear."
+      ],
+      "barks": [
+        "Three quotes, one budget.",
+        "Reasons on paper, please."
+      ],
+      "clue_reactions": [
+        {
+          "when_presented": "clue_clean_then_back",
+          "shown": "Raghu cleaned the vents and the video stuttered again a few minutes later.",
+          "says": "So a clean-up is only a pause. That is a reason I can write down, which is more than I had this morning.",
+          "reveals_clue": "link_cleaning_only_a_pause"
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "vents_retry",
+      "trigger": {
+        "type": "timer",
+        "seconds": 180
+      },
+      "effect": "vents_cleaned_retry",
+      "reveals_clue": "clue_clean_then_back",
+      "room": "classrooms",
+      "clue_delay": 12
+    }
+  ],
+  "stations": [
+    {
+      "id": "pc_log",
+      "name": "The PC's performance log",
+      "prompt": "Read the performance log",
+      "text": "Performance log, last video: the processor's temperature climbs from 48 to 95 degrees in about twenty-five minutes. When it reaches its limit, its speed drops to half, and the video drops from 24 frames a second to 9. (Game data.)",
+      "reveals_clue": "clue_log_throttle",
+      "chart": {
+        "title": "What the PC says about itself while the video plays",
+        "x_label": "minutes into the video",
+        "states": [
+          {
+            "id": "found",
+            "label": "As found",
+            "series": [
+              {
+                "label": "Temperature",
+                "unit": "degrees C (game data)",
+                "color": "ff8a6a",
+                "points": [
+                  [
+                    0,
+                    48
+                  ],
+                  [
+                    5,
+                    58
+                  ],
+                  [
+                    10,
+                    71
+                  ],
+                  [
+                    15,
+                    84
+                  ],
+                  [
+                    20,
+                    94
+                  ],
+                  [
+                    25,
+                    95
+                  ],
+                  [
+                    30,
+                    95
+                  ]
+                ]
+              },
+              {
+                "label": "Clock speed",
+                "unit": "% of full speed (game data)",
+                "color": "7fb6d8",
+                "points": [
+                  [
+                    0,
+                    100
+                  ],
+                  [
+                    5,
+                    100
+                  ],
+                  [
+                    10,
+                    100
+                  ],
+                  [
+                    15,
+                    92
+                  ],
+                  [
+                    20,
+                    58
+                  ],
+                  [
+                    25,
+                    52
+                  ],
+                  [
+                    30,
+                    50
+                  ]
+                ]
+              },
+              {
+                "label": "Video frames",
+                "unit": "frames per second (game data)",
+                "color": "8ae3a8",
+                "points": [
+                  [
+                    0,
+                    24
+                  ],
+                  [
+                    5,
+                    24
+                  ],
+                  [
+                    10,
+                    24
+                  ],
+                  [
+                    15,
+                    22
+                  ],
+                  [
+                    20,
+                    11
+                  ],
+                  [
+                    25,
+                    9
+                  ],
+                  [
+                    30,
+                    9
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "cleaned",
+            "label": "After Raghu's clean-up",
+            "needs_event": "vents_retry",
+            "series": [
+              {
+                "label": "Temperature",
+                "unit": "degrees C (game data)",
+                "color": "ff8a6a",
+                "points": [
+                  [
+                    0,
+                    44
+                  ],
+                  [
+                    5,
+                    50
+                  ],
+                  [
+                    10,
+                    58
+                  ],
+                  [
+                    15,
+                    68
+                  ],
+                  [
+                    20,
+                    82
+                  ],
+                  [
+                    25,
+                    94
+                  ],
+                  [
+                    30,
+                    95
+                  ]
+                ]
+              },
+              {
+                "label": "Clock speed",
+                "unit": "% of full speed (game data)",
+                "color": "7fb6d8",
+                "points": [
+                  [
+                    0,
+                    100
+                  ],
+                  [
+                    5,
+                    100
+                  ],
+                  [
+                    10,
+                    100
+                  ],
+                  [
+                    15,
+                    100
+                  ],
+                  [
+                    20,
+                    95
+                  ],
+                  [
+                    25,
+                    56
+                  ],
+                  [
+                    30,
+                    52
+                  ]
+                ]
+              },
+              {
+                "label": "Video frames",
+                "unit": "frames per second (game data)",
+                "color": "8ae3a8",
+                "points": [
+                  [
+                    0,
+                    24
+                  ],
+                  [
+                    5,
+                    24
+                  ],
+                  [
+                    10,
+                    24
+                  ],
+                  [
+                    15,
+                    24
+                  ],
+                  [
+                    20,
+                    22
+                  ],
+                  [
+                    25,
+                    10
+                  ],
+                  [
+                    30,
+                    9
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "fixed",
+            "label": "After your plan",
+            "needs_requirement": "r3",
+            "series": [
+              {
+                "label": "Temperature",
+                "unit": "degrees C (game data)",
+                "color": "ff8a6a",
+                "points": [
+                  [
+                    0,
+                    42
+                  ],
+                  [
+                    5,
+                    46
+                  ],
+                  [
+                    10,
+                    48
+                  ],
+                  [
+                    15,
+                    49
+                  ],
+                  [
+                    20,
+                    50
+                  ],
+                  [
+                    25,
+                    50
+                  ],
+                  [
+                    30,
+                    50
+                  ]
+                ]
+              },
+              {
+                "label": "Clock speed",
+                "unit": "% of full speed (game data)",
+                "color": "7fb6d8",
+                "points": [
+                  [
+                    0,
+                    100
+                  ],
+                  [
+                    5,
+                    100
+                  ],
+                  [
+                    10,
+                    100
+                  ],
+                  [
+                    15,
+                    100
+                  ],
+                  [
+                    20,
+                    100
+                  ],
+                  [
+                    25,
+                    100
+                  ],
+                  [
+                    30,
+                    100
+                  ]
+                ]
+              },
+              {
+                "label": "Video frames",
+                "unit": "frames per second (game data)",
+                "color": "8ae3a8",
+                "points": [
+                  [
+                    0,
+                    24
+                  ],
+                  [
+                    5,
+                    24
+                  ],
+                  [
+                    10,
+                    24
+                  ],
+                  [
+                    15,
+                    24
+                  ],
+                  [
+                    20,
+                    24
+                  ],
+                  [
+                    25,
+                    24
+                  ],
+                  [
+                    30,
+                    24
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "purchase_quotes",
+      "name": "Mr. Prakash's three quotes",
+      "prompt": "Read the quotes",
+      "text": "Three quotes from the last purchase round: an Intel Core Ultra PC with built-in graphics, a gaming tower with a big graphics card, and the cheapest office PC. Each sheet says what the machine is, not whether it fits.",
+      "reveals_clue": "clue_spec_sheets",
+      "sheets": [
+        {
+          "title": "Intel Core Ultra 7 155H PC",
+          "kind": "real",
+          "source": "Intel product page and Intel Core Ultra datasheet (see content/facts/cmr_l3_facts.md)",
+          "rows": [
+            [
+              "Processor cores",
+              "6 performance + 8 efficient + 2 low-power efficient"
+            ],
+            [
+              "Cache",
+              "24 MB"
+            ],
+            [
+              "Base power",
+              "28 W"
+            ],
+            [
+              "Graphics",
+              "Intel Arc graphics, 8 Xe-cores"
+            ],
+            [
+              "Hardware video decode",
+              "MPEG2, AVC, HEVC, VP9, JPEG, AV1"
+            ],
+            [
+              "AI engine (NPU)",
+              "Intel AI Boost, 11 TOPS (Int8)"
+            ]
+          ],
+          "note": "Video is decoded by the graphics hardware, so the processor cores are free for other work. The NPU is on the chip, but this classroom does not need it."
+        },
+        {
+          "title": "Gaming tower with a big graphics card",
+          "kind": "game",
+          "source": "Game data, not a real product",
+          "rows": [
+            [
+              "Processor",
+              "High-power desktop processor"
+            ],
+            [
+              "Graphics",
+              "Separate large graphics card"
+            ],
+            [
+              "Power supply",
+              "650 W"
+            ],
+            [
+              "Heat output",
+              "High: three loud fans"
+            ],
+            [
+              "Price",
+              "Very high (game data)"
+            ]
+          ],
+          "note": "A lot of machine for a lecture video, and it makes more heat, not less."
+        },
+        {
+          "title": "Cheapest office PC",
+          "kind": "game",
+          "source": "Game data, not a real product",
+          "rows": [
+            [
+              "Processor",
+              "Entry office processor"
+            ],
+            [
+              "Graphics",
+              "Basic built-in graphics"
+            ],
+            [
+              "Video decode",
+              "Older formats only"
+            ],
+            [
+              "Heat output",
+              "Low, but runs flat out on video"
+            ],
+            [
+              "Price",
+              "Lowest (game data)"
+            ]
+          ],
+          "note": "Cheap, but it has the same kind of limits as the machine it would replace."
+        }
+      ]
+    }
+  ],
+  "diagnosis": {
+    "required_clues": [
+      "clue_log_throttle",
+      "clue_clean_then_back"
+    ],
+    "required_any_of": [
+      [
+        "clue_video_only",
+        "clue_phone_fine"
+      ]
+    ],
+    "causes": [
+      {
+        "id": "old_pc_overheats_on_video",
+        "label": "An old PC does all the video work with its main processor and overheats, and dust makes it worse",
+        "correct": true
+      },
+      {
+        "id": "projector_fault",
+        "label": "The projector or its bulb is faulty",
+        "correct": false
+      },
+      {
+        "id": "slow_wifi",
+        "label": "The Wi-Fi is too slow for streaming",
+        "correct": false
+      },
+      {
+        "id": "bad_video_files",
+        "label": "The video files are corrupted",
+        "correct": false
+      }
+    ],
+    "chain_builder": {
+      "bottleneck": {
+        "prompt": "Because of that cause, what is the bottleneck inside the machine?",
+        "options": [
+          {
+            "id": "cpu_flat_out_hot",
+            "label": "The processor is flat out and cannot shed its heat, so it slows itself down",
+            "correct": true,
+            "clue": "clue_log_throttle"
+          },
+          {
+            "id": "not_enough_storage",
+            "label": "The disk is too full to read the video",
+            "correct": false
+          },
+          {
+            "id": "screen_too_dim",
+            "label": "The screen is too dim to show the video",
+            "correct": false
+          }
+        ]
+      },
+      "symptom": {
+        "prompt": "What do the teacher and the students actually see?",
+        "options": [
+          {
+            "id": "freezes_after_cleaning",
+            "label": "The video freezes and stutters after a while, even right after a clean-up",
+            "correct": true,
+            "clue": "clue_clean_then_back"
+          },
+          {
+            "id": "no_picture",
+            "label": "No picture at all on the projector",
+            "correct": false
+          },
+          {
+            "id": "no_sound",
+            "label": "The sound is missing from every video",
+            "correct": false
+          }
+        ]
+      }
+    }
+  },
+  "solution": {
+    "budget": 6,
+    "zones": [
+      "teacher_pc",
+      "classroom",
+      "purchase_office"
+    ],
+    "cards": [
+      {
+        "id": "clean_vents_paste",
+        "label": "Clean the vents and renew the thermal paste",
+        "cost": 1
+      },
+      {
+        "id": "enable_hw_decode",
+        "label": "Update the drivers and turn on hardware video decoding",
+        "cost": 1
+      },
+      {
+        "id": "replace_with_intel_pc",
+        "label": "Replace this PC with an Intel Core Ultra PC",
+        "cost": 4
+      },
+      {
+        "id": "brighter_projector",
+        "label": "Buy a brighter projector",
+        "cost": 3,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The picture is brighter for the first few minutes of the lecture.",
+          "evening_peak": "The video still freezes after about fifteen minutes, now in a brighter picture.",
+          "relief": 0.2,
+          "relief_until": 14,
+          "rebound": 0.2
+        }
+      },
+      {
+        "id": "add_air_conditioner",
+        "label": "Add an air-conditioner to the room",
+        "cost": 3,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The room is cooler and the students are more comfortable.",
+          "evening_peak": "The chip inside the case still heats up and throttles. The cool room is not where the heat is stuck.",
+          "relief": 0.3,
+          "relief_until": 15,
+          "rebound": 0.3
+        }
+      },
+      {
+        "id": "gaming_tower",
+        "label": "Buy a gaming tower with a big graphics card",
+        "cost": 6,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "The video runs without stutter for the first lecture.",
+          "evening_peak": "The tower pushes out far more heat, the fans are loud enough to stop the lecture, and the bill leaves nothing for anything else.",
+          "relief": 0.5,
+          "relief_until": 14,
+          "rebound": 0.4
+        }
+      },
+      {
+        "id": "cheapest_office_pc",
+        "label": "Buy the cheapest office PC",
+        "cost": 2,
+        "decoy": true,
+        "decoy_behavior": {
+          "short_term": "A newer-looking machine sits on the desk and the first video plays.",
+          "evening_peak": "It has the same kind of limits as the old one, so the processor runs flat out again and the stutter comes back.",
+          "relief": 0.3,
+          "relief_until": 13,
+          "rebound": 0.35
+        }
+      }
+    ],
+    "requirements": [
+      {
+        "id": "r1",
+        "text": "The processor can shed its heat, so it does not have to slow itself down",
+        "rule": {
+          "card": "clean_vents_paste",
+          "zone": "teacher_pc"
+        }
+      },
+      {
+        "id": "r2",
+        "text": "Video decoding is done by the graphics hardware where it can be, not by every processor core",
+        "rule": {
+          "card": "enable_hw_decode",
+          "zone": "teacher_pc"
+        }
+      },
+      {
+        "id": "r3",
+        "text": "The machine can decode the newer lecture videos in hardware and stay cool",
+        "rule": {
+          "card": "replace_with_intel_pc",
+          "zone": "purchase_office"
+        }
+      }
+    ],
+    "ripple": {
+      "zone_stress": {
+        "teacher_pc": {
+          "peaks": [
+            [
+              11,
+              45
+            ],
+            [
+              14,
+              90
+            ]
+          ]
+        },
+        "classroom": {
+          "peaks": [
+            [
+              10,
+              35
+            ],
+            [
+              14,
+              75
+            ]
+          ]
+        },
+        "purchase_office": {
+          "peaks": [
+            [
+              10,
+              20
+            ],
+            [
+              15,
+              35
+            ]
+          ]
+        }
+      },
+      "zone_links": [
+        {
+          "from": "purchase_office",
+          "to": "teacher_pc",
+          "weight": 0.5,
+          "lag_hours": 0,
+          "why": "What gets bought decides what machine the teacher has."
+        },
+        {
+          "from": "teacher_pc",
+          "to": "classroom",
+          "weight": 0.8,
+          "lag_hours": 0,
+          "why": "A hot machine drops frames in front of the whole class."
+        }
+      ]
+    },
+    "counter_arguments": [
+      {
+        "npc_id": "prof_anita",
+        "kind": "decoy",
+        "card": "brighter_projector",
+        "says": "A brighter picture of a frozen video is still a frozen video."
+      },
+      {
+        "npc_id": "raghu_tech",
+        "kind": "decoy",
+        "card": "add_air_conditioner",
+        "says": "The room is not where it is hot, the heat is stuck inside that little case."
+      },
+      {
+        "npc_id": "prakash_purchase",
+        "kind": "decoy",
+        "card": "gaming_tower",
+        "says": "A machine that big would eat the whole of my money and still heat the room."
+      },
+      {
+        "npc_id": "prakash_purchase",
+        "kind": "decoy",
+        "card": "cheapest_office_pc",
+        "says": "Cheapest is easy to approve, but it is the same kind of machine we already have."
+      },
+      {
+        "npc_id": "raghu_tech",
+        "kind": "wrong_zone",
+        "card": "clean_vents_paste",
+        "says": "I can only clean the machine that is in front of me, not a quote on a desk."
+      },
+      {
+        "npc_id": "raghu_tech",
+        "kind": "wrong_zone",
+        "card": "enable_hw_decode",
+        "says": "That is a setting inside the machine, it does nothing from somewhere else."
+      },
+      {
+        "npc_id": "prakash_purchase",
+        "kind": "wrong_zone",
+        "card": "replace_with_intel_pc",
+        "says": "A new machine is ordered at my desk, nobody can buy one from the classroom."
+      }
+    ]
+  },
+  "scoring": {
+    "x": 100,
+    "y": 150,
+    "z": 250,
+    "unlock_next_at": 400
+  },
+  "real_world_card": {
+    "text": "Computers protect themselves from heat. Intel says each of its processors has a maximum temperature, and when the chip reaches it, its own thermal controls cut power and clock speed; if that is not enough, it shuts down. Dust and dried paste make a chip reach that limit sooner. Intel's Core Ultra processors also have graphics hardware that decodes common video formats (AVC, HEVC, VP9 and AV1) in dedicated hardware, so the processor cores are free for other work. Intel says its Thread Director places work on the right kind of core. The college's real systems are not described here; the PC, the quotes and the numbers on the chart are made up for the game.",
+    "source": "Intel, Intel Core Ultra Processor Datasheet Volume 1, 'Hardware Accelerated Video Decode' and 'Intel Thread Director', https://edc.intel.com/content/www/us/en/design/products/platforms/details/meteor-lake-u-p/core-ultra-processor-datasheet-volume-1-of-2/hardware-accelerated-video-decode/ ; Intel, 'Information about Temperature for Intel Processors', https://www.intel.com/content/www/us/en/support/articles/000005597.html ; Intel product page for the Core Ultra 7 155H, https://www.intel.com/content/www/us/en/products/sku/236847/specifications.html"
+  },
+  "world_effects": [
+    {
+      "requirement": "r1",
+      "card": "clean_vents_paste",
+      "zone": "teacher_pc",
+      "hide_props": [
+        "dusty_vents"
+      ],
+      "show_props": [
+        "clean_vents"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "The dust is out and the paste is fresh, so the heat can leave the case.",
+      "focus": [
+        303.2,
+        -6.5
+      ]
+    },
+    {
+      "requirement": "r2",
+      "card": "enable_hw_decode",
+      "zone": "teacher_pc",
+      "hide_props": [],
+      "show_props": [
+        "hw_decode_badge"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "Hardware video decoding is on, so older videos no longer load every processor core.",
+      "focus": [
+        303.2,
+        -6.5
+      ]
+    },
+    {
+      "requirement": "r3",
+      "card": "replace_with_intel_pc",
+      "zone": "purchase_office",
+      "hide_props": [
+        "old_office_pc"
+      ],
+      "show_props": [
+        "intel_pc"
+      ],
+      "traffic_flow": "unchanged",
+      "audio": "chime_up",
+      "caption": "The new Intel Core Ultra machine decodes the newer video in hardware and stays cool, so the video plays smoothly.",
+      "focus": [
+        311.5,
+        4.6
+      ]
+    }
+  ]
+}

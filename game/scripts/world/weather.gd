@@ -28,6 +28,7 @@ const DESCRIPTIONS: Dictionary = {
 	"tanker_at_canteen": {"banner": "It's lunch time. A lorry rumbles in.", "seen": "At lunch the canteen taps ran dry. A water tanker backed in beside the canteen, and students lined up with cans while it filled the tank."},
 	"period_bell_crush": {"banner": "The bell rings. Every class lets out at once.", "seen": "When the bell rang, every class let out at the same moment, and a crowd of students packed the one staircase while the lecture screen stalled."},
 	"lunch_rush_overflow": {"banner": "Lunch break. The courtyard fills up.", "seen": "At lunch the queue for the one open counter wound around the courtyard, the bins overflowed, and the portal slowed down for everyone online."},
+	"vents_cleaned_retry": {"banner": "Raghu opens the PC and blows out the dust.", "seen": "Raghu cleaned the dust out of the vents and played the video again. It ran smoothly for a few minutes, then began to stutter again while the PC's fan roared."},
 	"class_rush_at_gate": {"banner": "It's ten to nine. Here comes the rush.", "seen": "Just before nine, a college bus stopped in the lane behind the city bus, and a crowd of students crossed the road between the cars to reach the gate."},
 }
 
@@ -194,6 +195,8 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 			_class_rush(ctx, refs)
 		"tanker_at_canteen":
 			_tanker_arrives(ctx, refs)
+		"vents_cleaned_retry":
+			_vents_retry(ctx, refs)
 		"period_bell_crush":
 			_period_bell(ctx, refs)
 		"lunch_rush_overflow":
@@ -430,6 +433,54 @@ static func _crowd_to(ctx: Node, holder: Node3D, refs: Dictionary, list: Array, 
 			p.walk_amount = 0.0
 			p.rotation.y = Kit.yaw_to(face.x - spot.x, face.z - spot.z)
 			p.freeze())   # standing for good: one mesh instead of eight
+
+## The classroom video: "stutter" (jerky frames, low frame rate), "smooth" (even, 24 fps). Game data, labelled as such.
+static func video_mode(refs: Dictionary, mode: String) -> void:
+	var scr: MeshInstance3D = refs.get("video_screen")
+	if scr != null and scr.material_override is ShaderMaterial:
+		(scr.material_override as ShaderMaterial).set_shader_parameter("jitter", 1.0 if mode == "stutter" else 0.0)
+	var lbl: Label3D = refs.get("video_label")
+	if lbl != null:
+		lbl.text = "VIDEO   9 fps   (game data)" if mode == "stutter" else "VIDEO   24 fps   (game data)"
+		lbl.modulate = Color("ff9a7a") if mode == "stutter" else Color("8ae3a8")
+
+## Raghu cleans the vents and replays the video: it runs well for a few minutes, then the stutter comes back.
+static func _vents_retry(ctx: Node, refs: Dictionary) -> void:
+	var holder: Node3D = refs.get("world")
+	if holder == null:
+		return
+	Sfx.play("chime", -10.0)
+	var vent: Vector3 = refs.get("pc_vent_pos", Vector3.ZERO)
+	# a cloud of dust leaves the vents
+	for k in 16:
+		var puff := Kit.sphere(holder, vent, 0.05 + 0.03 * float(k % 3), Color("8a8478"), 1.0, 6)
+		puff.set_meta("no_merge", true)
+		var dir := Vector3(0.6 + float(k % 4) * 0.12, 0.25 + float(k % 5) * 0.1, -0.35 + float(k % 7) * 0.12)
+		var tw := ctx.create_tween().set_parallel(true)
+		tw.tween_property(puff, "position", vent + dir * 1.4, 2.6).set_delay(float(k) * 0.12)
+		tw.tween_property(puff, "scale", Vector3.ONE * 3.0, 2.6).set_delay(float(k) * 0.12)
+		tw.chain().tween_callback(puff.queue_free)
+	var seq := ctx.create_tween()
+	seq.tween_interval(4.0)
+	seq.tween_callback(func() -> void: video_mode(refs, "smooth"))   # clean and cool: it plays well
+	seq.tween_interval(7.0)
+	seq.tween_callback(func() -> void:
+		var cap: Label3D = refs.get("video_caption")
+		if cap != null:
+			cap.text = "7 minutes later..."
+			cap.visible = true)
+	seq.tween_interval(2.5)
+	seq.tween_callback(func() -> void:
+		video_mode(refs, "stutter")   # the processor is flat out again and slows itself down
+		var cap2: Label3D = refs.get("video_caption")
+		if cap2 != null:
+			cap2.text = "The PC is hot again."
+		Sfx.play("click", -6.0))
+	seq.tween_interval(3.0)
+	seq.tween_callback(func() -> void:
+		var cap3: Label3D = refs.get("video_caption")
+		if cap3 != null:
+			cap3.visible = false)
 
 static func _period_bell(ctx: Node, refs: Dictionary) -> void:
 	var holder: Node3D = refs.get("world")
