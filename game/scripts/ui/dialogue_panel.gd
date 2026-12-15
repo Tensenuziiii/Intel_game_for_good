@@ -37,6 +37,9 @@ var _thinking_line := false
 var _portrait: Portrait
 var _shown: float = 0.0
 var _last_npc := false
+var _voiced := false          # the current line has a recorded voice clip
+var _type_speed: float = TYPE_SPEED
+var _blip_step: int = 0
 
 func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id: String = "") -> void:
 	_name = npc_name
@@ -141,6 +144,10 @@ func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id:
 	row.add_child(_send)
 	_input.call_deferred("grab_focus")
 	set_status("")
+	Sfx.duck(true)
+	tree_exiting.connect(func() -> void:
+		Sfx.duck(false)
+		Sfx.stop_voice())
 
 ## The clues in the player's notebook: Array of {"id", "label"}. Each one becomes a button under "Show a clue".
 func set_clues(clues: Array) -> void:
@@ -169,7 +176,12 @@ func _process(delta: float) -> void:
 		_dots_t += delta
 	var total: int = _log.get_total_character_count()
 	if _shown < float(total):
-		_shown = minf(float(total), _shown + TYPE_SPEED * delta)
+		_shown = minf(float(total), _shown + _type_speed * delta)
+		var bs: int = int(_shown) / 3
+		if bs != _blip_step:
+			_blip_step = bs
+			if _last_npc and not _voiced:
+				Sfx.blip(_name)
 		_log.visible_characters = int(_shown)
 		_portrait.talking = _last_npc
 	else:
@@ -194,6 +206,12 @@ func add_player_line(text: String) -> void:
 func add_npc_line(text: String) -> void:
 	_log.append_text("[color=#ffb347][b]%s:[/b][/color] %s\n\n" % [_name, _escape(text)])
 	_last_npc = true
+	# A recorded line is spoken and the text types at the speed of the voice; otherwise small speech blips play.
+	_voiced = Sfx.play_voice(text)
+	_type_speed = TYPE_SPEED
+	if _voiced:
+		var st: AudioStream = Sfx.voice_stream(text)
+		_type_speed = clampf(float(text.length() + _name.length() + 2) / maxf(st.get_length() * 0.95, 0.5), 35.0, 220.0)
 
 func add_note(text: String) -> void:
 	_log.append_text("[color=#aab6d3][i]%s[/i][/color]\n" % _escape(text))

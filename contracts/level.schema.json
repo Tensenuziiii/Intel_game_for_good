@@ -669,6 +669,14 @@
             "type": "string"
           }
         },
+        "barks": {
+          "type": "array",
+          "description": "Optional. Short lines this citizen calls out or mutters in the street, heard from a distance as ambient voice (cries of the trade, or a symptom they already describe). Never the cause or the fix.",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "greetings": {
           "type": "array",
           "description": "Optional. What this citizen says back to small talk (hi, hello, how are you). They take turns. Must not reveal clues. If absent, the scripted lines are used.",

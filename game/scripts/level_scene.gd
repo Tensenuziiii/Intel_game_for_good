@@ -15,6 +15,7 @@ const Crowd := preload("res://scripts/world/crowd.gd")
 const CaptureRig := preload("res://tools/capture_rig.gd")
 const PlayerScript := preload("res://scripts/world/player.gd")
 const LocalRules := preload("res://scripts/logic/local_rules.gd")
+const NpcVoice := preload("res://scripts/world/npc_voice.gd")
 const DialoguePanel := preload("res://scripts/ui/dialogue_panel.gd")
 const NotebookPanel := preload("res://scripts/ui/notebook_panel.gd")
 const DiagnosisPanel := preload("res://scripts/ui/diagnosis_panel.gd")
@@ -224,6 +225,7 @@ func _spawn_npc(world: Node3D, npc: Dictionary, spot: Dictionary) -> void:
 	var face: Vector3 = spot["face"]
 	p.position = pos
 	p.rotation.y = Kit.yaw_to(face.x - pos.x, face.z - pos.z)
+	NpcVoice.attach(p, npc, Settings.quality)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
