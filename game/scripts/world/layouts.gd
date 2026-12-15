@@ -4,6 +4,7 @@ extends RefCounted
 ## to sensible defaults (an unknown citizen gets a generated look and a free spot).
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Pal := preload("res://scripts/world/palette.gd")
 const CmrInterior := preload("res://scripts/world/cmr_interiors.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
@@ -586,33 +587,33 @@ static func _kiosk(root: Node3D, pos: Vector3, facing_z: float, title: String, g
 static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
 	var stations: Dictionary = {}
-	var wood := Color("8a6a46")
+	var wood := Pal.WEATHERED_WOOD
 	var inner: Dictionary = CmrInterior.story_props(root, refs, "cmr_l1")   # timetable, lecture screen, terminal, lab bench: in their rooms
 
 	# --- academic corridor -------------------------------------------------------------------
 	# the one staircase (north side) that every block uses
 	for k in 6:
-		Kit.box(root, Vector3(-12.0, Street.KERB_H + 0.12 * float(k + 1) * 0.5, -5.6 - 0.28 * float(k)), Vector3(2.6, 0.12 * float(k + 1), 0.28), Color("b9b2a0"))
+		Kit.box(root, Vector3(-12.0, Street.KERB_H + 0.12 * float(k + 1) * 0.5, -5.6 - 0.28 * float(k)), Vector3(2.6, 0.12 * float(k + 1), 0.28), Pal.LIMEWASH.darkened(0.08))
 	Kit.collider(root, Vector3(-12.0, 0.8, -6.3), Vector3(2.6, 1.6, 1.6))
 	stations["timetable_board"] = (inner["stations"] as Dictionary)["timetable_board"]
 	spots["faculty_advisor"] = _spot(Vector3(-15.0, 0.12, -6.3), Vector3(-15.0, 0, -3.0))
 	# noticeboards and a few benches
 	for i in 3:
 		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.3, 6.8), Vector3(1.4, 0.08, 0.45), wood)
-		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.15, 6.8), Vector3(1.3, 0.3, 0.38), Color("4a4f5c"))
+		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.15, 6.8), Vector3(1.3, 0.3, 0.38), Pal.SHUTTER_GREY)
 
 	# --- central library ------------------------------------------------------------------------
 	for i in 4:
 		var bx := -8.0 + i * 2.2
 		Kit.box(root, Vector3(bx, 1.15, -7.35), Vector3(1.8, 2.3, 0.5), wood)
 		for row in 4:
-			Kit.box(root, Vector3(bx, 0.45 + row * 0.55, -7.08), Vector3(1.7, 0.4, 0.06), [Color("c0392b"), Color("2563b8"), Color("d8a02a"), Color("2f9e8f")][(i + row) % 4])
+			Kit.box(root, Vector3(bx, 0.45 + row * 0.55, -7.08), Vector3(1.7, 0.4, 0.06), Pal.soften([Pal.TOMATO, Pal.TARP_BLUE, Pal.MARIGOLD, Color("5f8f86")][(i + row) % 4]))
 	Kit.collider(root, Vector3(-4.0, 1.2, -7.35), Vector3(9.0, 2.4, 0.6))
 	for i in 3:
-		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.5, 6.3), 0.45, 0.07, Color("d9c9a4"), -1.0, 10)
-		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.25, 6.3), 0.06, 0.5, Color("5a606c"), -1.0, 6)
+		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.5, 6.3), 0.45, 0.07, Pal.LIMEWASH, -1.0, 10)
+		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.25, 6.3), 0.06, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
 		for ang in [0.0, PI]:
-			Kit.box(root, Vector3(-7.5 + i * 2.6 + cos(ang) * 0.75, 0.3, 6.3), Vector3(0.4, 0.06, 0.4), Color("2563b8"))
+			Kit.box(root, Vector3(-7.5 + i * 2.6 + cos(ang) * 0.75, 0.3, 6.3), Vector3(0.4, 0.06, 0.4), Pal.TARP_BLUE)
 	stations["library_terminal"] = (inner["stations"] as Dictionary)["library_terminal"]
 	spots["librarian"] = _spot(Vector3(-5.8, 0.12, 6.0), Vector3(-5.8, 0, 3.0))
 	# new access points: hidden until the plan fixes the network
@@ -620,7 +621,7 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	aps.visible = false
 	root.add_child(aps)
 	for ax in [-7.0, -3.0, 0.5]:
-		Kit.box(aps, Vector3(ax, 1.7, 4.2), Vector3(0.07, 3.4, 0.07), Color("5a606c"))
+		Kit.box(aps, Vector3(ax, 1.7, 4.2), Vector3(0.07, 3.4, 0.07), Pal.SHUTTER_GREY)
 		Kit.cyl(aps, Vector3(ax, 3.4, 4.2), 0.3, 0.09, Color("f2f4f8"), -1.0, 10)
 		Kit.cyl(aps, Vector3(ax, 3.33, 4.2), 0.12, 0.05, Color("45e08a"), -1.0, 8, 0.9, 1.4)
 	refs["fix_aps"] = aps
@@ -628,13 +629,13 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	# --- makerspace lab ---------------------------------------------------------------------------
 	for i in 3:
 		var bx2 := 5.0 + i * 2.6
-		Kit.box(root, Vector3(bx2, 0.8, 6.4), Vector3(2.2, 0.08, 1.0), Color("b9b2a0"))
-		Kit.box(root, Vector3(bx2, 0.4, 6.4), Vector3(2.0, 0.8, 0.9), Color("4a4f5c"))
+		Kit.box(root, Vector3(bx2, 0.8, 6.4), Vector3(2.2, 0.08, 1.0), Pal.LIMEWASH.darkened(0.08))
+		Kit.box(root, Vector3(bx2, 0.4, 6.4), Vector3(2.0, 0.8, 0.9), Pal.SHUTTER_GREY)
 		for pcx in [-0.6, 0.6]:
 			Kit.box(root, Vector3(bx2 + pcx, 1.15, 6.3), Vector3(0.55, 0.4, 0.05), Color("9ad7ff"), 0.0, 0.5, 0.8)
 	spots["lab_assistant"] = _spot(Vector3(8.0, 0.12, -6.3), Vector3(8.0, 0, -3.0))
-	Kit.box(root, Vector3(9.8, 0.55, -7.0), Vector3(1.2, 1.1, 0.8), Color("b9b2a0"))   # table with a 3D printer
-	Kit.box(root, Vector3(9.8, 1.35, -7.0), Vector3(0.6, 0.5, 0.6), Color("e8873a"))
+	Kit.box(root, Vector3(9.8, 0.55, -7.0), Vector3(1.2, 1.1, 0.8), Pal.LIMEWASH.darkened(0.08))   # table with a 3D printer
+	Kit.box(root, Vector3(9.8, 1.35, -7.0), Vector3(0.6, 0.5, 0.6), Pal.FADED_OCHRE)
 	stations["lab_power_strip"] = (inner["stations"] as Dictionary)["lab_power_strip"]
 	refs["net_warn"] = refs.get("net_warn", [])
 
@@ -642,23 +643,23 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	for i in 3:
 		var cx := 15.8 + i * 3.6
 		Kit.box(root, Vector3(cx, 0.55, -6.9), Vector3(2.6, 1.1, 0.8), wood)
-		Kit.box(root, Vector3(cx, 1.12, -6.9), Vector3(2.7, 0.06, 0.9), Color("d9c9a4"))
-		Kit.box(root, Vector3(cx, 2.3, -7.1), Vector3(2.9, 0.1, 1.3), Color("c0392b") if i == 0 else Color("6a6a74"))
+		Kit.box(root, Vector3(cx, 1.12, -6.9), Vector3(2.7, 0.06, 0.9), Pal.LIMEWASH)
+		Kit.box(root, Vector3(cx, 2.3, -7.1), Vector3(2.9, 0.1, 1.3), Pal.TOMATO if i == 0 else Pal.SHUTTER_GREY)
 	Kit.collider(root, Vector3(19.4, 0.6, -6.9), Vector3(10.6, 1.2, 0.9))
 	var opened := Kit.box(root, Vector3(19.4, 2.05, -6.4), Vector3(0.9, 0.22, 0.06), Color("45e08a"), 0.0, 0.5, 1.2)   # a green lamp: the second counter is open
 	opened.visible = false
 	refs["counter2_open"] = opened
 	for i in 4:
-		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.5, 6.0), 0.4, 0.06, Color("d8d2c0"), -1.0, 8)
-		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
+		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.5, 6.0), 0.4, 0.06, Pal.LIMEWASH, -1.0, 8)
+		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.25, 6.0), 0.05, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
 	spots["student_coordinator"] = _spot(Vector3(18.0, 0.12, 6.0), Vector3(18.0, 0, 3.0))
 	for bx3 in [14.8, 18.0, 21.2]:   # the ordinary bins
-		Kit.cyl(root, Vector3(bx3, 0.4, -5.6), 0.28, 0.8, Color("3d6b8a"), -1.0, 8)
+		Kit.cyl(root, Vector3(bx3, 0.4, -5.6), 0.28, 0.8, Pal.TARP_BLUE, -1.0, 8)
 	# overflowing rubbish (shown by the lunch rush), and sorting bins (shown once the plan fixes lunch)
 	var trash := Node3D.new()
 	trash.visible = false
 	root.add_child(trash)
-	var junk: Array[Color] = [Color("d8d2c0"), Color("c0392b"), Color("2563b8"), Color("d8a02a")]
+	var junk: Array[Color] = [Pal.LIMEWASH, Pal.TOMATO, Pal.TARP_BLUE, Pal.MARIGOLD]
 	for k in 18:
 		Kit.box(trash, Vector3(14.4 + (k % 9) * 0.95, 0.14, -5.1 + float(k % 3) * 0.3), Vector3(0.3, 0.2, 0.26), junk[k % 4], 0.5 * float(k % 5))
 	refs["overflow_trash"] = trash
@@ -666,10 +667,10 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	sorting.visible = false
 	root.add_child(sorting)
 	for k in 4:
-		Kit.cyl(sorting, Vector3(15.6 + k * 0.6, 0.45, 5.0), 0.25, 0.9, [Color("2f7a3a"), Color("2563b8"), Color("d8a02a"), Color("c0392b")][k], -1.0, 8)
+		Kit.cyl(sorting, Vector3(15.6 + k * 0.6, 0.45, 5.0), 0.25, 0.9, [Pal.AUTO_GREEN, Pal.TARP_BLUE, Pal.MARIGOLD, Pal.TOMATO][k], -1.0, 8)
 	refs["fix_bins"] = sorting
 	for i in 4:
-		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f")][i])
+		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Color("5f8f86")][i])
 	_walkers(root, refs, 6, 61)
 	CmrInterior.add_people(root, refs, BG_LOOKS)
 	return {"npc_spots": spots, "station_spots": stations, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
@@ -685,16 +686,16 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
 	# Janaki at the canteen counter (south side)
 	spots["canteen_cook"] = _spot(Vector3(9.0, 0.12, 6.7), Vector3(9.0, 0, 3.0))
-	Kit.box(root, Vector3(9.0, 0.62, 7.45), Vector3(3.2, 0.9, 0.7), Color("8a6a46"))   # counter
-	Kit.box(root, Vector3(9.0, 1.1, 7.45), Vector3(3.3, 0.06, 0.8), Color("d9c9a4"))
-	Kit.box(root, Vector3(9.0, 2.1, 7.2), Vector3(3.6, 0.1, 1.2), Color("c0392b"))   # awning
+	Kit.box(root, Vector3(9.0, 0.62, 7.45), Vector3(3.2, 0.9, 0.7), Pal.WEATHERED_WOOD)   # counter
+	Kit.box(root, Vector3(9.0, 1.1, 7.45), Vector3(3.3, 0.06, 0.8), Pal.LIMEWASH)
+	Kit.box(root, Vector3(9.0, 2.1, 7.2), Vector3(3.6, 0.1, 1.2), Pal.TOMATO)   # awning
 	for i in 3:
-		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.5, 6.0), 0.3, 0.06, Color("d8d2c0"), -1.0, 8)   # tables
-		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
+		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.5, 6.0), 0.3, 0.06, Pal.LIMEWASH, -1.0, 8)   # tables
+		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.25, 6.0), 0.05, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
 	CmrInterior.story_props(root, refs, "cmr_l2")   # the hand-written water notice hangs in the cafeteria
 	# Prasad by the borewell pump house (north side)
 	spots["maintenance_supervisor"] = _spot(Vector3(-9.0, 0.12, -6.7), Vector3(-9.0, 0, -3.0))
-	Kit.box(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6), Color("b9b2a0"))   # pump house
+	Kit.box(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6), Pal.LIMEWASH.darkened(0.08))   # pump house
 	Kit.box(root, Vector3(-11.8, 2.3, -6.6), Vector3(2.0, 0.12, 1.8), Color("6a5a4a"))
 	Kit.cyl(root, Vector3(-10.4, 0.5, -6.2), 0.08, 1.0, Color("9aa0ac"), -1.0, 6)
 	Kit.collider(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6))
@@ -714,7 +715,7 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	for i in 6:
 		Kit.box(root, Vector3(15.0 + i * 0.35, Street.KERB_H + 0.004, -4.4), Vector3(0.12, 0.012, 0.5), Color("14161c"))
 	# daily life: students walking, a few bikes parked in the shade
-	var bike_cols: Array[Color] = [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f")]
+	var bike_cols: Array[Color] = [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Color("5f8f86")]
 	for i in 4:
 		Props.scooter(root, Vector3(-18.0 + i * 1.3, Street.KERB_H, 5.6), PI + 0.2 * float(i % 2), bike_cols[i % bike_cols.size()])
 	_walkers(root, refs, 8, 77)

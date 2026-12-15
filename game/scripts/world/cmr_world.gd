@@ -109,6 +109,7 @@ static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int,
 				Kit.box(root, Vector3(bx, wy, zf - side * 0.08), Vector3(bw - 0.55, 1.95, 0.14), Pal.CAMPUS_WHITE_SHADE)
 				Kit.box(root, Vector3(bx, wy, zf - side * 0.15), Vector3(bw - 0.95, 1.55, 0.06), Pal.CAMPUS_GLASS, 0.0, 0.2)
 				Kit.box(root, Vector3(bx, wy, zf - side * 0.17), Vector3(0.05, 1.55, 0.05), Pal.CAMPUS_WHITE)   # a mullion
+				Kit.box(root, Vector3(bx, wy - 1.0, zf - side * 0.2), Vector3(bw - 0.4, 0.06, 0.3), Pal.CAMPUS_WHITE_SHADE)   # the sill
 				Kit.box(root, Vector3(bx, wy + 1.12, zf - side * 0.33), Vector3(bw - 0.4, 0.07, 0.62), Pal.CAMPUS_WHITE)   # sunshade
 			else:
 				Kit.box(root, Vector3(bx, wy, zf - side * 0.3), Vector3(bw - 1.3, 1.55, 0.06), Pal.CAMPUS_GLASS, 0.0, 0.2)
@@ -132,7 +133,9 @@ static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int,
 		_door(root, side, float(dx))
 	if hero:
 		# the dark glass stair tower that the story's one staircase leads into (x = -12)
-		Kit.box(root, Vector3(-12.0, (h + 1.0) * 0.5, zf - side * 0.18), Vector3(4.6, h + 1.0, 0.36), Color("3d4650"), 0.0, 0.25)
+		Kit.box(root, Vector3(-12.0, (h + 1.0) * 0.5, zf - side * 0.18), Vector3(4.6, h + 1.0, 0.36), Color("4d5b66"), 0.0, 0.25)
+		for mxx in [-1.15, 0.0, 1.15]:   # slim mullions so the glass reads as panes, not a slab
+			Kit.box(root, Vector3(-12.0 + mxx, (h + 1.0) * 0.5, zf - side * 0.4), Vector3(0.06, h + 0.8, 0.08), Pal.CAMPUS_WHITE_SHADE)
 		for f in range(1, floors):
 			Kit.box(root, Vector3(-12.0, GROUND_H + float(f - 1) * FLOOR_H + FLOOR_H * 0.5, zf - side * 0.4), Vector3(4.0, 0.05, 0.08), Pal.CAMPUS_WHITE)
 		Kit.box(root, Vector3(-12.0, 3.4, zf - side * 0.4), Vector3(4.6, 0.12, 1.2), Pal.CAMPUS_WHITE)   # the entrance canopy
@@ -140,15 +143,21 @@ static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int,
 ## A real entrance: an ochre frame, dark glass double doors with push bars, a white canopy on slim posts, and a mat.
 static func _door(root: Node3D, side: float, x: float) -> void:
 	var zf := side * FRONT
-	Kit.box(root, Vector3(x, 1.75, zf - side * 0.22), Vector3(2.9, 3.5, 0.12), Pal.FADED_OCHRE)
+	# the surround stands proud of the wall; the glass doors are set back inside it, so the entrance has a real reveal
+	for jx in [-1.0, 1.0]:
+		Kit.box(root, Vector3(x + jx * 1.32, 1.75, zf - side * 0.18), Vector3(0.26, 3.5, 0.36), Pal.FADED_OCHRE)
+	Kit.box(root, Vector3(x, 3.38, zf - side * 0.18), Vector3(2.9, 0.26, 0.36), Pal.FADED_OCHRE)   # the lintel
+	Kit.box(root, Vector3(x, 1.4, zf - side * 0.06), Vector3(2.4, 2.8, 0.05), Pal.CAMPUS_GLASS_DARK.darkened(0.3))   # the dark opening
 	for lf in [-1.0, 1.0]:
-		Kit.box(root, Vector3(x + lf * 0.5, 1.4, zf - side * 0.3), Vector3(0.95, 2.7, 0.06), Pal.CAMPUS_GLASS_DARK, 0.0, 0.15)
-		Kit.box(root, Vector3(x + lf * 0.12, 1.1, zf - side * 0.36), Vector3(0.04, 0.7, 0.04), Pal.TIN_SHEET, 0.0, 0.3)
-	Kit.box(root, Vector3(x, 1.4, zf - side * 0.33), Vector3(0.06, 2.7, 0.06), Pal.CAMPUS_WHITE)
-	Kit.box(root, Vector3(x, 3.5, zf - side * 1.0), Vector3(4.0, 0.16, 2.0), Pal.CAMPUS_WHITE)
-	Kit.box(root, Vector3(x, 3.38, zf - side * 1.95), Vector3(4.0, 0.14, 0.08), Pal.FADED_OCHRE)
+		Kit.box(root, Vector3(x + lf * 0.5, 1.4, zf - side * 0.1), Vector3(0.95, 2.7, 0.05), Pal.CAMPUS_GLASS_DARK, 0.0, 0.15)
+		Kit.box(root, Vector3(x + lf * 0.12, 1.1, zf - side * 0.15), Vector3(0.04, 0.7, 0.04), Pal.TIN_SHEET, 0.0, 0.3)
+	Kit.box(root, Vector3(x, 1.4, zf - side * 0.12), Vector3(0.06, 2.7, 0.06), Pal.CAMPUS_WHITE)
+	Kit.box(root, Vector3(x, 0.07, zf - side * 0.12), Vector3(2.5, 0.05, 0.3), Pal.STAINED_CONCRETE)   # the threshold
+	# the canopy: a slab with a thin fascia, on two slim posts
+	Kit.box(root, Vector3(x, 3.6, zf - side * 1.0), Vector3(4.0, 0.14, 2.0), Pal.CAMPUS_WHITE)
+	Kit.box(root, Vector3(x, 3.5, zf - side * 1.97), Vector3(4.04, 0.3, 0.07), Pal.FADED_OCHRE)
 	for px in [-1.85, 1.85]:
-		Kit.box(root, Vector3(x + px, 1.7, zf - side * 1.9), Vector3(0.1, 3.4, 0.1), Pal.SHUTTER_GREY)
+		Kit.cyl(root, Vector3(x + px, 1.75, zf - side * 1.9), 0.06, 3.5, Pal.SHUTTER_GREY, -1.0, 8)
 	Kit.box(root, Vector3(x, Street.KERB_H + 0.01, zf - side * 0.9), Vector3(2.4, 0.02, 1.4), Pal.DEEP_SHADOW)
 
 static func _boundaries(root: Node3D) -> void:
@@ -178,7 +187,9 @@ static func _garden(root: Node3D) -> void:
 	Kit.box(root, Vector3(cx, -0.05, -21.0), Vector3(w, 0.1, 26.0), Pal.LAWN)
 	Kit.box(root, Vector3(cx, 0.01, -21.0), Vector3(1.2, 0.04, 26.0), Pal.CAMPUS_WHITE_SHADE)   # a paved path down the middle
 	for hx in [NORTH_GAP.x + 0.25, NORTH_GAP.y - 0.25]:
-		Kit.box(root, Vector3(hx, 0.3, -8.6), Vector3(0.5, 0.6, 2.0), Pal.LEAFY.darkened(0.15))
+		Kit.box(root, Vector3(hx, 0.15, -8.6), Vector3(0.5, 0.3, 2.0), Pal.LEAFY.darkened(0.2))
+		for hz in [-9.4, -8.6, -7.8]:
+			Kit.sphere(root, Vector3(hx, 0.34, hz), 0.38, Pal.LEAFY.darkened(0.12), 0.85, 12)
 	Kit.box(root, Vector3(cx, 0.3, -8.35), Vector3(w, 0.1, 0.3), Pal.STAINED_CONCRETE)   # the low kerb at the edge
 	for b in 2:   # benches under the palms
 		Kit.box(root, Vector3(cx + (-1.0 if b == 0 else 1.0) * 1.6, 0.45, -16.0), Vector3(0.5, 0.08, 1.6), Pal.WEATHERED_WOOD)
@@ -430,23 +441,29 @@ static func _tower(root: Node3D, base: Vector3, w: float, d: float, h: float, bo
 		Kit.box(root, base + Vector3(0, 3.0 + float(k) * 3.6 + 1.0, 0), Vector3(w + 0.14, 1.5, d + 0.14), glass, 0.0, 0.25)
 	Kit.box(root, base + Vector3(0, h + 0.4, 0), Vector3(w + 0.5, 0.8, d + 0.5), body.lightened(0.12), 0.0, 0.6)
 	Kit.box(root, base + Vector3(w * 0.12, h + 2.2, d * 0.1), Vector3(w * 0.4, 2.8, d * 0.4), body.darkened(0.1), 0.0, 0.6)
+	if w > 18.0:   # the wider towers step in once more
+		Kit.box(root, base + Vector3(-w * 0.1, h + 1.0, -d * 0.1), Vector3(w * 0.62, 1.2, d * 0.6), body.lightened(0.05), 0.0, 0.6)
 	if mast:
 		Kit.cyl(root, base + Vector3(-w * 0.25, h + 5.0, 0), 0.15, 8.0, Pal.SHUTTER_GREY, -1.0, 6)
 
 static func _clouds(root: Node3D) -> void:
-	var cm := Kit.mat(Color("f4f3f0"), 1.0, 0.0, true)
+	# soft cumulus: each puff is a flattened sphere; the lower ones are a touch bluer-grey so the cloud has a base and a lit top
+	var top := Kit.mat(Color("f6f5f2"), 1.0, 0.0, true)
+	var base := Kit.mat(Color("dfe5ec"), 1.0, 0.0, true)
 	var spots: Array[Vector3] = [Vector3(-30, 80, -60), Vector3(20, 95, 40), Vector3(60, 85, -50), Vector3(-90, 90, 30), Vector3(0, 110, 90), Vector3(90, 100, 40), Vector3(-60, 100, -110)]
 	for sp in spots:
-		for k in 6:
+		for k in 7:
 			var puff := MeshInstance3D.new()
 			var sm := SphereMesh.new()
-			sm.radius = 9.0 + float(k % 3) * 3.0
-			sm.height = sm.radius * 1.2
-			sm.radial_segments = 10
-			sm.rings = 5
+			sm.radius = 8.0 + float((k * 5) % 4) * 2.5
+			sm.height = sm.radius * 1.3
+			sm.radial_segments = 14
+			sm.rings = 7
 			puff.mesh = sm
-			puff.material_override = cm
-			puff.position = sp + Vector3(float(k) * 9.0 - 25.0, float(k % 2) * 3.0, float(k % 3) * 5.0)
+			var low := k % 2 == 0
+			puff.material_override = base if low else top
+			puff.position = sp + Vector3(float(k) * 7.5 - 22.0, (0.0 if low else 3.2) + float(k % 3), float(k % 3) * 4.0)
+			puff.scale = Vector3(1.0, 0.8 if low else 1.0, 1.0)
 			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(puff)
 
