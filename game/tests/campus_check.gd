@@ -72,7 +72,7 @@ func _initialize() -> void:
 	var Person := load("res://scripts/world/person.gd")
 	var n := 0
 	for c in scene.get_node("World").get_children():
-		if c is Node3D and c.get_script() == Person and c.global_position.x > 250.0 and str(c.get("pose")) != "chair":   # a seated student is inside the chair's collider by design
+		if c is Node3D and c.get_script() == Person and c.global_position.x > 250.0:
 			n += 1
 			q.transform = Transform3D(Basis(), c.global_position + Vector3(0, 0.85, 0))
 			# a person's own collider (the blocker that stops the player walking through citizens) is not furniture

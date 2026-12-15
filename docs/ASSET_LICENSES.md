@@ -26,3 +26,6 @@ Made for this game by `tools/blender/build_campus_kit.py` (window bay, shade tre
 
 ## classroom_kit.glb (Loop 32)
 Made for this game by `tools/blender/build_classroom_kit.py` with the `bpy` module (desk, chair, fan, tube light, window, whiteboard). No outside assets.
+
+## Seated students (Loop 33)
+No new assets. `seated_student.gd` poses the existing Quaternius character models in `game/assets/characters/` (CC0, see `LICENSE-Quaternius.txt`), recolours their flat materials and bakes them into static meshes at run time. The recoloured, baked copies are never saved to disk.

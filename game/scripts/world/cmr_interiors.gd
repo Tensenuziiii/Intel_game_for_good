@@ -14,6 +14,8 @@ const Person := preload("res://scripts/world/person.gd")
 const Street := preload("res://scripts/world/street.gd")
 const Models := preload("res://scripts/world/models.gd")
 const WorldFx := preload("res://scripts/world/world_fx.gd")
+const SeatedStudent := preload("res://scripts/world/seated_student.gd")
+const Batcher := preload("res://scripts/world/batcher.gd")
 
 const H := 3.8
 ## The rooms live on their own render layer. The sun does not light that layer (otherwise it shines through the roof in bands
@@ -667,60 +669,60 @@ static func _story_cmr_l3(root: Node3D, refs: Dictionary, stations: Dictionary) 
 	stations["purchase_quotes"] = {"pos": o + Vector3(12.2, 0.0, 6.6)}
 
 ## The students of cmr_l3: a class sitting at its desks in the middle classroom, a couple chatting at the back, and a murmur.
-## They are modelled people posed at their chairs and baked into one or two meshes each, so a full class stays light.
-## A few stay animated: they write, and put a hand up when the video stutters (see Weather.video_mode).
-static func class_students(root: Node3D, refs: Dictionary, looks: Array) -> void:
+## They are the same rigged models as Raghu and Anita, posed at their chairs, skinned once into static meshes and merged by
+## material, so a whole class is a handful of draw calls (see seated_student.gd). Four of them exist in two poses (writing, hand
+## up): the room shows one set or the other as the video stutters or plays well (Weather.video_mode).
+static func class_students(root: Node3D, refs: Dictionary, _looks: Array) -> void:
 	var q: int = Settings.quality
 	var o := origin("classrooms")
-	var skins: Array[Color] = [Color("b07850"), Color("a06b46"), Color("8a5a38"), Color("c08a62"), Color("96613c"), Color("b98258")]
-	var hairs: Array[Color] = [Color("15110e"), Color("1a1410"), Color("2a2420"), Color("15110e")]
-	var tops_m: Array[Color] = [Color("5a7ab0"), Color("c9c1b0"), Color("6e8790"), Color("a08a6c"), Color("7e7a72"), Color("4a5f7a")]
-	var tops_f: Array[Color] = [Color("d85a7a"), Color("7d4fa3"), Color("3aa08a"), Color("e8d27a"), Color("6e8790"), Color("c0867a")]
-	var react: Array = []
-	var n_seated: int = [5, 8, 10][q]
-	var order: Array[int] = [1, 6, 2, 9, 5, 0, 10, 7, 4, 8, 3, 11]   # which desks fill first: a mix of rows, the last two stay empty
+	var models: Array[String] = ["female_casual", "male_casual_2", "female_formal", "male_casual_hoodie", "male_casual_2", "female_casual", "male_casual_hoodie", "female_formal"]
+	var skins: Array[Color] = [Color("b07850"), Color("a06b46"), Color("8a5a38"), Color("c08a62"), Color("96613c"), Color("b98258"), Color("7a4c30")]
+	var hairs: Array[Color] = [Color("15110e"), Color("1a1410"), Color("2a2420"), Color("15110e"), Color("3b2a1e")]
+	var tops: Array[Color] = [Color("6e8790"), Color("a8556a"), Color("c9c1b0"), Color("3a8a7a"), Color("a08a6c"), Color("6b5a8a"), Color("4a5f7a"), Color("c0867a"), Color("7e7a72"), Color("b5a58c")]
+	var bottoms: Array[Color] = [Color("2d3a5a"), Color("30343c"), Color("3a4a6a"), Color("55504a")]
+	var stat := Node3D.new()      # students who just sit (merged into a few meshes)
+	var down := Node3D.new()      # the four who react, writing
+	var up := Node3D.new()        # the same four with a hand up
+	for g in [stat, down, up]:
+		g.set_meta("no_merge", true)   # the level-wide merge leaves them alone (scenery gets wall grime; people do not)
+		root.add_child(g)
+	var n_seated: int = [6, 10, 11][q]
+	var order: Array[int] = [1, 6, 2, 9, 5, 0, 10, 7, 4, 8, 3, 11]   # which desks fill first: a mix of rows; one desk stays empty on High
 	for k in n_seated:
 		var di: int = order[k]
-		var row := di / 4
-		var col := di % 4
-		var dp := o + Vector3(-3.0 + float(col) * 2.0, 0.0, -4.6 + float(row) * 2.1)   # the desk (see _classrooms)
-		var female := (k * 7 + 3) % 5 < 2
-		var look := {"rig": false, "skin": skins[(k * 5 + 1) % skins.size()], "hair": hairs[k % hairs.size()],
-			"hair_style": ["short", "long", "bun", "short", "cap", "long"][(k * 3) % 6] if female or k % 3 != 0 else "short",
-			"top": (tops_f if female else tops_m)[(k * 3 + 2) % 6], "bottom": Color("2d3a5a") if female else Color("30343c"),
-			"outfit": "kurta" if female else "shirt", "female": female, "height": 0.93 if female else 0.98,
-			"accessories": (["lanyard", "bag"] if k % 2 == 0 else ["lanyard"]) + (["dupatta"] if female and k % 3 == 1 else []) + (["glasses"] if k % 5 == 3 else [])}
-		var p := Person.new()
-		root.add_child(p)
-		p.build(look)
-		p.pose = "chair"
-		p.position = dp + Vector3(0.0, 0.0, 0.58 + 0.04)
-		p.rotation.y = (float((k * 37) % 11) - 5.0) * 0.015
-		if k < 4 and q > 0:
-			react.append(p)   # these stay animated
+		var dp := o + Vector3(-3.0 + float(di % 4) * 2.0, 0.0, -4.6 + float(di / 4) * 2.1)   # the desk (see _classrooms)
+		var tint := {"skin": skins[(k * 3 + 1) % skins.size()], "hair": hairs[(k * 2) % hairs.size()], "top": tops[(k * 7 + 2) % tops.size()], "bottom": bottoms[(k * 5 + 1) % bottoms.size()]}
+		var model: String = models[(k * 3 + 1) % models.size()]
+		var at := dp + Vector3(0.0, 0.0, 0.66)           # on the chair behind the desk
+		var yaw := (float((k * 37) % 11) - 5.0) * 0.02
+		if k < 4:
+			SeatedStudent.make(down, root, model, tint, "write", at, yaw)
+			SeatedStudent.make(up, root, model, tint, "hand_up", at, yaw)
 		else:
-			p.freeze()
-		_room_person(p)
+			SeatedStudent.make(stat, root, model, tint, "write", at, yaw)
 		# something on the desk: a notebook, and now and then a water bottle
 		Kit.box(root, dp + Vector3(0.1 - float(k % 3) * 0.08, 0.755, 0.02), Vector3(0.22, 0.012, 0.16), [Pal.CAMPUS_WHITE, Pal.JASMINE, Pal.TARP_BLUE.lightened(0.3)][k % 3], 0.05 * float(k % 5))
 		if k % 3 == 0:
 			Kit.cyl(root, dp + Vector3(0.34, 0.8, -0.12), 0.03, 0.12, Pal.TARP_BLUE.lightened(0.2), -1.0, 8)
-	# two students chatting by the partition wall at the back, and one by the door
+	# two students chatting by the partition wall at the back, on High and Medium
 	var standing: int = [0, 1, 2][q]
 	var back: Array = [[-3.6, 1.55, 0.7], [-2.7, 1.6, -0.6]]
 	for k in standing:
 		var spot: Array = back[k]
-		var look2 := {"rig": false, "skin": skins[(k * 2 + 4) % skins.size()], "hair": hairs[(k + 1) % hairs.size()], "hair_style": "short" if k == 0 else "long",
-			"top": (tops_m if k == 0 else tops_f)[(k + 3) % 6], "bottom": Color("30343c") if k == 0 else Color("2d3a5a"),
-			"outfit": "shirt" if k == 0 else "kurta", "female": k != 0, "accessories": ["lanyard", "bag"]}
-		var sp2 := Person.new()
-		root.add_child(sp2)
-		sp2.build(look2)
-		sp2.position = o + Vector3(float(spot[0]), 0.0, float(spot[1]))
-		sp2.rotation.y = float(spot[2])
-		sp2.freeze()
-		_room_person(sp2)
-	refs["class_reactive"] = react
+		var t2 := {"skin": skins[(k * 2 + 4) % skins.size()], "hair": hairs[(k + 1) % hairs.size()], "top": tops[(k * 4 + 5) % tops.size()], "bottom": bottoms[(k + 2) % bottoms.size()]}
+		SeatedStudent.make(stat, root, "male_casual_2" if k == 0 else "female_casual", t2, "stand", o + Vector3(float(spot[0]), 0.0, float(spot[1])), float(spot[2]))
+	Batcher.merge_direct(stat)
+	Batcher.merge_direct(down)
+	Batcher.merge_direct(up)
+	up.visible = false
+	for g in [stat, down, up]:
+		_set_layer(g, LAYER)   # lit by the room's lamps like everything inside
+		for c in g.get_children():
+			if c is GeometryInstance3D:
+				(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # the rooms have no sun shadows
+	refs["class_static"] = stat
+	refs["class_hands_down"] = down
+	refs["class_hands_up"] = up
 	# the murmur of a restless class, quiet, only heard in and near this room
 	Sfx.spawn_3d(root, o + Vector3(0.0, 1.6, -1.5), "murmur", -17.0, true, 13.0, 4.0)
 

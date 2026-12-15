@@ -444,11 +444,11 @@ static func video_mode(refs: Dictionary, mode: String) -> void:
 		lbl.text = "VIDEO   9 fps   (game data)" if mode == "stutter" else "VIDEO   24 fps   (game data)"
 		lbl.modulate = Color("ff9a7a") if mode == "stutter" else Color("8ae3a8")
 	# the class: while the video stutters a couple of students put a hand up; when it plays well they settle
-	var students: Array = refs.get("class_reactive", [])
-	for i in students.size():
-		var st: Node = students[i]
-		if is_instance_valid(st):
-			st.set("talking", mode == "stutter" and i % 2 == 0)
+	var hands_up: Node3D = refs.get("class_hands_up")
+	var hands_down: Node3D = refs.get("class_hands_down")
+	if hands_up != null and hands_down != null:
+		hands_up.visible = mode == "stutter"
+		hands_down.visible = mode != "stutter"
 	# the PC's fan: roaring while the chip is hot, quiet once it is cool
 	var fan: AudioStreamPlayer3D = refs.get("pc_fan_snd")
 	if fan != null and is_instance_valid(fan):

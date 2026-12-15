@@ -15,7 +15,7 @@ const Pal := preload("res://scripts/world/palette.gd")
 var spec: Dictionary = {}
 var walk_amount := 0.0      # 0 idle .. 1 walking
 var talking := false
-var pose := ""              # "" | "sort" (bent over goods) | "headload" (bundle on the head) | "sit" (cross-legged seller on the ground) | "chair" (a student at a desk: writes, or puts a hand up while `talking`)
+var pose := ""              # "" | "sort" (bent over goods) | "headload" (bundle on the head) | "sit" (cross-legged seller on the ground)
 var look_at_point: Variant = null   # Vector3 or null
 var _t := 0.0
 var _phase := 0.0
@@ -194,8 +194,6 @@ func freeze() -> void:
 	set_process(false)
 	walk_amount = 0.0
 	talking = false
-	if pose == "chair":
-		_process(0.0)   # set the seated pose once, then it is baked into the mesh
 	if pose == "":
 		for limb in [_leg_l, _leg_r, _arm_l, _arm_r]:
 			if limb != null:
@@ -362,21 +360,6 @@ func _process(delta: float) -> void:
 	elif pose == "headload":
 		_arm_l.rotation.x = -2.7
 		_arm_r.rotation.x = -2.7
-	elif pose == "chair" and walk_amount < 0.1:
-		_body_root.position.y = -0.43                       # hips on a 45 cm seat
-		_leg_l.rotation = Vector3(-1.2, 0.0, 0.06)          # thighs forward under the desk, feet near the floor
-		_leg_r.rotation = Vector3(-1.2, 0.0, -0.06)
-		_torso.rotation.x = 0.1
-		if talking:   # a hand up: "excuse me, it has frozen again"
-			_arm_r.rotation.x = -2.7 + sin(_t * 3.0 + _phase) * 0.08
-			_arm_r.rotation.z = -0.15
-			_arm_l.rotation.x = -0.95
-			_head.rotation.x = 0.0
-		else:         # writing: the right hand moves a little on the desk
-			_arm_l.rotation.x = -0.95
-			_arm_r.rotation.x = -0.95 + sin(_t * 2.2 + _phase) * 0.12
-			_arm_r.rotation.z = 0.0
-			_head.rotation.x = 0.25
 	elif pose == "sit" and walk_amount < 0.1:
 		_body_root.position.y = -0.43
 		_leg_l.rotation = Vector3(-1.5, 0.0, 0.25)
