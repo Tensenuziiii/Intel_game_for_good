@@ -17,6 +17,7 @@ const GRIME_STRENGTH := 0.28
 static var _tex: ImageTexture = null
 static var _mats: Dictionary = {}
 static var _detail := 1.0
+static var _clean := 1.0   # 1 = weathered market walls; lower = a cleaner, newer campus (less grime and streaking)
 
 const CODE := """
 shader_type spatial;
@@ -103,11 +104,11 @@ static func material(rough: float, spec: float) -> ShaderMaterial:
 	m.set_shader_parameter("detail", _detail)
 	m.set_shader_parameter("grain_scale", GRAIN_SCALE)
 	m.set_shader_parameter("blotch_scale", BLOTCH_SCALE)
-	m.set_shader_parameter("grain_strength", GRAIN_STRENGTH)
-	m.set_shader_parameter("blotch_strength", BLOTCH_STRENGTH)
-	m.set_shader_parameter("streak_strength", STREAK_STRENGTH)
+	m.set_shader_parameter("grain_strength", GRAIN_STRENGTH * _clean)
+	m.set_shader_parameter("blotch_strength", BLOTCH_STRENGTH * _clean)
+	m.set_shader_parameter("streak_strength", STREAK_STRENGTH * _clean)
 	m.set_shader_parameter("grime_height", GRIME_HEIGHT)
-	m.set_shader_parameter("grime_strength", GRIME_STRENGTH)
+	m.set_shader_parameter("grime_strength", GRIME_STRENGTH * _clean)
 	_mats[key] = m
 	return m
 
@@ -116,3 +117,13 @@ static func set_detail(d: float) -> void:
 	_detail = d
 	for m in _mats.values():
 		(m as ShaderMaterial).set_shader_parameter("detail", d)
+
+## 1.0 for the weathered market levels, about 0.4 for the clean campus. Updates every material already made.
+static func set_clean(c: float) -> void:
+	_clean = c
+	for m in _mats.values():
+		var sm := m as ShaderMaterial
+		sm.set_shader_parameter("grain_strength", GRAIN_STRENGTH * c)
+		sm.set_shader_parameter("blotch_strength", BLOTCH_STRENGTH * c)
+		sm.set_shader_parameter("streak_strength", STREAK_STRENGTH * c)
+		sm.set_shader_parameter("grime_strength", GRIME_STRENGTH * c)

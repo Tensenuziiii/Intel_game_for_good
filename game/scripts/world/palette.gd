@@ -38,6 +38,13 @@ const DEEP_SHADOW := Color("2a2420")
 const CLEAR_SKY_TOP := Color("78a0c8")
 const CLEAR_SKY_HOR := Color("c4d8ea")
 const CLEAR_AIR := 0.0004      # fog density: almost none, so distant buildings stay crisp and keep their colour
+# ---- the CMRIT campus (limewashed blocks, red murram field)
+const CAMPUS_WHITE := Color("f1ede3")
+const CAMPUS_WHITE_SHADE := Color("dcd7ca")
+const CAMPUS_GLASS := Color("4f5f6b")
+const CAMPUS_GLASS_DARK := Color("3a4650")
+const MURRAM := Color("b5784f")       # the orange-red sand of the sports ground
+const LAWN := Color("6f8a45")
 # ---- faded accents (small things only)
 const SIGNBOARD_RED := Color("a8443a")
 const MARIGOLD := Color("d9a53a")

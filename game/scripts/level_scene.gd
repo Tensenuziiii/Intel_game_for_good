@@ -6,6 +6,8 @@ extends Node3D
 const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
+const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const Surface := preload("res://scripts/world/surface_shader.gd")
 const Layouts := preload("res://scripts/world/layouts.gd")
 const Weather := preload("res://scripts/world/weather.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
@@ -103,7 +105,14 @@ func _build_world() -> void:
 	world.name = "World"
 	add_child(world)
 	var level_id := str(level["id"])
-	refs = KrmWorld.build_street(world, level_id) if level_id.begins_with("krm_") else Street.build(level_id, world)
+	if level_id.begins_with("krm_"):
+		refs = KrmWorld.build_street(world, level_id)
+	elif level_id.begins_with("cmr_"):
+		refs = CmrWorld.build_street(world, level_id)
+	else:
+		refs = Street.build(level_id, world)
+	Surface.set_clean(0.4 if level_id.begins_with("cmr_") else 1.0)   # the campus is newer and cleaner than the market
+	Weather.hide_beyond = not level_id.begins_with("cmr_")   # on the campus the public road beyond the gate is in view, so vehicles are never hidden
 	refs["world"] = world
 	var lay: Dictionary = Layouts.build(level_id, world, refs)
 	WorldFx.build_after(level_id, world, refs)
