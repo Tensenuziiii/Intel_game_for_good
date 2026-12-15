@@ -131,10 +131,9 @@ func _build_world() -> void:
 	for ev in level.get("events", []):
 		event_effects.append(str((ev as Dictionary).get("effect", "")))
 	Layouts.keep_walkers_clear(world, refs, Weather.reserved(event_effects, refs))
-	# The blank, faceless background crowd is left out of the two campuses: only real characters
-	# (named citizens, students, vendors) stand there. Crowd.update() does nothing when it is not built.
-	if not (level_id.begins_with("krm_") or level_id.begins_with("cmr_")):
-		Crowd.build(world, refs, level_id)
+	# The blank, faceless background crowd is left out of every level (the KR and CMR campuses, and SP Road): only real
+	# characters (named citizens, students, vendors, the street's walkers) stand there. Crowd.update() does nothing when it
+	# is not built. Crowd.build(world, refs, level_id) still works if a level ever wants its crowd back.
 	var rain := Weather.make_rain(Settings.density())
 	add_child(rain)
 	refs["rain"] = rain
