@@ -60,7 +60,7 @@ const BG_LOOKS: Array = [
 ## Each pose was checked on screen: the camera stays on the street or plaza, never inside a building.
 const CAM_BOOKMARKS := {
 	"cmr_l3": {
-		"teacher_pc": {"pos": Vector3(301.2, 1.75, -3.6), "target": Vector3(302.9, 1.0, -6.5)},
+		"teacher_pc": {"pos": Vector3(304.0, 1.5, -4.5), "target": Vector3(302.7, 0.95, -6.45)},
 		"classroom": {"pos": Vector3(300.0, 2.4, 1.8), "target": Vector3(300.0, 1.6, -7.0)},
 		"purchase_office": {"pos": Vector3(309.6, 1.9, 7.2), "target": Vector3(312.0, 0.95, 5.0)},
 	},
@@ -693,7 +693,7 @@ static func _cmr_l3(root: Node3D, refs: Dictionary) -> Dictionary:
 	var o: Vector3 = CmrInterior.origin("classrooms")
 	spots["prof_anita"] = _spot(o + Vector3(-1.0, 0.0, -5.7), o + Vector3(-1.0, 0.0, -2.0))
 	spots["raghu_tech"] = _spot(o + Vector3(1.0, 0.0, -5.7), o + Vector3(1.0, 0.0, -2.0))
-	spots["divya_student"] = _spot(o + Vector3(-2.0, 0.0, -1.5), o + Vector3(-2.0, 0.0, -6.0))
+	spots["divya_student"] = _spot(o + Vector3(-2.0, 0.0, -0.3), o + Vector3(-2.0, 0.0, -6.0))
 	spots["prakash_purchase"] = _spot(o + Vector3(12.2, 0.0, 3.95), o + Vector3(12.2, 0.0, 6.0))
 	var stations: Dictionary = inner["stations"]
 	# daily life on the street outside: a few bikes in the shade and students walking

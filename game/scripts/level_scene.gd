@@ -30,6 +30,7 @@ const OptionsPanel := preload("res://scripts/ui/options_panel.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
 const PerfChartPanel := preload("res://scripts/ui/perf_chart_panel.gd")
 const SpecSheetPanel := preload("res://scripts/ui/spec_sheet_panel.gd")
+const RepairBench := preload("res://scripts/ui/repair_bench.gd")
 const WorldFx := preload("res://scripts/world/world_fx.gd")
 const CivicLens := preload("res://scripts/world/civic_lens.gd")
 
@@ -1179,6 +1180,7 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 		if is_instance_valid(board):
 			board.visible = false
 		_sweeping = true
+		await _run_repair(result)
 		await WorldFx.play(self, level, refs, _met_ids(result), placements)
 		_sweeping = false
 	if use_ai and _eval_pending:
@@ -1192,6 +1194,38 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 	if not is_instance_valid(_panel) or mode != Mode.PLAN:
 		return
 	_show_results(result, decoy_used)
+
+## The hands-on repair, for levels that list `repair_steps`: the camera goes to the machine and the player does one step for every
+## need the plan met. Skipped when there is no screen (tests) and when the level has no repair.
+func _run_repair(result: Dictionary) -> void:
+	var met := _met_ids(result)
+	var steps: Array = []
+	for st in level.get("repair_steps", []):
+		if str((st as Dictionary).get("requirement", "")) in met:
+			steps.append(st)
+	if steps.is_empty() or WorldFx.instant or DisplayServer.get_name() == "headless":
+		return
+	var pose: Dictionary = Layouts.bookmark(str(level["id"]), "teacher_pc")
+	if pose.is_empty():
+		return
+	var prev: Camera3D = player.cam if player != null else null
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 58.0
+	cam.look_at_from_position(pose["pos"], pose["target"], Vector3.UP)
+	cam.current = true
+	var rb := RepairBench.new()
+	rb.setup(steps, Callable(self, "_repair_apply"))
+	_ui.add_child(rb)
+	await rb.finished
+	rb.queue_free()
+	cam.queue_free()
+	if prev != null and is_instance_valid(prev):
+		prev.current = true
+
+func _repair_apply(step: Dictionary) -> void:
+	for e in WorldFx.effects_for(level, [str(step.get("requirement", ""))]):
+		WorldFx._apply(self, str(level["id"]), refs, e as Dictionary, false)
 
 func _fetch_evaluation(body: Dictionary) -> void:
 	_eval_res = await AiClient.post_json("/solution/evaluate", body, AiClient.OTHER_TIMEOUT)

@@ -88,6 +88,26 @@ func _initialize() -> void:
 	for id in scene.npcs.keys():
 		var pos: Vector3 = scene.npcs[id]["node"].global_position
 		var ok := false
+		if pos.x > 200.0:
+			# a citizen inside a campus room (the grid above covers only the street): the room needs an entrance door and the
+			# player needs somewhere to stand within talking range
+			var has_door2 := false
+			for did2 in scene.doors.keys():
+				var dd2: Dictionary = scene.doors[did2]["data"]
+				if str(dd2.get("room", "")) != "" and absf((dd2["dest"] as Vector3).x - pos.x) < 20.0:
+					has_door2 = true
+			var standing2 := false
+			for ang2 in 12:
+				var a2 := TAU * float(ang2) / 12.0
+				q.transform = Transform3D(Basis(), pos + Vector3(cos(a2) * 1.5, 0.16 + 0.85, sin(a2) * 1.5))
+				if space.intersect_shape(q, 1).is_empty():
+					standing2 = true
+			if has_door2 and standing2:
+				print("ok       citizen ", id, " is inside a room with a door")
+			else:
+				_problems += 1
+				print("PROBLEM  citizen ", id, " in a room: door=", has_door2, " standing room=", standing2)
+			continue
 		for k in nx * nz:
 			if reach[k] == 1 and Vector2(X0 + (k % nx) * STEP - pos.x, Z0 + (k / nx) * STEP - pos.z).length() < 2.2:
 				ok = true

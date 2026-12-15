@@ -632,7 +632,7 @@ static func _story_cmr_l3(root: Node3D, refs: Dictionary, stations: Dictionary) 
 		Kit.box(old_pc, pc + Vector3(0, 0.1 + float(k) * 0.03, 0.228), Vector3(0.14, 0.012, 0.01), Pal.DEEP_SHADOW)
 	var dust := WorldFx.group(root, refs, "dusty_vents")
 	for k in 9:   # grey lumps of dust caught in the slots
-		Kit.sphere(dust, pc + Vector3(-0.06 + float(k % 5) * 0.03, 0.09 + float(k % 4) * 0.035, 0.236), 0.022 + 0.004 * float(k % 3), Color("8a8478"), 0.8, 6)
+		Kit.sphere(dust, pc + Vector3(-0.07 + float(k % 5) * 0.035, 0.09 + float(k % 4) * 0.036, 0.24), 0.036 + 0.006 * float(k % 3), Color("8a8478"), 0.8, 8)
 	var clean := WorldFx.group(root, refs, "clean_vents")
 	for k in 6:
 		Kit.box(clean, pc + Vector3(0, 0.1 + float(k) * 0.03, 0.234), Vector3(0.14, 0.012, 0.006), Color("1a1814"))
@@ -662,7 +662,7 @@ static func _story_cmr_l3(root: Node3D, refs: Dictionary, stations: Dictionary) 
 	var boxed := intel   # the same group: the new machine and its box appear together
 	Kit.box(boxed, dk + Vector3(-0.55, 0.9, -0.1), Vector3(0.45, 0.3, 0.32), Color("c9b48a"), 0.0, 0.8)
 	Kit.label3d(boxed, o + Vector3(11.65, 1.35, 5.07), "Intel\nCore Ultra", 16, Color("2a3a5a"), 0.0, 0.01)
-	stations["purchase_quotes"] = {"pos": o + Vector3(12.2, 0.0, 6.3)}
+	stations["purchase_quotes"] = {"pos": o + Vector3(12.2, 0.0, 6.6)}
 
 # ---- people ------------------------------------------------------------------------------------------------
 ## Students and staff standing about in the rooms, and players on the sports ground. `looks` is Layouts.BG_LOOKS.

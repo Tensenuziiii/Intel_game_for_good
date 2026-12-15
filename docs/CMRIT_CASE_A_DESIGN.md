@@ -1,6 +1,6 @@
 # Case A design: "The screen that gets hot" (`cmr_l3`)
 
-**Status:** design for approval. No game code written. This replaces section 3 of `docs/CMRIT_CASES.md` (the story and the cast stay; the way the player works through it, and how Intel is shown, change).
+**Status:** built (see section 11). This was the design; section 11 says what is done and what is not. This replaces section 3 of `docs/CMRIT_CASES.md` (the story and the cast stay; the way the player works through it, and how Intel is shown, change).
 **Goal of the level:** the player diagnoses a failing classroom PC from evidence, repairs it with their own hands, and sees *why* a modern Intel Core Ultra machine is the right replacement, without the game ever claiming more than Intel's own pages (or our own measurements) support.
 
 ---
@@ -166,3 +166,21 @@ Each step shows a labelled teardown view of the real parts. For the new machine 
 
 ## 10. Why this is not an advert
 The new machine is right only because the evidence says so (the log, the retry, the spec sheets). The same level shows the NPU as present but not the fix, rejects the "bigger and hotter" gaming tower, and teaches that two free fixes come first. Every Intel statement links to Intel's own page, and every number we show is either from that page or measured on the player's own laptop.
+
+---
+
+## 11. What is built, and what is not (2026-12-15)
+
+**Built and checked** (`walk_check`, `hint_test`, `campus_check` 0 problems; `flow_test` fails only the three results-screen checks that `main` also fails in this environment; `ripple_test` and the AI rules tests pass; the market and SP levels still match `main`):
+- `content/levels/cmr_l3.json` (4 people, 7 clues, retry event, diagnosis with cause chain, 7 cards, 3 requirements, ripple, counter-arguments, world effects, repair steps) and `content/facts/cmr_l3_facts.md`.
+- Engine: `diagnosis.required_any_of`; room-bound events with `clue_delay`; the `vents_cleaned_retry` effect; the unlock chain entry; the results-screen text.
+- World: the teacher's PC with dusty vents, the video screen (jerky and smooth states, labelled game data), the Purchase desk in the corridor, NPC and station spots, cutscene camera spots.
+- UI: the performance chart, the spec-sheet panel with a measured-on-this-laptop footer, the hands-on repair bench (hold E).
+
+**Not built, or open:**
+- **Facts gate (O1, O3, O4).** The Intel product page and the Intel temperature article blocked automated reading. The spec sheet figures (core counts, cache, power, Arc graphics, NPU) and the throttling sentence on the real-world card are **unconfirmed until a person opens those pages** (`content/facts/cmr_l3_facts.md`, F3 and F4). Video decode (F1) and Thread Director (F2) were read from Intel's datasheet.
+- **No NPU reading.** The panel shows the AI device and speed the AI service reports, and says nothing about the NPU.
+- **Unlock threshold.** `cmr_l3` unlocks at 400 (decision 3). The repo has a team rule test (100 points opens the next level) that now exempts `cmr_l3`; settle this before Case B is built.
+- The fan sound, the "ask Raghu to try again" replay at the PC station, and offline voice clips are not done. The teardown is the labelled callouts over the real room, not a separate modelled teardown.
+- Prop models are primitives, not Blender models.
+- Cases B and C are not started.

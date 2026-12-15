@@ -199,6 +199,12 @@ def check_level(path):
                 if not o.get("correct") and "clue" in o:
                     errors.append(f"chain_builder.{step}: option '{o['id']}' is wrong but cites a clue")
 
+    # Repair steps (optional): each one must name a real requirement
+    req_ids = {r["id"] for r in level["solution"]["requirements"]}
+    for step in level.get("repair_steps", []):
+        if step["requirement"] not in req_ids:
+            errors.append(f"repair_steps: unknown requirement '{step['requirement']}'")
+
     # Solution
     sol = level["solution"]
     if len(cards) != len(sol["cards"]):

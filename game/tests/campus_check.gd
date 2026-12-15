@@ -75,6 +75,15 @@ func _initialize() -> void:
 		if c is Node3D and c.get_script() == Person and c.global_position.x > 250.0:
 			n += 1
 			q.transform = Transform3D(Basis(), c.global_position + Vector3(0, 0.85, 0))
+			# a person's own collider (the blocker that stops the player walking through citizens) is not furniture
+			var own: Array[RID] = [player.get_rid()]
+			var stack: Array[Node] = [c]
+			while not stack.is_empty():
+				var nd: Node = stack.pop_back()
+				if nd is CollisionObject3D:
+					own.append((nd as CollisionObject3D).get_rid())
+				stack.append_array(nd.get_children())
+			q.exclude = own
 			var hits := space.intersect_shape(q, 4)
 			if not hits.is_empty():
 				_fail("person at %s stands inside a collider" % str(c.global_position))

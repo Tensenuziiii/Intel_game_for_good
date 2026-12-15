@@ -32,6 +32,7 @@ What is real in this level: the description of the **Intel Core Ultra 7 155H** o
 ## TODO
 
 - [ ] **A person opens the Intel product page (F3) and the Intel temperature article (F4)** in a browser and ticks the figures. Until then the spec sheet panel and the real-world card must not ship.
+- [x] Network: www.intel.com and edc.intel.com were opened for this session; edc.intel.com worked, www.intel.com answered 403 to automated reading (not worked around).
 - [ ] Decide whether "Intel Core Ultra" may appear on the board and the Purchase desk (design doc decision 6: yes). Check Intel's trademark guidance for how the name must be written.
 - [ ] Someone with a Core Ultra 7 155H laptop: measure the game's AI device and speed for the live panel. No NPU line unless measured.
 - [ ] CMRIT: nothing in this level is about their real systems. Confirm they are comfortable with the campus name being used.

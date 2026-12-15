@@ -1026,5 +1026,22 @@
         4.6
       ]
     }
+  ],
+  "repair_steps": [
+    {
+      "requirement": "r1",
+      "label": "Clean the vents and renew the thermal paste",
+      "callout": "Inside the case: the fan and the heatsink are choked with dust, and the paste between the chip and its heatsink has dried out. Both keep the heat in."
+    },
+    {
+      "requirement": "r2",
+      "label": "Update the drivers and switch on hardware video decoding",
+      "callout": "In the settings: hardware video decoding was switched off, so the processor cores were decoding every frame of video themselves."
+    },
+    {
+      "requirement": "r3",
+      "label": "Swap in the Intel Core Ultra PC",
+      "callout": "The new machine has an Intel Core Ultra 7 155H: 6 performance, 8 efficient and 2 low-power efficient cores, and Intel Arc graphics that decode AVC, HEVC, VP9 and AV1 video in dedicated hardware. It also has an NPU, an AI engine, which this classroom does not need."
+    }
   ]
 }

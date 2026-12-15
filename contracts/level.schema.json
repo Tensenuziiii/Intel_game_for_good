@@ -69,6 +69,19 @@
         "$ref": "#/$defs/event"
       }
     },
+    "repair_steps": {
+      "type": "array",
+      "description": "Optional. The hands-on repair played after Check my plan: one step per requirement the plan met. {requirement, label, callout}. The step applies that requirement's world_effects.",
+      "items": {
+        "type": "object",
+        "required": ["requirement", "label", "callout"],
+        "properties": {
+          "requirement": {"type": "string"},
+          "label": {"type": "string"},
+          "callout": {"type": "string"}
+        }
+      }
+    },
     "stations": {
       "type": "array",
       "description": "Optional. Things the player inspects with the E key; each reveals one clue.",
