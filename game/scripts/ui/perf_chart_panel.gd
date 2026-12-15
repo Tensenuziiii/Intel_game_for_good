@@ -3,6 +3,7 @@ extends Control
 ## for each state of the machine. Every number comes from the level file and is labelled "game data": nothing here is measured.
 
 signal closed
+signal replay_requested
 
 class ChartCanvas extends Control:
 	var series: Array = []
@@ -52,7 +53,7 @@ var _states: Array = []
 var _x_label := ""
 
 ## chart: {title, x_label}; states: the chart's states that are available now, each {id, label, series}.
-func setup(chart: Dictionary, states: Array) -> void:
+func setup(chart: Dictionary, states: Array, can_replay: bool = false) -> void:
 	UI.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	_states = states
@@ -81,6 +82,10 @@ func setup(chart: Dictionary, states: Array) -> void:
 	v.add_child(_legend)
 	var row := UI.hbox(8)
 	v.add_child(row)
+	if can_replay:
+		var again := UI.button("Watch Raghu's retry again", "good", 16)
+		again.pressed.connect(func() -> void: replay_requested.emit())
+		row.add_child(again)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)

@@ -234,6 +234,7 @@
       "chart": {
         "title": "What the PC says about itself while the video plays",
         "x_label": "minutes into the video",
+        "replay_event": "vents_retry",
         "states": [
           {
             "id": "found",

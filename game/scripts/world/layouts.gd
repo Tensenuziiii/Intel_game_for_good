@@ -13,6 +13,7 @@ const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const Scatter := preload("res://scripts/world/scatter.gd")
 const KrmBlock := preload("res://scripts/world/krm_block.gd")
 const WalkClear := preload("res://scripts/world/walk_clear.gd")
+const Weather := preload("res://scripts/world/weather.gd")
 
 ## How each citizen looks. Names and what they say come from the level files, never from here.
 const LOOKS: Dictionary = {
@@ -696,6 +697,8 @@ static func _cmr_l3(root: Node3D, refs: Dictionary) -> Dictionary:
 	spots["divya_student"] = _spot(o + Vector3(-2.0, 0.0, -0.3), o + Vector3(-2.0, 0.0, -6.0))
 	spots["prakash_purchase"] = _spot(o + Vector3(12.2, 0.0, 3.95), o + Vector3(12.2, 0.0, 6.0))
 	var stations: Dictionary = inner["stations"]
+	CmrInterior.class_students(root, refs, BG_LOOKS)   # a full class in the classroom
+	Weather.video_mode(refs, "stutter")                # the video starts out struggling: some hands up, the fan loud
 	# daily life on the street outside: a few bikes in the shade and students walking
 	var bike_cols: Array[Color] = [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Pal.AUTO_GREEN]
 	for i in 4:

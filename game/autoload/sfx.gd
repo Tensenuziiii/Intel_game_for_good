@@ -190,6 +190,8 @@ func _stream(name: String) -> AudioStreamWAV:
 		"heavy": s = _make_heavy()
 		"radio": s = _make_radio()
 		"murmur": s = _make_murmur()
+		"fan_soft": s = _make_fan(false)
+		"fan_hot": s = _make_fan(true)
 		"click": s = _make_tone([900.0], 0.05, 0.35, 40.0)
 		"chime": s = _make_tone([784.0, 1175.0, 1568.0], 0.55, 0.3, 5.0, 0.07)
 		"error": s = _make_tone([180.0, 150.0], 0.25, 0.35, 8.0, 0.08)
@@ -306,6 +308,27 @@ func _make_tone(freqs: Array, dur: float, gain: float, decay: float, stagger: fl
 			var env := exp(-decay * t) * minf(1.0, t * 400.0)
 			out[i] += sin(TAU * f * t) * env * gain / maxf(1.0, freqs.size() * 0.6)
 	return _wav(out, false)
+
+## A computer fan: a steady whoosh with a blade-pass beat. The hot one is louder, rougher and higher, like a fan working flat out.
+## A 2 s loop; the tail is folded into the head so the loop point does not click.
+func _make_fan(hot: bool) -> AudioStreamWAV:
+	var n := RATE * 2
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 23 if hot else 29
+	var lp := 0.0
+	var lp2 := 0.0
+	var tone := 180.0 if hot else 120.0
+	var beat := 14.0 if hot else 8.0
+	for i in n:
+		var t := float(i) / RATE
+		lp += (rng.randf_range(-1.0, 1.0) - lp) * (0.22 if hot else 0.12)
+		lp2 += (lp - lp2) * 0.35
+		var am := 0.75 + 0.25 * sin(TAU * t * beat)
+		var whine := sin(TAU * tone * t) * 0.10 + sin(TAU * tone * 2.0 * t) * 0.05
+		out[i] = (lp2 * (3.4 if hot else 2.0) * am + whine * (1.4 if hot else 0.6)) * (0.8 if hot else 0.5)
+	return _wav(_seam(out, 1500), true)
 
 func _make_rumble() -> AudioStreamWAV:
 	var n := int(RATE * 2.2)

@@ -1004,9 +1004,18 @@ func _open_chart(data: Dictionary) -> void:
 			ok = false
 		if ok:
 			states.append(st)
+	var replay_id := str(chart.get("replay_event", ""))
+	var replay_ev: Dictionary = {}
+	for ev2 in events:
+		if str(ev2["id"]) == replay_id and bool(ev2["fired"]):
+			replay_ev = ev2
 	var pc := PerfChartPanel.new()
-	pc.setup(chart, states)
+	pc.setup(chart, states, not replay_ev.is_empty())
 	pc.closed.connect(_close_panel)
+	pc.replay_requested.connect(func() -> void:
+		_close_panel()
+		var info: Dictionary = Weather.run(str(replay_ev["effect"]), refs, self)   # the scene again; the clue is already in the notebook
+		_show_banner(str(info.get("banner", ""))))
 	_set_panel(pc, Mode.NOTEBOOK)
 
 func _open_sheets(data: Dictionary) -> void:

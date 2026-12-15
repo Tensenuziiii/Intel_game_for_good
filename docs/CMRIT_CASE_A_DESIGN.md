@@ -177,10 +177,17 @@ The new machine is right only because the evidence says so (the log, the retry, 
 - World: the teacher's PC with dusty vents, the video screen (jerky and smooth states, labelled game data), the Purchase desk in the corridor, NPC and station spots, cutscene camera spots.
 - UI: the performance chart, the spec-sheet panel with a measured-on-this-laptop footer, the hands-on repair bench (hold E).
 
+**Added after the first build (2026-12-15, "a class full of students"):**
+- **A full class.** Ten students sit at their desks in the middle classroom (five on Low, eight on Medium), two more chat at the back on High, with notebooks and bottles on the desks. They are modelled people with a new seated-at-a-desk pose (`Person.pose = "chair"`), baked into one or two meshes each so the class stays light. The cap on rigged background people (4, 8 or 12 per level) is why the room was empty before; these use the lighter modelled people, not the rigged ones.
+- **A class that reacts.** Four students stay animated: they write, and two put a hand up while the video stutters (`Weather.video_mode`). When the video plays well, or after the new machine, they settle.
+- **Raghu works at the PC.** During the retry he walks to the PC, works at it while the dust leaves the vents, and walks back.
+- **Sound.** A class murmur in the room and the PC's fan (a new generated sound, quiet when the PC is cool, a roar when it is hot).
+- **Replay.** Once the retry has played, the log chart has a "Watch Raghu's retry again" button.
+
 **Not built, or open:**
 - **Facts gate (O1, O3, O4).** The Intel product page and the Intel temperature article blocked automated reading. The spec sheet figures (core counts, cache, power, Arc graphics, NPU) and the throttling sentence on the real-world card are **unconfirmed until a person opens those pages** (`content/facts/cmr_l3_facts.md`, F3 and F4). Video decode (F1) and Thread Director (F2) were read from Intel's datasheet.
 - **No NPU reading.** The panel shows the AI device and speed the AI service reports, and says nothing about the NPU.
 - **Unlock threshold.** `cmr_l3` unlocks at 400 (decision 3). The repo has a team rule test (100 points opens the next level) that now exempts `cmr_l3`; settle this before Case B is built.
-- The fan sound, the "ask Raghu to try again" replay at the PC station, and offline voice clips are not done. The teardown is the labelled callouts over the real room, not a separate modelled teardown.
+- Offline voice clips are not made (the tool needs a downloaded text-to-speech model; the game falls back to text with speech blips). The teardown is the labelled callouts over the real room, not a separate modelled teardown. Seated students have straight legs under the desk (the people have no knee joint).
 - Prop models are primitives, not Blender models.
 - Cases B and C are not started.

@@ -443,6 +443,18 @@ static func video_mode(refs: Dictionary, mode: String) -> void:
 	if lbl != null:
 		lbl.text = "VIDEO   9 fps   (game data)" if mode == "stutter" else "VIDEO   24 fps   (game data)"
 		lbl.modulate = Color("ff9a7a") if mode == "stutter" else Color("8ae3a8")
+	# the class: while the video stutters a couple of students put a hand up; when it plays well they settle
+	var students: Array = refs.get("class_reactive", [])
+	for i in students.size():
+		var st: Node = students[i]
+		if is_instance_valid(st):
+			st.set("talking", mode == "stutter" and i % 2 == 0)
+	# the PC's fan: roaring while the chip is hot, quiet once it is cool
+	var fan: AudioStreamPlayer3D = refs.get("pc_fan_snd")
+	if fan != null and is_instance_valid(fan):
+		fan.stream = Sfx._stream("fan_hot" if mode == "stutter" else "fan_soft")
+		fan.volume_db = -9.0 if mode == "stutter" else -19.0
+		fan.play()
 	var tl: Label3D = refs.get("pc_temp_label")
 	if tl != null:
 		tl.text = "CPU 95 C   (game data)" if mode == "stutter" else "CPU 52 C   (game data)"
@@ -455,14 +467,39 @@ static func _vents_retry(ctx: Node, refs: Dictionary) -> void:
 		return
 	Sfx.play("chime", -10.0)
 	var vent: Vector3 = refs.get("pc_vent_pos", Vector3.ZERO)
+	# the technician walks to the PC, works at it (hands busy), and walks back
+	var npcs: Variant = ctx.get("npcs")
+	if npcs is Dictionary and (npcs as Dictionary).has("raghu_tech") and refs.has("raghu_work_spot"):
+		var rg: Node3D = (npcs as Dictionary)["raghu_tech"]["node"]
+		var home: Vector3 = rg.position
+		var home_yaw: float = rg.rotation.y
+		var spot: Vector3 = refs["raghu_work_spot"]
+		var wtw := ctx.create_tween()
+		wtw.tween_callback(func() -> void:
+			rg.rotation.y = Kit.yaw_to(spot.x - rg.position.x, spot.z - rg.position.z)
+			rg.set("walk_amount", 1.0))
+		wtw.tween_property(rg, "position", spot, 1.4)
+		wtw.tween_callback(func() -> void:
+			rg.rotation.y = 0.0   # facing the PC (north)
+			rg.set("walk_amount", 0.0)
+			rg.set("talking", true))
+		wtw.tween_interval(5.0)
+		wtw.tween_callback(func() -> void:
+			rg.set("talking", false)
+			rg.rotation.y = Kit.yaw_to(home.x - rg.position.x, home.z - rg.position.z)
+			rg.set("walk_amount", 1.0))
+		wtw.tween_property(rg, "position", home, 1.4)
+		wtw.tween_callback(func() -> void:
+			rg.set("walk_amount", 0.0)
+			rg.rotation.y = home_yaw)
 	# a cloud of dust leaves the vents
 	for k in 16:
-		var puff := Kit.sphere(holder, vent, 0.05 + 0.03 * float(k % 3), Color("8a8478"), 1.0, 6)
+		var puff := Kit.sphere(holder, vent, 0.035 + 0.015 * float(k % 3), Color("8a8478"), 1.0, 6)
 		puff.set_meta("no_merge", true)
 		var dir := Vector3(0.6 + float(k % 4) * 0.12, 0.25 + float(k % 5) * 0.1, -0.35 + float(k % 7) * 0.12)
 		var tw := ctx.create_tween().set_parallel(true)
 		tw.tween_property(puff, "position", vent + dir * 1.4, 2.6).set_delay(float(k) * 0.12)
-		tw.tween_property(puff, "scale", Vector3.ONE * 3.0, 2.6).set_delay(float(k) * 0.12)
+		tw.tween_property(puff, "scale", Vector3.ONE * 1.7, 2.6).set_delay(float(k) * 0.12)
 		tw.chain().tween_callback(puff.queue_free)
 	var seq := ctx.create_tween()
 	seq.tween_interval(4.0)
