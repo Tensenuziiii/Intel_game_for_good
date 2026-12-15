@@ -207,7 +207,51 @@
         "label": "The campus does not have enough borewells",
         "correct": false
       }
-    ]
+    ],
+    "chain_builder": {
+      "bottleneck": {
+        "prompt": "Because of that cause, what is the bottleneck for the water?",
+        "options": [
+          {
+            "id": "runoff_no_refill",
+            "label": "Rain runs off the campus, so the borewell is never refilled",
+            "correct": true,
+            "clue": "clue_rain_runs_off"
+          },
+          {
+            "id": "weak_pump",
+            "label": "The pump motor is too weak",
+            "correct": false
+          },
+          {
+            "id": "taps_high",
+            "label": "The taps are fitted too high",
+            "correct": false
+          }
+        ]
+      },
+      "symptom": {
+        "prompt": "What do students and staff actually see and feel?",
+        "options": [
+          {
+            "id": "dry_at_noon",
+            "label": "Taps run dry at lunch and tankers are needed every other day",
+            "correct": true,
+            "clue": "clue_taps_dry_at_noon"
+          },
+          {
+            "id": "dirty_water",
+            "label": "The water tastes bad in the hostel",
+            "correct": false
+          },
+          {
+            "id": "tank_leaks",
+            "label": "The tank leaks onto the road every night",
+            "correct": false
+          }
+        ]
+      }
+    }
   },
   "solution": {
     "budget": 8,
@@ -374,7 +418,51 @@
           "why": "An empty tank means dry taps at lunch."
         }
       ]
-    }
+    },
+    "counter_arguments": [
+      {
+        "npc_id": "maintenance_supervisor",
+        "kind": "decoy",
+        "card": "deeper_borewell",
+        "says": "Deeper only means digging after a falling water table, which drops every year."
+      },
+      {
+        "npc_id": "hostel_student",
+        "kind": "decoy",
+        "card": "bigger_tank",
+        "says": "A bigger tank is just a bigger empty tank if nothing fills it."
+      },
+      {
+        "npc_id": "canteen_cook",
+        "kind": "decoy",
+        "card": "more_tankers",
+        "says": "More tankers cost more every month, and I still wait for water at noon."
+      },
+      {
+        "npc_id": "hostel_student",
+        "kind": "decoy",
+        "card": "save_water_posters",
+        "says": "We all know water is short, and posters do not fill a tank."
+      },
+      {
+        "npc_id": "maintenance_supervisor",
+        "kind": "wrong_zone",
+        "card": "recharge_pits",
+        "says": "Pits could help, but they need the right ground, and I am not sure about that spot."
+      },
+      {
+        "npc_id": "hostel_student",
+        "kind": "wrong_zone",
+        "card": "fix_leaks_meter",
+        "says": "Checking the pipes is smart, but I do not think that part is the leaky one."
+      },
+      {
+        "npc_id": "maintenance_supervisor",
+        "kind": "wrong_zone",
+        "card": "reuse_wash_water",
+        "says": "Using water twice sounds clever, but I doubt it would help over there."
+      }
+    ]
   },
   "scoring": {
     "x": 100,

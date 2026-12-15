@@ -10,6 +10,7 @@ signal rationale_focused
 const CardChip := preload("res://scripts/ui/card_chip.gd")
 const ZonePanel := preload("res://scripts/ui/zone_panel.gd")
 const RipplePanel := preload("res://scripts/ui/ripple_panel.gd")
+const LocalRules := preload("res://scripts/logic/local_rules.gd")
 
 const ZONE_HINTS: Dictionary = {
 	"market_street": "The main street through the market.",
@@ -47,6 +48,13 @@ var _toast: Label
 var _rationale: TextEdit
 var _placed_once := false
 var _ripple: PanelContainer
+var _left_label: Label
+var _react_box: PanelContainer
+var _react_name: Label
+var _react_text: Label
+var _react_token := 0          # bumps on every placement, so a late AI reply for an old one is dropped
+var _react_tween: Tween
+var last_reaction: Dictionary = {}   # what the bubble last showed (tests read it)
 
 func setup(level_data: Dictionary) -> void:
 	level = level_data
@@ -78,11 +86,28 @@ func setup(level_data: Dictionary) -> void:
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
+	# a citizen's reaction to the card just placed (a decoy, or a right card in the wrong place)
+	_react_box = UI.panel(Color("1c2744"), UI.SAFFRON, 12, 2, 12)
+	_react_box.visible = false
+	_react_box.custom_minimum_size = Vector2(480, 0)
+	_react_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var rv := UI.vbox(2)
+	_react_box.add_child(rv)
+	_react_name = UI.label("", 15, UI.SAFFRON, true)
+	rv.add_child(_react_name)
+	_react_text = UI.label("", 19, UI.JASMINE)
+	_react_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rv.add_child(_react_text)
+	head.add_child(_react_box)
+
 	var bud := UI.vbox(4)
 	head.add_child(bud)
 	_spent_label = UI.label("", 18, UI.JASMINE, true)
 	_spent_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	bud.add_child(_spent_label)
+	_left_label = UI.label("", 24, UI.TEAL, true)
+	_left_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bud.add_child(_left_label)
 	_coins = Control.new()
 	_coins.custom_minimum_size = Vector2(maxf(200.0, budget * 30.0), 28)
 	_coins.draw.connect(_draw_coins)
@@ -174,6 +199,7 @@ func place(card_id: String, zone_id: String) -> bool:
 	if zone_id == "":
 		placements.erase(card_id)
 		_rebuild()
+		_hide_reaction()
 		return true
 	if not _zones.has(zone_id):
 		return false
@@ -190,11 +216,13 @@ func place(card_id: String, zone_id: String) -> bool:
 		_placed_once = true
 		first_card_placed.emit()
 	_rebuild()
+	_react(card_id, zone_id)
 	return true
 
 func remove(card_id: String) -> void:
 	placements.erase(card_id)
 	_rebuild()
+	_hide_reaction()
 
 func _on_dropped(card_id: String, zone_id: String) -> void:
 	place(card_id, zone_id)
@@ -213,6 +241,51 @@ func _say(msg: String) -> void:
 	var tw := create_tween()
 	tw.tween_interval(3.0)
 	tw.tween_callback(func() -> void: _toast.text = "")
+
+# ---- citizen counter-arguments ---------------------------------------------------------------------
+## One sentence from a citizen who is not convinced. It shows at once from the level file (the same
+## text the AI service starts from), and is swapped for the AI's wording if that arrives in time.
+## It never names the card or place the plan still needs and never changes the score.
+func _react(card_id: String, zone_id: String) -> void:
+	_react_token += 1
+	var ca := LocalRules.counter_argument(level, card_id, zone_id)
+	if ca.is_empty():
+		_hide_reaction()
+		return
+	_show_reaction(ca)
+	if Settings.ai_enabled and AiClient.service_up:
+		var token := _react_token
+		var body := {"level_id": str(level.get("id", "")), "plan_reaction": {"card": card_id, "zone": zone_id}}
+		var res: Dictionary = await AiClient.post_json("/npc/chat", body, AiClient.CHAT_TIMEOUT)
+		if not is_instance_valid(self) or token != _react_token:
+			return
+		if bool(res.get("ok", false)) and str(res.get("source", "")) == "llm" and str(res.get("reply", "")).strip_edges() != "":
+			_show_reaction({"kind": ca["kind"], "npc_id": ca["npc_id"], "npc_name": ca["npc_name"], "says": str(res["reply"]).strip_edges()}, false)
+
+func _show_reaction(ca: Dictionary, animate: bool = true) -> void:
+	last_reaction = ca
+	_react_name.text = str(ca.get("npc_name", ""))
+	_react_text.text = "\"%s\"" % str(ca.get("says", ""))
+	_react_box.visible = true
+	if _react_tween != null and _react_tween.is_valid():
+		_react_tween.kill()
+	_react_tween = create_tween()
+	if animate:
+		_react_box.modulate.a = 0.0
+		_react_tween.tween_property(_react_box, "modulate:a", 1.0, 0.18)
+	else:
+		_react_box.modulate.a = 1.0
+	_react_tween.tween_interval(9.0)
+	_react_tween.tween_property(_react_box, "modulate:a", 0.0, 0.6)
+	_react_tween.tween_callback(func() -> void: _react_box.visible = false)
+
+func _hide_reaction() -> void:
+	_react_token += 1
+	last_reaction = {}
+	if _react_tween != null and _react_tween.is_valid():
+		_react_tween.kill()
+	if _react_box != null:
+		_react_box.visible = false
 
 # ---- drawing the board ------------------------------------------------------------------------
 func _rebuild() -> void:
@@ -235,6 +308,16 @@ func _rebuild() -> void:
 	var s := spent()
 	_spent_label.text = "Budget: %d of %d spent" % [s, budget]
 	_spent_label.add_theme_color_override("font_color", UI.JASMINE if s <= budget else UI.BRICK)
+	var left := budget - s
+	if left < 0:
+		_left_label.text = "Over budget by %d" % -left
+		_left_label.add_theme_color_override("font_color", UI.BRICK)
+	elif left == 0:
+		_left_label.text = "Budget fully used"
+		_left_label.add_theme_color_override("font_color", UI.JASMINE)
+	else:
+		_left_label.text = "%d left to spend" % left
+		_left_label.add_theme_color_override("font_color", UI.TEAL if left > 1 else UI.SAFFRON)
 	_coins.queue_redraw()
 	_submit.disabled = placements.is_empty()
 	if _ripple != null:

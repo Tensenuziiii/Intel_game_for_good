@@ -203,7 +203,51 @@
         "label": "This year simply has too much rain",
         "correct": false
       }
-    ]
+    ],
+    "chain_builder": {
+      "bottleneck": {
+        "prompt": "Because of that cause, what is the bottleneck in how the street works?",
+        "options": [
+          {
+            "id": "water_stays",
+            "label": "Rain water cannot leave the street, so it stands on the road",
+            "correct": true,
+            "clue": "clue_road_floods"
+          },
+          {
+            "id": "too_few_lanes",
+            "label": "The road has too few lanes for all the vehicles",
+            "correct": false
+          },
+          {
+            "id": "bad_signal",
+            "label": "The signal at the corner is badly timed",
+            "correct": false
+          }
+        ]
+      },
+      "symptom": {
+        "prompt": "What do people actually see and feel?",
+        "options": [
+          {
+            "id": "flood_jam_customers",
+            "label": "Water on the street, a jam at the corner and fewer customers",
+            "correct": true,
+            "clue": "clue_customers_gone"
+          },
+          {
+            "id": "stall_fights",
+            "label": "Vendors fighting over stall space",
+            "correct": false
+          },
+          {
+            "id": "police_checks",
+            "label": "Police stopping vehicles for checks",
+            "correct": false
+          }
+        ]
+      }
+    }
   },
   "solution": {
     "budget": 6,
@@ -324,7 +368,39 @@
           "why": "Water on the street locks up the corner."
         }
       ]
-    }
+    },
+    "counter_arguments": [
+      {
+        "npc_id": "auto_driver",
+        "kind": "decoy",
+        "card": "widen_road",
+        "says": "A wider road will not help, because I will still be stuck at the same corner with more vehicles to sit behind."
+      },
+      {
+        "npc_id": "auto_driver",
+        "kind": "decoy",
+        "card": "more_police",
+        "says": "Police at the corner wave for an hour and then go home, and I am stuck again by dark."
+      },
+      {
+        "npc_id": "flower_seller",
+        "kind": "wrong_zone",
+        "card": "clear_drains",
+        "says": "Maybe that helps, but is it really where it is needed, or where the trouble starts?"
+      },
+      {
+        "npc_id": "vegetable_vendor",
+        "kind": "wrong_zone",
+        "card": "vendor_waste_plan",
+        "says": "That would help someone, but our leftovers pile up somewhere else, not there."
+      },
+      {
+        "npc_id": "flower_seller",
+        "kind": "wrong_zone",
+        "card": "monsoon_plan",
+        "says": "Getting ready before the rains is wise, but I am not sure you put it in the right spot."
+      }
+    ]
   },
   "scoring": {
     "x": 100,

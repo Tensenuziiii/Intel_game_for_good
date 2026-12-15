@@ -260,3 +260,63 @@ def process_reaction_reply(raw, npc, level, reaction):
 def scripted_no_reaction(npc, history):
     """A fixed in-character non-answer for a clue the citizen has nothing to say about."""
     return NO_REACTION_LINES[(len(history or []) // 2) % len(NO_REACTION_LINES)]
+
+
+# ---- counter-arguments: a citizen reacts to a card the player has just placed ------------
+def find_counter_argument(level, card_id, kind):
+    """The written reaction (npc_id, says) for this card and kind, or None."""
+    for e in level["solution"].get("counter_arguments", []):
+        if e.get("kind") == kind and e.get("card") == card_id:
+            return e
+    return None
+
+
+def build_counter_messages(level, npc, entry, card_label, zone_label):
+    name = npc["name"]
+    lines = [
+        f"You are {name}, a real person in Bengaluru, at the place called \"{level['title']}\".",
+        f"About you: {npc['persona']}",
+        "",
+        f"The visitor tells you their plan: \"{card_label}\", set up in the place called \"{zone_label}\".",
+        "Your honest first reaction is this, and you say it in your own words:",
+        f"  {entry['says']}",
+        "",
+        "How to answer:",
+        f"- Stay in character as {name}. Speak in the first person.",
+        "- Reply with ONE short sentence. No lists, no actions in brackets, no narration.",
+        "- Do not suggest what to do instead. Do not name any other plan or any other place.",
+    ]
+    return [{"role": "system", "content": "\n".join(lines)},
+            {"role": "user", "content": "What do you think of that?"}]
+
+
+def _forbidden_hit(reply, level, placed_card, placed_zone):
+    """True if the reply names a card or a zone the plan is still missing."""
+    sol = level["solution"]
+    cards = {c["id"]: c for c in sol["cards"]}
+    low = reply.lower()
+    reply_stems = tc.content_stems(reply)
+    for need in sol["requirements"]:
+        rc, rz = need["rule"]["card"], need["rule"]["zone"]
+        if rc != placed_card:
+            label_stems = tc.content_stems(cards[rc]["label"])
+            shared = label_stems & reply_stems
+            # common words ("water", "waste") alone are fine; most of the label's words are not
+            if rc.replace("_", " ") in low or (len(shared) >= 2 and len(shared) >= 0.6 * len(label_stems)):
+                return True
+        if rz != placed_zone and (rz.replace("_", " ") in low or rz in low):
+            return True
+    return False
+
+
+def process_counter_reply(raw, npc, level, entry, placed_card, placed_zone):
+    """The citizen's one-line reaction in the model's words, or raise Rejected."""
+    text, _tags = clean_reply(raw, npc["name"])
+    reply = limit_sentences(text, max_sentences=1)
+    check_reply(reply, npc, level, {"text": entry["says"]})
+    shared, share = tc.overlap(reply, entry["says"])
+    if shared < 2 and share < 0.2:
+        raise Rejected("reply does not carry the reaction")
+    if _forbidden_hit(reply, level, placed_card, placed_zone):
+        raise Rejected("names a card or place the plan still needs")
+    return reply

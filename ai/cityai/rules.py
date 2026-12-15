@@ -123,3 +123,26 @@ def requirements_needed_to_unlock(level):
     """How many of the 3 requirements one attempt must meet to unlock (4 = impossible)."""
     sc = level["scoring"]
     return next((m for m in range(4) if points_for(m, sc) >= sc["unlock_next_at"]), 4)
+
+
+def counter_argument_kind(level, card, zone):
+    """What a citizen should push back on when this card is put in this zone.
+
+    "decoy"      the card is a decoy.
+    "wrong_zone" the card is one a requirement needs, but this zone is not where it counts.
+    None         the card is in the place that counts, or the card/zone is unknown.
+    Pure code. The reaction only ever follows from this; the model never decides it, and it
+    never changes points. Mirrors LocalRules.counter_argument_kind in game/scripts/logic.
+    """
+    sol = level["solution"]
+    cards = {c["id"]: c for c in sol["cards"]}
+    if card not in cards or zone not in set(sol["zones"]):
+        return None
+    if cards[card].get("decoy"):
+        return "decoy"
+    rules = [r["rule"] for r in sol["requirements"] if r["rule"]["card"] == card]
+    if not rules:
+        return None
+    if any(r["zone"] == zone for r in rules):
+        return None
+    return "wrong_zone"

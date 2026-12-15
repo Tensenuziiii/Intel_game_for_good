@@ -257,7 +257,51 @@
         "label": "The traffic signal timing is wrong",
         "correct": false
       }
-    ]
+    ],
+    "chain_builder": {
+      "bottleneck": {
+        "prompt": "Because of that cause, what is the bottleneck in how the road works?",
+        "options": [
+          {
+            "id": "no_bay_no_parking",
+            "label": "Vehicles have to stop in the lane: there is no loading bay and no parking",
+            "correct": true,
+            "clue": "clue_no_loading_bay"
+          },
+          {
+            "id": "water_on_road",
+            "label": "Water stays on the road after rain",
+            "correct": false
+          },
+          {
+            "id": "slow_signal",
+            "label": "The signal at the junction changes too slowly",
+            "correct": false
+          }
+        ]
+      },
+      "symptom": {
+        "prompt": "What do people actually see and feel?",
+        "options": [
+          {
+            "id": "one_lane_jam",
+            "label": "A two-lane road works like one lane, and the junction locks up even on dry days",
+            "correct": true,
+            "clue": "clue_jam_when_dry"
+          },
+          {
+            "id": "shoppers_gone",
+            "label": "Shoppers have stopped coming to the market",
+            "correct": false
+          },
+          {
+            "id": "potholes",
+            "label": "Potholes slow every vehicle",
+            "correct": false
+          }
+        ]
+      }
+    }
   },
   "solution": {
     "budget": 8,
@@ -420,7 +464,51 @@
           "why": "A road down to one lane backs up to the junction."
         }
       ]
-    }
+    },
+    "counter_arguments": [
+      {
+        "npc_id": "student_shopper",
+        "kind": "decoy",
+        "card": "clear_drains",
+        "says": "The drains are fine today and the road is still jammed, so it is not the water this time."
+      },
+      {
+        "npc_id": "tempo_driver",
+        "kind": "decoy",
+        "card": "ban_goods_vehicles",
+        "says": "Ban us and the shops get no stock, and we stop in the lane because there is nowhere to stop."
+      },
+      {
+        "npc_id": "auto_driver",
+        "kind": "decoy",
+        "card": "widen_road",
+        "says": "A wider road fills up again within a month, and I have seen it before."
+      },
+      {
+        "npc_id": "auto_driver",
+        "kind": "decoy",
+        "card": "more_police",
+        "says": "Police can move us on, but then where do we go, because the jam just moves a little."
+      },
+      {
+        "npc_id": "tempo_driver",
+        "kind": "wrong_zone",
+        "card": "loading_bay",
+        "says": "That sounds useful, but I do not think I could use it from there."
+      },
+      {
+        "npc_id": "auto_driver",
+        "kind": "wrong_zone",
+        "card": "unloading_window",
+        "says": "Fixed unloading hours could help, but I am not sure you are tackling the right stretch."
+      },
+      {
+        "npc_id": "student_shopper",
+        "kind": "wrong_zone",
+        "card": "reopen_parking",
+        "says": "Parking would help, but that is not where I would look for it."
+      }
+    ]
   },
   "scoring": {
     "x": 100,

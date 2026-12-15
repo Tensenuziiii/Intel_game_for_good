@@ -234,7 +234,51 @@
         "label": "The road is simply too low",
         "correct": false
       }
-    ]
+    ],
+    "chain_builder": {
+      "bottleneck": {
+        "prompt": "Because of that cause, what is the bottleneck under the road?",
+        "options": [
+          {
+            "id": "sewer_takes_rain",
+            "label": "The sewer has to carry the rain as well as the sewage, and it is too small",
+            "correct": true,
+            "clue": "clue_sewer_choked"
+          },
+          {
+            "id": "far_from_road",
+            "label": "The shops sit too far from the road",
+            "correct": false
+          },
+          {
+            "id": "heavy_covers",
+            "label": "The manhole covers are too heavy",
+            "correct": false
+          }
+        ]
+      },
+      "symptom": {
+        "prompt": "What do shopkeepers and customers actually see?",
+        "options": [
+          {
+            "id": "black_water_shops",
+            "label": "Black water comes up through the manholes and into the shops",
+            "correct": true,
+            "clue": "clue_water_from_manhole"
+          },
+          {
+            "id": "power_cuts",
+            "label": "Shops lose power every evening",
+            "correct": false
+          },
+          {
+            "id": "carts_block",
+            "label": "Carts block the road all day",
+            "correct": false
+          }
+        ]
+      }
+    }
   },
   "solution": {
     "budget": 8,
@@ -397,7 +441,51 @@
           "why": "Overflowing manholes put dark water into the shops."
         }
       ]
-    }
+    },
+    "counter_arguments": [
+      {
+        "npc_id": "wholesaler",
+        "kind": "decoy",
+        "card": "pump_trucks",
+        "says": "Pump trucks come after the water is already in my shop, and I need it not to come at all."
+      },
+      {
+        "npc_id": "repair_counter",
+        "kind": "decoy",
+        "card": "raise_shop_steps",
+        "says": "A higher step keeps out a few centimetres, not a flood, and the water will find the door."
+      },
+      {
+        "npc_id": "tea_stall",
+        "kind": "decoy",
+        "card": "e_waste_drive",
+        "says": "Clearing out old gadgets is fine, but it will not stop the water."
+      },
+      {
+        "npc_id": "cart_puller",
+        "kind": "decoy",
+        "card": "widen_road",
+        "says": "A wider road helps nothing, because my cart still gets stuck in the same water."
+      },
+      {
+        "npc_id": "cart_puller",
+        "kind": "wrong_zone",
+        "card": "shoulder_drains",
+        "says": "Drains would help, but I am not sure that is where the water gathers."
+      },
+      {
+        "npc_id": "wholesaler",
+        "kind": "wrong_zone",
+        "card": "separate_sewer",
+        "says": "A separate line sounds right, but I doubt it helps where you put it."
+      },
+      {
+        "npc_id": "tea_stall",
+        "kind": "wrong_zone",
+        "card": "night_phased_works",
+        "says": "Night work would spare the shops, but I think it matters more somewhere else."
+      }
+    ]
   },
   "scoring": {
     "x": 100,

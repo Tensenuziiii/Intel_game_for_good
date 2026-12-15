@@ -263,7 +263,51 @@
         "label": "Students are too slow to get to class and lunch",
         "correct": false
       }
-    ]
+    ],
+    "chain_builder": {
+      "bottleneck": {
+        "prompt": "Because of that cause, what is the bottleneck on the campus?",
+        "options": [
+          {
+            "id": "everything_peaks",
+            "label": "Everything peaks in the same minutes: one staircase, the Wi-Fi and one food counter",
+            "correct": true,
+            "clue": "clue_one_staircase"
+          },
+          {
+            "id": "far_apart",
+            "label": "The buildings are too far apart",
+            "correct": false
+          },
+          {
+            "id": "walk_slow",
+            "label": "Students walk too slowly between classes",
+            "correct": false
+          }
+        ]
+      },
+      "symptom": {
+        "prompt": "What do students and staff actually see and feel?",
+        "options": [
+          {
+            "id": "bell_crush",
+            "label": "Jams after every bell, a slow portal, and a full cafeteria at lunch",
+            "correct": true,
+            "clue": "clue_bell_crush"
+          },
+          {
+            "id": "empty_rooms",
+            "label": "Empty classrooms in the morning",
+            "correct": false
+          },
+          {
+            "id": "lab_breaks",
+            "label": "Lab equipment breaking every day",
+            "correct": false
+          }
+        ]
+      }
+    }
   },
   "solution": {
     "budget": 8,
@@ -429,7 +473,45 @@
           "why": "Submissions and lunch land in the same short window."
         }
       ]
-    }
+    },
+    "counter_arguments": [
+      {
+        "npc_id": "student_coordinator",
+        "kind": "decoy",
+        "card": "ban_laptops_cafeteria",
+        "says": "No laptops at lunch changes nothing, because students will still all arrive at the same minute."
+      },
+      {
+        "npc_id": "faculty_advisor",
+        "kind": "decoy",
+        "card": "corridor_fines",
+        "says": "Fines will not help, because students are not careless, there are just too many of them at once."
+      },
+      {
+        "npc_id": "student_coordinator",
+        "kind": "decoy",
+        "card": "diesel_generators",
+        "says": "Generators are noisy and costly, and the labs are not short of fuel, they are short of time."
+      },
+      {
+        "npc_id": "librarian",
+        "kind": "wrong_zone",
+        "card": "stagger_timetable",
+        "says": "A new timetable could help, but I am not sure it will matter in that part of the campus."
+      },
+      {
+        "npc_id": "faculty_advisor",
+        "kind": "wrong_zone",
+        "card": "campus_access_points",
+        "says": "More Wi-Fi is welcome, but I doubt people will feel it where you put it."
+      },
+      {
+        "npc_id": "lab_assistant",
+        "kind": "wrong_zone",
+        "card": "second_food_counter",
+        "says": "Another counter is a nice idea, but I think not at that spot."
+      }
+    ]
   },
   "scoring": {
     "x": 100,

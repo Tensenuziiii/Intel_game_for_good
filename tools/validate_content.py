@@ -8,6 +8,7 @@ Standard library only. If the 'jsonschema' package is installed it also checks
 contracts/level.schema.json. Exit code 1 if any ERROR is found (warnings do not fail).
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -167,6 +168,29 @@ def check_level(path):
     if len(correct) != 1:
         errors.append(f"diagnosis must have exactly one correct cause (found {len(correct)})")
 
+    # Cause chain (optional): the notebook's 3-step builder. A level without it keeps the single pick.
+    chain = level["diagnosis"].get("chain_builder")
+    if chain is not None:
+        required_clues = set(level["diagnosis"]["required_clues"])
+        for step in ("bottleneck", "symptom"):
+            block = chain.get(step)
+            if not block or not block.get("prompt") or not block.get("options"):
+                errors.append(f"chain_builder.{step}: needs a prompt and options")
+                continue
+            opts = block["options"]
+            if not 3 <= len(opts) <= 4:
+                errors.append(f"chain_builder.{step}: needs 3 or 4 options (found {len(opts)})")
+            if duplicates([o["id"] for o in opts]):
+                errors.append(f"chain_builder.{step}: duplicate option ids")
+            right = [o for o in opts if o.get("correct")]
+            if len(right) != 1:
+                errors.append(f"chain_builder.{step}: needs exactly one correct option (found {len(right)})")
+            for o in opts:
+                if o.get("correct") and o.get("clue") not in required_clues:
+                    errors.append(f"chain_builder.{step}: the correct option must cite one of the required clues")
+                if not o.get("correct") and "clue" in o:
+                    errors.append(f"chain_builder.{step}: option '{o['id']}' is wrong but cites a clue")
+
     # Solution
     sol = level["solution"]
     if len(cards) != len(sol["cards"]):
@@ -213,6 +237,54 @@ def check_level(path):
                 for need in sol["requirements"]:
                     if need["rule"]["card"] in low or cards[need["rule"]["card"]]["label"].lower() in low:
                         errors.append(f"decoy '{c['id']}' {key} names a needed card")
+
+    # Counter-arguments: a citizen's one-line reaction when a decoy, or a right card in a wrong place, is
+    # placed. Written lines only; they may never name the card or zone the plan is still missing.
+    npc_by_id = {n["id"]: n for n in level["npcs"]}
+    seen_ca = set()
+    req_cards = {need["rule"]["card"] for need in sol["requirements"]}
+    for ca in sol.get("counter_arguments", []):
+        key = (ca.get("kind"), ca.get("card"))
+        where = f"counter_argument {ca.get('kind')}/{ca.get('card')}"
+        if key in seen_ca:
+            errors.append(f"{where}: duplicate")
+        seen_ca.add(key)
+        if ca.get("npc_id") not in npc_by_id:
+            errors.append(f"{where}: unknown npc '{ca.get('npc_id')}'")
+            continue
+        if ca.get("kind") not in ("decoy", "wrong_zone"):
+            errors.append(f"{where}: kind must be 'decoy' or 'wrong_zone'")
+        card = cards.get(ca.get("card"))
+        if card is None:
+            errors.append(f"{where}: unknown card")
+        elif ca["kind"] == "decoy" and not card.get("decoy"):
+            errors.append(f"{where}: card is not a decoy")
+        elif ca["kind"] == "wrong_zone" and ca["card"] not in req_cards:
+            errors.append(f"{where}: card is not one a requirement needs")
+        low = ca.get("says", "").lower()
+        if not low or len(low) > 200:
+            errors.append(f"{where}: 'says' must be 1 to 200 characters")
+        if len(re.findall(r"[.!?](?:\s|$)", ca.get("says", "").strip())) > 1:
+            errors.append(f"{where}: 'says' must be ONE sentence")
+        for word in BANNED_IN_CITIZEN_TEXT:
+            if word in low.split() or word + "s" in low.split():
+                errors.append(f"{where}: says '{word}' (no game words in a citizen's mouth)")
+        for need in sol["requirements"]:
+            if need["rule"]["card"] != ca.get("card") and (need["rule"]["card"] in low or need["rule"]["card"].replace("_", " ") in low
+                                                         or cards[need["rule"]["card"]]["label"].lower() in low):
+                errors.append(f"{where}: names a card the plan still needs")
+            if need["rule"]["zone"] in low or need["rule"]["zone"].replace("_", " ") in low:
+                errors.append(f"{where}: names the zone '{need['rule']['zone']}'")
+        if textcheck:
+            for topic in npc_by_id[ca["npc_id"]].get("will_not_say", []):
+                if textcheck.mentions_topic(ca.get("says", ""), topic):
+                    errors.append(f"{where}: touches the citizen's will_not_say topic '{topic}'")
+    for dc in (c["id"] for c in sol["cards"] if c.get("decoy")):
+        if sol.get("counter_arguments") and ("decoy", dc) not in seen_ca:
+            warnings.append(f"counter_arguments: no line for decoy '{dc}'")
+    for rc in sorted(req_cards):
+        if sol.get("counter_arguments") and ("wrong_zone", rc) not in seen_ca:
+            warnings.append(f"counter_arguments: no wrong_zone line for '{rc}'")
 
     # Ripple model for the planning board preview
     ripple = sol.get("ripple")

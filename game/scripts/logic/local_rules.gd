@@ -149,3 +149,42 @@ static func scripted_chat(npc: Dictionary, clues_found: Array, history: Array, p
 	# The first "hi" gets the citizen's opening line; after that the lines take turns.
 	var turn := 0 if (is_small_talk(player_text) and history.is_empty()) else (history.size() / 2) % lines.size()
 	return {"reply": lines[turn], "reveals_clues": [], "source": "scripted", "latency_ms": 0}
+
+## What a citizen should push back on when this card is put in this zone. Same rule as
+## cityai.rules.counter_argument_kind (tests check the two agree):
+##   "decoy"       the card is a decoy
+##   "wrong_zone"  a card some requirement needs, but this zone is not where it counts
+##   ""            right place, or an unknown card or zone
+static func counter_argument_kind(level: Dictionary, card_id: String, zone_id: String) -> String:
+	var sol: Dictionary = level.get("solution", {})
+	var card: Dictionary = {}
+	for c in sol.get("cards", []):
+		if str(c.get("id", "")) == card_id:
+			card = c
+	if card.is_empty() or not (zone_id in sol.get("zones", [])):
+		return ""
+	if bool(card.get("decoy", false)):
+		return "decoy"
+	var needed := false
+	for r in sol.get("requirements", []):
+		var rule: Dictionary = r.get("rule", {})
+		if str(rule.get("card", "")) == card_id:
+			needed = true
+			if str(rule.get("zone", "")) == zone_id:
+				return ""
+	return "wrong_zone" if needed else ""
+
+## The written one-line reaction: {"kind", "npc_id", "npc_name", "says"}, or {} when nobody objects.
+## Used when the AI service is off, and shown at once while the AI rewords it. Never touches points.
+static func counter_argument(level: Dictionary, card_id: String, zone_id: String) -> Dictionary:
+	var kind := counter_argument_kind(level, card_id, zone_id)
+	if kind == "":
+		return {}
+	for e in level.get("solution", {}).get("counter_arguments", []):
+		if str(e.get("kind", "")) == kind and str(e.get("card", "")) == card_id:
+			var name := str(e.get("npc_id", ""))
+			for n in level.get("npcs", []):
+				if str(n.get("id", "")) == name:
+					name = str(n.get("name", name))
+			return {"kind": kind, "npc_id": str(e.get("npc_id", "")), "npc_name": name, "says": str(e.get("says", ""))}
+	return {}

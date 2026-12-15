@@ -924,10 +924,15 @@ func _on_diagnose_requested() -> void:
 		var tmp = causes[i]
 		causes[i] = causes[j]
 		causes[j] = tmp
+	var found: Array = []
+	for cid in GameState.clues_found:
+		var info: Dictionary = clue_info.get(cid, {})
+		found.append({"id": cid, "label": str(info.get("label", UI.pretty(cid)))})
 	var dp := DiagnosisPanel.new()
-	dp.setup(causes)
+	dp.setup(causes, level.get("diagnosis", {}).get("chain_builder", {}), found)
 	dp.closed.connect(_close_panel)
 	dp.chosen.connect(func(id: String) -> void: _on_cause_chosen(dp, id))
+	dp.completed.connect(func() -> void: _on_chain_completed(dp))
 	_set_panel(dp, Mode.DIAGNOSE)
 
 func _on_cause_chosen(dp: DiagnosisPanel, cause_id: String) -> void:
@@ -936,15 +941,22 @@ func _on_cause_chosen(dp: DiagnosisPanel, cause_id: String) -> void:
 		if str(c["id"]) == cause_id and bool(c.get("correct", false)):
 			correct = true
 	dp.show_verdict(correct)
-	if correct:
-		diagnosed = true
-		_update_clue_chip()
-		Sfx.play("success")
-		var tw := create_tween()
-		tw.tween_interval(1.3)
-		tw.tween_callback(func() -> void:
-			if mode == Mode.DIAGNOSE:
-				_open_board())
+	if correct and not dp.has_chain():
+		_finish_diagnosis()
+	# with a cause chain, the panel carries on with the bottleneck and the symptom; completed() ends it
+
+func _on_chain_completed(_dp: DiagnosisPanel) -> void:
+	_finish_diagnosis()
+
+func _finish_diagnosis() -> void:
+	diagnosed = true
+	_update_clue_chip()
+	Sfx.play("success")
+	var tw := create_tween()
+	tw.tween_interval(1.3)
+	tw.tween_callback(func() -> void:
+		if mode == Mode.DIAGNOSE:
+			_open_board())
 
 # ---- planning board and results ------------------------------------------------------------------------------
 func _open_board() -> void:
@@ -983,7 +995,7 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 		if is_instance_valid(board):
 			board.visible = false
 		_sweeping = true
-		await WorldFx.play(self, level, refs, _met_ids(result))
+		await WorldFx.play(self, level, refs, _met_ids(result), placements)
 		_sweeping = false
 	if use_ai and _eval_pending:
 		await _evaluation_ready
@@ -1018,11 +1030,16 @@ func _show_results(result: Dictionary, decoy_used: bool) -> void:
 		newly = GameState.record_score(id, int(result.get("points", 0)))
 	var rs := ResultsScreen.new()
 	rs.setup(level, result, GameState.best_score(id), newly, GameState.attempts <= 1, decoy_used)
-	rs.retry.connect(func() -> void: _open_board())
+	rs.retry.connect(_try_again)
 	rs.back_to_map.connect(_leave)
 	rs.play_next.connect(_play_next)
 	_set_panel(rs, Mode.RESULTS)
 	tutorial.trigger("T10")
+
+## "Try again": put the street, the camera and the sound back the way the level started.
+func _try_again() -> void:
+	WorldFx.cleanup(self, level, refs)
+	_open_board()
 
 func _play_next(level_id: String) -> void:
 	GameState.start_level(level_id)

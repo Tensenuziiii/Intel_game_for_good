@@ -47,10 +47,33 @@ def points_for(met_count, scoring):
     return x + y + z
 
 
+def plan_reaction(level, pr):
+    """Same decision as cityai.rules.counter_argument_kind, kept stdlib-only for the mock."""
+    sol = level["solution"]
+    cards = {c["id"]: c for c in sol["cards"]}
+    card, zone = pr.get("card"), pr.get("zone")
+    kind = None
+    if card in cards and zone in sol["zones"]:
+        if cards[card].get("decoy"):
+            kind = "decoy"
+        else:
+            rules = [r["rule"] for r in sol["requirements"] if r["rule"]["card"] == card]
+            if rules and not any(r["zone"] == zone for r in rules):
+                kind = "wrong_zone"
+    entry = next((e for e in sol.get("counter_arguments", []) if e["kind"] == kind and e["card"] == card), None) if kind else None
+    if entry is None:
+        return 200, {"reply": "", "reveals_clues": [], "source": "none", "kind": kind}
+    npc = next(n for n in level["npcs"] if n["id"] == entry["npc_id"])
+    return 200, {"reply": entry["says"], "reveals_clues": [], "source": "scripted", "kind": kind,
+                 "npc_id": npc["id"], "npc_name": npc["name"]}
+
+
 def npc_chat(body):
     level = load_level(body.get("level_id", ""))
     if level is None:
         return 404, {"error": "unknown level_id"}
+    if isinstance(body.get("plan_reaction"), dict):
+        return plan_reaction(level, body["plan_reaction"])
     npc = next((n for n in level["npcs"] if n["id"] == body.get("npc_id")), None)
     if npc is None:
         return 404, {"error": "unknown npc_id"}

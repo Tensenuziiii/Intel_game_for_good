@@ -136,6 +136,94 @@
               }
             }
           }
+        },
+        "chain_builder": {
+          "type": "object",
+          "description": "Optional 3-step cause chain: root cause, then bottleneck, then symptom.",
+          "required": [
+            "bottleneck",
+            "symptom"
+          ],
+          "properties": {
+            "bottleneck": {
+              "type": "object",
+              "required": [
+                "prompt",
+                "options"
+              ],
+              "properties": {
+                "prompt": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "label",
+                      "correct"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "correct": {
+                        "type": "boolean"
+                      },
+                      "clue": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "symptom": {
+              "type": "object",
+              "required": [
+                "prompt",
+                "options"
+              ],
+              "properties": {
+                "prompt": {
+                  "type": "string"
+                },
+                "options": {
+                  "type": "array",
+                  "minItems": 3,
+                  "maxItems": 4,
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "label",
+                      "correct"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "correct": {
+                        "type": "boolean"
+                      },
+                      "clue": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -325,6 +413,37 @@
                     "type": "string"
                   }
                 }
+              }
+            }
+          }
+        },
+        "counter_arguments": {
+          "type": "array",
+          "description": "One-line citizen reactions to a decoy or to a needed card in the wrong zone.",
+          "items": {
+            "type": "object",
+            "required": [
+              "npc_id",
+              "kind",
+              "card",
+              "says"
+            ],
+            "properties": {
+              "npc_id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "decoy",
+                  "wrong_zone"
+                ]
+              },
+              "card": {
+                "type": "string"
+              },
+              "says": {
+                "type": "string",
+                "maxLength": 200
               }
             }
           }
