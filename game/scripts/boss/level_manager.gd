@@ -43,6 +43,7 @@ var car                      # PoliceCar
 
 var _skip: bool = false
 var _gesturing: Dictionary = {}
+var _line_count: int = 0
 var _tweens: Array[Tween] = []
 var _ending: bool = false
 
@@ -226,12 +227,17 @@ func _line(speaker, who: String, key: String, secs: float, dist: float = 2.6, si
 		gest: Array = ["Interact"]) -> void:
 	_front_shot(speaker, dist, 1.55, side)
 	_say(who, key, secs)
+	# gestures are for emphasis: only every other line gets one (a single movement), the rest are spoken with the hands still
+	_line_count += 1
 	var id: int = speaker.get_instance_id()
-	_gesturing[id] = true
-	_gesture_loop(speaker, id, gest)
+	var gestured: bool = _line_count % 2 == 0
+	if gestured:
+		_gesturing[id] = true
+		_gesture_loop(speaker, id, gest)
 	await _wait(secs + 0.15)
 	_gesturing.erase(id)
-	_anim(speaker, "Idle_Neutral")
+	if gestured:
+		_anim(speaker, "Idle_Neutral")
 
 ## Hand movements while someone talks: a gesture, a short rest, the next one, until the line ends.
 func _gesture_loop(n, id: int, gest: Array) -> void:
@@ -244,6 +250,7 @@ func _gesture_loop(n, id: int, gest: Array) -> void:
 			secs = n.cs_play(str(gest[i % gest.size()]), 1.0, false)
 		i += 1
 		await _wait(maxf(secs, 0.8) + 0.5)
+		_gesturing.erase(id)                             # one movement per line, not a repeating wave
 
 func _intro() -> void:
 	# 1. the market in the morning

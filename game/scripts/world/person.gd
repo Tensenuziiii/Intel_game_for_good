@@ -521,9 +521,11 @@ func _process_rigged(delta: float) -> void:
 		_wave_left -= delta
 		var gesturing: bool = _anim_now == "Wave" or _anim_now == "Interact"
 		if not gesturing and _wave_left <= 0.0:
-			_wave_left = randf_range(2.2, 4.5)
+			_wave_left = randf_range(6.0, 11.0)
 			_gesture_n += 1
-			_play_rig("Wave" if _gesture_n % 3 == 0 else "Interact")
+			# most of the time the hands stay still; roughly every other time a gesture
+			if randf() < 0.5:
+				_play_rig("Wave" if _gesture_n % 3 == 0 else "Interact")
 		elif gesturing and not _anim.is_playing():
 			_play_rig("Idle_Neutral")
 	else:
