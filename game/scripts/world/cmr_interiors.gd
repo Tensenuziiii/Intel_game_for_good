@@ -155,7 +155,8 @@ static func _roof(root: Node3D, o: Vector3, sz: Vector2) -> void:
 			Kit.box(root, o + Vector3(float(rx) * 7.0 + 2.5, H - 0.28, rz), Vector3(1.6, 0.06, 0.18), Color("fff6dc"), 0.0, 0.4, 1.6)
 	# ceiling fans over the middle of the room
 	for fx in [-w * 0.25, w * 0.25]:
-		Kit.cyl(root, o + Vector3(fx, H - 0.55, -1.0), 0.04, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
+		Kit.cyl(root, o + Vector3(fx, H - 0.55, -1.0), 0.04, 0.5, Pal.SHUTTER_GREY, -1.0, 8)
+		Kit.cyl(root, o + Vector3(fx, H - 0.83, -1.0), 0.14, 0.09, Pal.SHUTTER_GREY, 0.1, 12)   # the hub the blades are fixed to
 		for b in 3:
 			var blade := Kit.box(root, o + Vector3(fx, H - 0.82, -1.0) + Vector3(cos(float(b) * TAU / 3.0), 0.0, sin(float(b) * TAU / 3.0)) * 0.55, Vector3(1.0, 0.025, 0.2), Pal.CAMPUS_WHITE_SHADE)
 			blade.rotation.y = -float(b) * TAU / 3.0
@@ -186,6 +187,9 @@ static func _details(root: Node3D, o: Vector3, sz: Vector2, id: String) -> void:
 		Kit.box(root, o + Vector3(-w * 0.5 + 0.075, 1.9, z), Vector3(0.02, 0.7, 0.45), Pal.CAMPUS_WHITE)
 		Kit.box(root, o + Vector3(w * 0.5 - 0.05, 1.9, z + 0.8), Vector3(0.03, 0.9, 0.65), pcols[(k + 2 + id.length()) % 5])
 		Kit.box(root, o + Vector3(w * 0.5 - 0.075, 1.9, z + 0.8), Vector3(0.02, 0.7, 0.45), Pal.CAMPUS_WHITE)
+		for ln in 3:   # a few printed lines, so the poster is not an empty frame
+			Kit.box(root, o + Vector3(-w * 0.5 + 0.09, 2.05 - float(ln) * 0.16, z), Vector3(0.01, 0.05, 0.34 - float(ln) * 0.06), Pal.SHUTTER_GREY)
+			Kit.box(root, o + Vector3(w * 0.5 - 0.09, 2.05 - float(ln) * 0.16, z + 0.8), Vector3(0.01, 0.05, 0.34 - float(ln) * 0.06), Pal.SHUTTER_GREY)
 	# fire extinguisher and a bin beside the way out
 	Kit.cyl(root, o + Vector3(1.9, 0.6, d * 0.5 - 0.25), 0.1, 0.5, Pal.SIGNBOARD_RED, -1.0, 8)
 	Kit.box(root, o + Vector3(1.9, 1.25, d * 0.5 - 0.1), Vector3(0.3, 0.6, 0.04), Pal.TOMATO)

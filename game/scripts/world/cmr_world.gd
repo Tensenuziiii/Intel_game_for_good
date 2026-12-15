@@ -243,6 +243,9 @@ static func _gate(root: Node3D) -> void:
 	Kit.box(pivot, Vector3(0, 0, 0.35), Vector3(0.12, 0.12, 0.7), Pal.SHUTTER_GREY)   # the short counterweight end
 	Kit.box(root, Vector3(gx + 2.0, 1.4, -7.0), Vector3(2.6, 2.8, 2.6), Pal.CAMPUS_WHITE)
 	Kit.box(root, Vector3(gx + 2.0, 1.7, -5.69), Vector3(1.8, 1.0, 0.05), Pal.CAMPUS_GLASS_DARK)
+	Kit.box(root, Vector3(gx + 2.0, 1.7, -5.66), Vector3(2.0, 1.2, 0.03), Pal.CAMPUS_WHITE_SHADE)   # a frame round the window
+	Kit.box(root, Vector3(gx + 2.0, 1.16, -5.6), Vector3(2.1, 0.07, 0.2), Pal.CAMPUS_WHITE_SHADE)    # and a sill
+	Kit.box(root, Vector3(gx + 2.0, 0.12, -7.0), Vector3(2.8, 0.24, 2.8), Pal.STAINED_CONCRETE)       # the plinth the cabin stands on
 	Kit.box(root, Vector3(gx + 2.0, 2.95, -7.0), Vector3(3.0, 0.15, 3.0), Pal.SHUTTER_GREY)
 	# the public road the vehicles come in from (x = 34), with kerbs, a far pavement and the city beyond
 	Kit.box(root, Vector3(36.0, -0.1, 0.0), Vector3(11.0, 0.2, 140.0), Pal.DRY_ASPHALT)

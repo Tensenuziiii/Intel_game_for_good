@@ -111,8 +111,8 @@ func _apply_view() -> void:
 
 func _physics_process(delta: float) -> void:
 	_pivot.rotation = Vector3(_pitch, _yaw, 0)
-	if not first_person:
-		# against a wall the arm gets very short: hide the body rather than film its back from 20 cm away
+	if not first_person and _arm_len < 3.0:
+		# indoors, against a wall the arm gets very short: hide the body rather than film its back from 20 cm away
 		person.visible = _spring.get_hit_length() > 0.8
 	if not enabled:
 		velocity.x = move_toward(velocity.x, 0, 20 * delta)
