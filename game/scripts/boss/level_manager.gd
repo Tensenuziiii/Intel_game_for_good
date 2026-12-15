@@ -205,6 +205,27 @@ func _run() -> void:
 	hud.pause_allowed = true
 	hud.show_help(true)
 
+## A shot of `n` from the front, so whoever is speaking is never seen from behind.
+func _front_shot(n, dist: float = 2.6, height: float = 1.55, side: float = 0.5, fov: float = 42.0) -> void:
+	var f: Vector3 = -n.global_transform.basis.z
+	f.y = 0.0
+	f = f.normalized() if f.length() > 0.05 else Vector3(1, 0, 0)
+	var r: Vector3 = f.cross(Vector3.UP)
+	var p: Vector3 = n.global_position
+	cam.cut_to(p + f * dist + r * side + Vector3(0, height, 0), p + Vector3(0, 1.45, 0), fov)
+
+func _turn_to(n, p: Vector3) -> void:
+	var dx: float = p.x - n.global_position.x
+	var dz: float = p.z - n.global_position.z
+	if absf(dx) + absf(dz) > 0.001:
+		n.rotation.y = atan2(-dx, -dz)
+
+## One line of dialogue: the speaker's front shot, the caption, and a pause long enough to read it.
+func _line(speaker, who: String, key: String, secs: float, dist: float = 2.6, side: float = 0.5) -> void:
+	_front_shot(speaker, dist, 1.55, side)
+	_say(who, key, secs)
+	await _wait(secs + 0.15)
+
 func _intro() -> void:
 	# 1. the market in the morning
 	cam.cut_to(Vector3(0.5, 3.4, 4.2), Vector3(9.0, 1.1, 0.0), 58.0)
@@ -229,66 +250,77 @@ func _intro() -> void:
 	boss.cs_play("Idle_Neutral")
 	for l in lackeys:
 		_anim(l, "Idle_Neutral")
-	boss.cs_face(player.global_position)
-	_say("The Gunda", "boss_1", 3.0)
-	await _wait(3.1)
+	_turn_to(boss, player.global_position)
+	_turn_to(player, boss.global_position)
+	for l in lackeys:
+		_turn_to(l, player.global_position)
+	# 3. the talk: the gunda, a pleading vendor, then you
+	await _line(boss, "The Gunda", "gunda_1", 3.4)
 	if _skip: return
-	# 3. a vendor pleads
-	cam.cut_to(Vector3(8.0, 1.6, 1.0), Vector3(11.0, 1.4, -2.9), 50.0)
-	vendors[0].rotation.y = atan2(-(9.4 - 11.0), -(0.0 + 2.9))
-	_say("Vendor", "vendor_1", 2.6)
-	await _wait(2.8)
+	_turn_to(vendors[0], boss.global_position)
+	await _line(vendors[0], "Vendor", "vendor_1", 2.6, 2.4, 0.9)
 	if _skip: return
-	# 4. you step in
-	cam.cut_to(Vector3(10.5, 1.6, 1.8), Vector3(6.2, 1.5, 0.3), 52.0)
-	player.cs_play("Walk", 1.0, true)
-	_move_to(player, Vector3(6.2, 0.0, 0.2), 0.9)
-	await _wait(0.95)
+	await _line(player, "You", "player_1", 2.6)
 	if _skip: return
-	player.cs_play("Idle_Neutral")
-	_say("You", "player_1", 2.0)
-	await _wait(2.1)
+	await _line(boss, "The Gunda", "gunda_2", 5.0)
 	if _skip: return
-	# 5. the lackeys lunge; you put them both down
-	_say("The Gunda", "boss_2", 1.4)
-	await _wait(1.0)
+	await _line(player, "You", "player_2", 5.2)
 	if _skip: return
-	cam.cut_to(Vector3(6.0, 2.6, 4.2), Vector3(7.4, 1.0, 0.0), 58.0)
-	_anim(lackeys[0], "Run")
-	_move_to(lackeys[0], Vector3(6.9, 0.0, -0.7), 0.5)
-	await _wait(0.5)
+	await _line(boss, "The Gunda", "gunda_3", 2.6)
 	if _skip: return
-	_anim(lackeys[0], "Punch_Right", 1.5, false)
-	player.cs_face(lackeys[0].position)
+	await _line(player, "You", "player_3", 3.2)
+	if _skip: return
+	# 4. the lackeys lose their tempers
+	_anim(lackeys[0], "Interact", 1.0, false)
+	await _line(lackeys[0], "Lackey", "lackey_1", 3.0, 2.2, 0.6)
+	if _skip: return
+	# 5. close-ups: the first lackey charges and goes down
+	var lk0: Node3D = lackeys[0]
+	var lk1: Node3D = lackeys[1]
+	cam.cut_to(Vector3(6.4, 1.5, 2.9), Vector3(7.3, 1.2, -0.2), 40.0)
+	_anim(lk0, "Run")
+	_move_to(lk0, Vector3(7.0, 0.0, -0.1), 0.55)
+	_turn_to(player, Vector3(7.0, 0.0, -0.1))
+	await _wait(0.55)
+	if _skip: return
+	_anim(lk0, "Punch_Right", 1.5, false)
+	await _wait(0.25)
 	player.cs_play("Punch_Left", 1.6, false)
-	await _wait(0.3)
+	await _wait(0.25)
 	if _skip: return
 	Sfx.play("hit_heavy", -4.0, 1.0)
 	cam.shake(0.1, 0.3)
-	_anim(lackeys[0], "Death", 1.5, false)
-	_move_to(lackeys[0], Vector3(4.6, 0.0, -1.5), 0.6, false)
-	_anim(lackeys[1], "Run")
-	_move_to(lackeys[1], Vector3(6.9, 0.0, 0.9), 0.5)
-	await _wait(0.5)
+	_anim(lk0, "Death", 1.5, false)
+	_move_to(lk0, Vector3(5.2, 0.0, -1.5), 0.6, false)
+	await _wait(0.9)
 	if _skip: return
-	player.cs_face(lackeys[1].position)
+	# the second one comes from the other side
+	cam.cut_to(Vector3(8.2, 1.5, -2.7), Vector3(7.3, 1.2, 0.5), 40.0)
+	_anim(lk1, "Run")
+	_move_to(lk1, Vector3(7.0, 0.0, 1.4), 0.55)
+	_turn_to(player, Vector3(7.0, 0.0, 1.4))
+	await _wait(0.55)
+	if _skip: return
+	_anim(lk1, "Punch_Left", 1.5, false)
+	await _wait(0.25)
 	player.cs_play("Kick_Right", 1.5, false)
-	_anim(lackeys[1], "Punch_Left", 1.5, false)
-	await _wait(0.35)
+	await _wait(0.3)
 	if _skip: return
 	Sfx.play("hit_heavy", -3.0, 0.9)
 	cam.shake(0.12, 0.3)
-	_anim(lackeys[1], "Death", 1.5, false)
-	_move_to(lackeys[1], Vector3(4.4, 0.0, 1.8), 0.6, false)
-	await _wait(1.3)
+	_anim(lk1, "Death", 1.5, false)
+	_move_to(lk1, Vector3(5.0, 0.0, 2.0), 0.6, false)
+	await _wait(1.1)
 	if _skip: return
 	player.cs_play("Idle_Neutral")
-	# 6. the gunda steps up
-	cam.cut_to(Vector3(5.0, 1.5, -1.8), Vector3(9.4, 1.7, 0.0), 48.0)
-	boss.cs_face(player.global_position)
-	_say("The Gunda", "boss_3", 2.6)
-	cam.move_to(Vector3(6.0, 1.6, -1.2), Vector3(9.4, 1.7, 0.0), 2.6)
-	await _wait(2.8)
+	_turn_to(player, boss.global_position)
+	# 6. the gunda loses his temper too
+	_turn_to(boss, player.global_position)
+	boss.cs_play("Interact", 1.0, false)
+	await _line(boss, "The Gunda", "gunda_4", 3.2, 2.2, 0.5)
+	if _skip: return
+	boss.cs_play("Idle_Neutral")
+	await _line(boss, "The Gunda", "gunda_5", 2.4, 1.9, 0.4)
 
 ## Everyone where the fight starts (also what a skipped or retried intro lands on).
 func _place_after_intro() -> void:
@@ -343,6 +375,15 @@ func _victory_cutscene() -> void:
 	hud.letterbox(true)
 	cam.follow = false
 	var bp: Vector3 = boss.global_position
+	# the gunda's last words, from the side so his face is in the shot
+	cam.cut_to(bp + Vector3(0.9, 1.0, 1.7), bp + Vector3(0, 0.3, 0), 45.0)
+	_say("The Gunda", "gunda_6", 4.6)
+	await _wait(4.8)
+	if not _skip:
+		_turn_to(player, bp)
+		_front_shot(player, 2.6, 1.55, 0.5)
+		_say("You", "player_4", 2.8)
+		await _wait(2.9)
 	# the car drives along the north side of the lane: step the player to the south side, out of its way
 	var out_of_way := Vector3(clampf(player.global_position.x, 4.0, 14.0), 0.0, 2.0)
 	player.clamp_arena = false
@@ -411,9 +452,34 @@ func _victory_cutscene() -> void:
 		await _wait(3.0)
 	_kill_tweens()
 	car.set_flashing(false)
+	if not _skip:
+		await _thanks()
+	_kill_tweens()
 	hud.clear_caption()
 	hud.letterbox(false)
 	hud.show_victory("YOU DID IT", "The market is safe for now. The police have taken him and his two men.", "Back to the map")
+
+## The vendors come over to thank you.
+func _thanks() -> void:
+	var pp: Vector3 = player.global_position
+	var spots: Array = [Vector3(pp.x - 1.5, 0.0, pp.z - 1.4), Vector3(pp.x + 1.5, 0.0, pp.z - 1.4), Vector3(pp.x, 0.0, pp.z - 2.1)]
+	for i in vendors.size():
+		_anim(vendors[i], "Walk")
+		_move_to(vendors[i], spots[i], 2.4)
+	_turn_to(player, Vector3(pp.x, 0.0, pp.z - 1.8))
+	player.cs_play("Idle_Neutral")
+	cam.cut_to(Vector3(pp.x + 3.2, 1.9, pp.z - 4.2), Vector3(pp.x, 1.2, pp.z - 1.2), 50.0)
+	await _wait(2.5)
+	for i in vendors.size():
+		_anim(vendors[i], "Idle_Neutral")
+		_turn_to(vendors[i], pp)
+	_turn_to(player, vendors[0].global_position)
+	await _line(vendors[0], "Vendor", "vendor_2", 3.4, 2.3, 0.9)
+	if _skip: return
+	await _line(vendors[1], "Vendor", "vendor_3", 3.0, 2.3, 0.9)
+	if _skip: return
+	_turn_to(player, vendors[2].global_position)
+	await _line(vendors[2], "Vendor", "vendor_4", 3.0, 2.3, -0.9)
 
 func _on_player_died() -> void:
 	if _ending:
