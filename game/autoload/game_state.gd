@@ -21,6 +21,21 @@ const UNLOCK_AFTER: Dictionary = {
 	"cmr_l3": "cmr_l2",
 }
 
+## Action levels are played, not planned: no clues, no score. They have no JSON file in content/ (the puzzle schema does
+## not fit a fight), so they are listed here. Beating one marks it cleared (best score 1) and opens what follows it.
+const ACTION_LEVELS: Dictionary = {
+	"krm_boss": {
+		"id": "krm_boss", "society": "markets_general", "action_level": true,
+		"title": "KR Market: The Gunda Showdown",
+		"scene": "res://scenes/boss_level.tscn",
+		"blurb": "A bully is harassing the vendors. Stand up to him.",
+		"controls": "WASD move, Shift run, J / left click punch, K / right click kick.",
+	},
+}
+
+## The order the levels of a society are shown in. The action level comes right after level 1.
+const PLAY_ORDER: Array = ["krm_l1", "krm_boss", "krm_l2", "krm_l3"]
+
 var current_level_id := ""
 var clues_found: Array[String] = []
 var best_scores: Dictionary = {}
@@ -55,7 +70,8 @@ func record_score(level_id: String, points: int) -> Array[String]:
 	return newly
 
 func is_unlocked(level_id: String) -> bool:
-	return level_id in unlocked_levels
+	# Action levels are always open: you can go straight to the fight without finishing level 1.
+	return level_id in unlocked_levels or ACTION_LEVELS.has(level_id)
 
 func best_score(level_id: String) -> int:
 	return int(best_scores.get(level_id, 0))
@@ -63,14 +79,43 @@ func best_score(level_id: String) -> int:
 ## The levels of a society, in play order.
 func society_levels(society_id: String) -> Array:
 	var list: Array = ContentDB.levels_in_society(society_id)
-	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["id"]) < str(b["id"]))
+	for id in ACTION_LEVELS.keys():
+		if str(ACTION_LEVELS[id]["society"]) == society_id:
+			list.append(ACTION_LEVELS[id])
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _order_key(str(a["id"])) < _order_key(str(b["id"])))
 	return list
+
+func _order_key(id: String) -> String:
+	var i: int = PLAY_ORDER.find(id)
+	return ("%02d_" % i if i >= 0 else "99_") + id
+
+## The title of any level, puzzle or action.
+func level_title(level_id: String) -> String:
+	if ACTION_LEVELS.has(level_id):
+		return str(ACTION_LEVELS[level_id]["title"])
+	return str(ContentDB.get_level(level_id).get("title", level_id))
+
+func is_action_level(level_id: String) -> bool:
+	return ACTION_LEVELS.has(level_id)
+
+## Beating an action level: remember it and open the levels that wait for it.
+func complete_action_level(level_id: String) -> Array[String]:
+	var newly: Array[String] = []
+	best_scores[level_id] = 1
+	for target in UNLOCK_AFTER.keys():
+		if UNLOCK_AFTER[target] == level_id and not (target in unlocked_levels):
+			unlocked_levels.append(target)
+			newly.append(target)
+	SaveGame.save_progress()
+	return newly
 
 ## Text for a locked level, e.g. "Score 400 in the previous level to unlock".
 func locked_reason(level_id: String) -> String:
 	var prev: String = str(UNLOCK_AFTER.get(level_id, ""))
 	if prev == "":
 		return "Locked"
+	if ACTION_LEVELS.has(prev):
+		return "Win the fight in the previous level to unlock"
 	var need: int = int(ContentDB.get_level(prev).get("scoring", {}).get("unlock_next_at", 0))
 	return "Score %d in the previous level to unlock" % need
 

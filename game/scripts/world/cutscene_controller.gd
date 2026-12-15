@@ -177,6 +177,13 @@ static func play(scene: Node3D, level: Dictionary, refs: Dictionary, met_ids: Ar
 		tout.tween_property(hud["top"], "modulate:a", 0.0, 0.2 * WorldFx._k())
 		tout.tween_property(hud["caption"], "modulate:a", 0.0, 0.2 * WorldFx._k())
 		i += 1
+	# every need met: the street goes back to normal (water gone, traffic moving, everyone back to work)
+	var met_count: int = 0
+	for st in stops:
+		if str((st as Dictionary).get("kind", "")) == "met":
+			met_count += 1
+	if total_needs > 0 and met_count >= total_needs and not WorldFx.skip:
+		await _epilogue(scene, refs, cam, prev, hud)
 	# back to where the player stands
 	if prev != null:
 		var back := {"pos": prev.global_position, "target": prev.global_position + (-prev.global_transform.basis.z * 10.0)}
@@ -187,6 +194,54 @@ static func play(scene: Node3D, level: Dictionary, refs: Dictionary, met_ids: Ar
 	scene.remove_child(layer)
 	layer.queue_free()
 	WorldFx.skip = false
+
+## The finale when the plan met every need: the water drains away, the rain stops and the sun comes back, the queue of
+## vehicles drives off, and everyone gets back to work. About 7 s, skippable like the rest. Nothing here touches the score.
+const EPILOGUE_CAPTIONS: Array = [
+	"The water drains away.",
+	"The rain stops and the road clears.",
+	"The market gets back to work.",
+]
+
+static func _epilogue(scene: Node3D, refs: Dictionary, cam: Camera3D, prev: Camera3D, hud: Dictionary) -> void:
+	var fwd: Vector3 = (-prev.global_transform.basis.z) if prev != null else Vector3(1, 0, 0)
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length() > 0.05 else Vector3(1, 0, 0)
+	var base: Vector3 = prev.global_position if prev != null else Vector3(-20, 1.6, 6)
+	var pose := {"pos": base + Vector3(0, 3.4, 0) - fwd * 4.0, "target": base + fwd * 14.0 + Vector3(0, 0.5, 0)}
+	await WorldFx._sweep(scene, cam, cam.global_position, cam.global_position + (-cam.global_transform.basis.z * 10.0), pose, SWEEP)
+	(hud["top_label"] as Label).text = "ALL CLEAR"
+	(hud["top_label"] as Label).add_theme_color_override("font_color", UI.TEAL)
+	var tin := scene.create_tween()
+	tin.tween_property(hud["top"], "modulate:a", 1.0, 0.25 * WorldFx._k())
+	tin.parallel().tween_property(hud["caption"], "modulate:a", 1.0, 0.25 * WorldFx._k())
+	# 1. the water goes down
+	(hud["cap_label"] as Label).text = EPILOGUE_CAPTIONS[0]
+	var flood: Node3D = refs.get("flood")
+	if flood != null and flood.visible:
+		WorldFx._remember(flood)
+		var tw := scene.create_tween()
+		tw.tween_property(flood, "position:y", flood.position.y - 0.45, 1.8 * WorldFx._k()).set_trans(Tween.TRANS_SINE)
+		tw.tween_callback(func() -> void: flood.visible = false)
+	await WorldFx._wait(scene, 2.0)
+	# 2. the rain stops, the sky clears, the queue drives off
+	(hud["cap_label"] as Label).text = EPILOGUE_CAPTIONS[1]
+	Weather.rain_on(scene, refs, false, 4.0)
+	WorldFx._traffic(scene, refs, "smooth", false)
+	if scene.get("horns_muted") != null:
+		scene.set("horns_muted", true)
+	await WorldFx._wait(scene, 2.2)
+	# 3. everyone back to work: the walkers pick up the pace, the market gets louder
+	(hud["cap_label"] as Label).text = EPILOGUE_CAPTIONS[2]
+	for w in refs.get("walkers", []):
+		var wd: Dictionary = w
+		wd["speed"] = float(wd.get("speed", 1.0)) * 1.5
+	Sfx.market(true, -16.0)
+	Sfx.play("chime", -8.0, 1.0)
+	await WorldFx._wait(scene, 2.4)
+	var tout := scene.create_tween()
+	tout.tween_property(hud["top"], "modulate:a", 0.0, 0.2 * WorldFx._k())
+	tout.parallel().tween_property(hud["caption"], "modulate:a", 0.0, 0.2 * WorldFx._k())
 
 static func _colour_for(stop: Dictionary) -> Color:
 	match str(stop.get("kind", "")):
@@ -352,6 +407,10 @@ static func cleanup(scene: Node, level: Dictionary, refs: Dictionary) -> void:
 		leftover.queue_free()
 	if scene.get("horns_muted") != null:
 		scene.set("horns_muted", false)
+	var flood: Node3D = refs.get("flood")
+	if flood != null and flood.has_meta("fx_vis0"):
+		flood.visible = bool(flood.get_meta("fx_vis0"))
+		flood.position = flood.get_meta("fx_pos0")
 	if scene.has_meta("cs_rain0"):
 		var r: Dictionary = scene.get_meta("cs_rain0")
 		scene.remove_meta("cs_rain0")

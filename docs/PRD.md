@@ -32,7 +32,7 @@ An offline Windows game for adults. The player walks into a real Bengaluru neigh
 
 - **Societies:** General, IT, Markets-general, Markets-specialised (more later).
 - **Inside a level:** (1) find the problem from citizen dialogue and a timed event; (2) pick the cause from a list; (3) fill the planning board: intervention cards (some are decoys) onto map zones within a budget, plus an optional one-line reason.
-- **Scoring:** 3 hidden requirements per level; 1 met = x, 2 = x+y, 3 = x+y+z. Starting values x=100, y=150, z=250, unlock at 400, tuned per level in `docs/scoring_balance.md`.
+- **Scoring:** 3 hidden requirements per level; 1 met = x, 2 = x+y, 3 = x+y+z. Starting values x=100, y=150, z=250, unlock at 100 (one requirement met; the original design was 400, see `docs/scoring_balance.md`).
 - **Stakes:** a monsoon clock (rain arrives on a timer). Stretch: city-mood meter, cross-society effects.
 
 ## 5. Functional requirements
@@ -46,7 +46,7 @@ Priority: **P0** must ship for the demo, **P1** should, **P2** stretch.
 | G2 | Walkable top-down or simple 3D level with citizens to approach | P0 |
 | G3 | Dialogue UI: type a question, see the reply; scripted lines when AI is unavailable | P0 |
 | G4 | Clue notebook that fills when a clue is revealed by a citizen or an event | P0 |
-| G5 | Timed events (e.g. drizzle at 120 s floods the road) that reveal clues | P0 |
+| G5 | Timed events (e.g. drizzle at 30 s floods the road) that reveal clues | P0 |
 | G6 | Cause-selection step gated on `required_clues` | P0 |
 | G7 | Planning board: drag cards onto zones, budget display, optional rationale | P0 |
 | G8 | Results screen with per-requirement breakdown, score, unlock message, real-world card | P0 |
@@ -123,7 +123,7 @@ Only measured values count.
 
 ## 9. Out of scope (for the hackathon)
 
-Multiplayer, mobile builds, online services, voice, procedural city generation, in-game level editor, any NPU-specific claim, signing certificates.
+Multiplayer, mobile builds, online services, live voice input or speech recognition (the citizens' pre-generated offline voice clips are in), procedural city generation, in-game level editor, any NPU-specific claim, signing certificates.
 
 ## 10. Milestones
 

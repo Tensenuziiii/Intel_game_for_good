@@ -189,10 +189,21 @@ func _level_card(lv: Dictionary) -> Control:
 	var card := UI.panel(Color("1c2744") if unlocked else Color("141c31"), UI.SAFFRON if unlocked else UI.SLATE, 14, 2 if unlocked else 1, 16)
 	var v := UI.vbox(8)
 	card.add_child(v)
+	var action: bool = bool(lv.get("action_level", false))
 	var t := UI.label(str(lv["title"]), 21, UI.JASMINE if unlocked else UI.MIST, true)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
-	if unlocked:
+	if action and unlocked:
+		v.add_child(UI.label("ACTION LEVEL  ·  a fight, no planning", 14, UI.SAFFRON, true))
+		var b := UI.label(str(lv.get("blurb", "")) + "  " + str(lv.get("controls", "")), 15, UI.MIST)
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(b)
+		if best > 0:
+			v.add_child(UI.label("Cleared", 15, UI.TEAL, true))
+		var go := UI.button("Fight" if best == 0 else "Fight again", "primary")
+		go.pressed.connect(func() -> void: _start(id))
+		v.add_child(go)
+	elif unlocked:
 		if best > 0:
 			var passed := threshold > 0 and best >= threshold
 			var line := "Best score %d" % best
@@ -221,4 +232,7 @@ func _level_card(lv: Dictionary) -> Control:
 func _start(level_id: String) -> void:
 	Sfx.play("click")
 	GameState.start_level(level_id)
+	if GameState.is_action_level(level_id):
+		get_tree().change_scene_to_file(str(GameState.ACTION_LEVELS[level_id]["scene"]))
+		return
 	get_tree().change_scene_to_file(LEVEL_SCENE)

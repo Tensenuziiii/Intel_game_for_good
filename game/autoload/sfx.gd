@@ -203,6 +203,10 @@ func _stream(name: String) -> AudioStreamWAV:
 		"step_pave": s = _make_step(0.06, 0.34, 60.0, 0.4)
 		"step_road": s = _make_step(0.09, 0.24, 34.0, 0.2)
 		"step_wet": s = _make_step(0.14, 0.38, 20.0, 0.6)
+		"hit": s = _make_step(0.12, 0.7, 26.0, 0.45)
+		"hit_heavy": s = _make_step(0.22, 0.95, 14.0, 0.25)
+		"whoosh": s = _make_step(0.16, 0.22, 12.0, 0.95)
+		"siren": s = _make_siren()
 		_:
 			if name.begins_with("blip"):
 				s = _make_blip(150.0 + float(int(name.substr(4))) * 28.0)
@@ -276,6 +280,20 @@ func _make_step(dur: float, gain: float, decay: float, bright: float) -> AudioSt
 		lp += (white - lp) * 0.3
 		out[i] = (lp * (1.0 - bright) + white * bright * 0.6) * exp(-decay * t) * gain * minf(1.0, t * 600.0)
 	return _wav(out, false)
+
+## A two-tone police siren that swoops up and down; exactly 2.4 s so it loops without a click.
+func _make_siren() -> AudioStreamWAV:
+	var n := int(RATE * 2.4)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var sweep := 0.5 - 0.5 * cos(TAU * t / 1.2)          # 0..1..0 twice in 2.4 s
+		var f := 620.0 + 380.0 * sweep
+		phase += TAU * f / RATE
+		out[i] = (sin(phase) + 0.35 * sin(phase * 2.0)) * 0.22
+	return _wav(out, true)
 
 func _make_murmur() -> AudioStreamWAV:
 	var n := RATE * 4
@@ -462,6 +480,8 @@ static func voice_key(text: String) -> String:
 
 ## The clip for exactly this line, or null.
 func voice_stream(text: String) -> AudioStream:
+	if not CITIZEN_VOICES:
+		return null
 	var key: String = voice_key(text)
 	if _voice_cache.has(key):
 		return _voice_cache[key]
@@ -471,6 +491,10 @@ func voice_stream(text: String) -> AudioStream:
 		st = load(path) as AudioStream
 	_voice_cache[key] = st
 	return st
+
+## Switched off: the generated citizen voices sounded too obviously synthetic. The clips are still in assets/audio/voices;
+## set this to true to bring them back (the dialogue card and the street barks both go through voice_stream).
+const CITIZEN_VOICES := false
 
 func has_voice(text: String) -> bool:
 	return voice_stream(text) != null

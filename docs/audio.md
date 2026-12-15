@@ -56,3 +56,7 @@ Real recorded voices sound the most natural. To swap one in, record it, save it 
 - Nothing here has been listened to on the demo laptop. Check volume balance there.
 - Replies written live by the AI model have no recorded voice (they cannot, since they do not exist beforehand). They
   use the speech blips instead.
+
+
+## Citizen voices are switched off
+The generated citizen voices sounded too obviously synthetic, so `Sfx.CITIZEN_VOICES` is `false`: the dialogue card shows text with the typing blips only, and citizens no longer call out in the street. The clips stay in `assets/audio/voices/`; set the constant to `true` to bring them back. Rain, footsteps, the auto stand radio and the other ambience are unchanged.

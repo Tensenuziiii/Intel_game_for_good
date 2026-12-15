@@ -33,7 +33,7 @@ The three levels deliberately reuse the same place and some of the same people, 
 | `clue_customers_gone` | Lakshmi (flower seller) |
 | `clue_traffic_corner` | Ravi (auto driver) |
 | `clue_waste_near_drains` | Suresh (vegetable vendor), once trusted |
-| `clue_road_floods` | **Event:** drizzle at 120 s floods the street |
+| `clue_road_floods` | **Event:** drizzle at 30 s floods the street |
 
 **Requirements:** `clear_drains` @ market_street, `vendor_waste_plan` @ vendor_area, `monsoon_plan` @ market_street.
 **Decoys:** widen the road (3), more traffic police (2). Both treat the jam, not the water.

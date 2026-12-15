@@ -80,7 +80,7 @@ Top-level fields: `id`, `society` (`general` | `it` | `markets_general` | `marke
 - `solution`: `budget`, `zones[]`, `cards[]` (each `id`, `label`, `cost`, optional `decoy`), `requirements[]` (exactly 3; each `id`, `text`, `rule: {card, zone}`).
 - `scoring`: `x`, `y`, `z`, `unlock_next_at`.
 
-Example for `krm_l1`: three citizens (Lakshmi the flower seller, Ravi the auto driver, Suresh the vegetable vendor), one timer event (the drizzle at 120 s that floods the road), four clues (customers gone, traffic at the corner, road floods, waste near the drains), the correct cause "drains blocked by market waste", budget 6, cards clear_drains / vendor_waste_plan / monsoon_plan (2 each, real) and widen_road / more_police (decoys), zones market_street / vendor_area / junction.
+Example for `krm_l1`: three citizens (Lakshmi the flower seller, Ravi the auto driver, Suresh the vegetable vendor), one timer event (the drizzle at 30 s that floods the road), four clues (customers gone, traffic at the corner, road floods, waste near the drains), the correct cause "drains blocked by market waste", budget 6, cards clear_drains / vendor_waste_plan / monsoon_plan (2 each, real) and widen_road / more_police (decoys), zones market_street / vendor_area / junction.
 
 ### 7c. Repository layout
 ```

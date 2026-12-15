@@ -88,7 +88,7 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 		if newly_unlocked.size() > 0:
 			var titles: Array = []
 			for id in newly_unlocked:
-				titles.append(str(ContentDB.get_level(id).get("title", id)))
+				titles.append(GameState.level_title(str(id)))
 			var ban := UI.panel(Color("1d4a44"), UI.TEAL, 12, 2, 14)
 			var bl := UI.rich("[b]New level unlocked:[/b] %s" % ", ".join(titles), 20)
 			ban.add_child(bl)
@@ -146,7 +146,7 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 	row.add_child(map)
 	for id in newly_unlocked:
 		var next_id: String = str(id)
-		var nb := UI.button("Play: " + str(ContentDB.get_level(next_id).get("title", next_id)), "good", 20)
+		var nb := UI.button("Play: " + GameState.level_title(next_id), "good", 20)
 		nb.pressed.connect(func() -> void: play_next.emit(next_id))
 		row.add_child(nb)
 	if valid and met >= 3:

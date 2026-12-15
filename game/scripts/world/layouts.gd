@@ -341,10 +341,12 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		_bg_vendor(root, v, -1.0, int(v.x) % 6, refs)
 	for v in [Vector3(22.0, 0.0, -4.8), Vector3(13.0, 0.0, -4.8), Vector3(4.0, 0.0, -4.8)]:
 		_bg_vendor(root, v, 1.0, (int(v.x) + 2) % 6, refs)
-	Props.auto(root, Vector3(5.5, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))      # nose-in to the south side
-	Props.auto(root, Vector3(10.9, 0.0, -1.9), 0.0, Color("e8a817"), Color("2f7a4a"))   # and to the north side
-	Props.auto(root, Vector3(15.2, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))
-	extra.append_array([Vector2(5.5, 1.9), Vector2(10.9, -1.9), Vector2(15.2, 1.9)])
+	var boss: bool = bool(refs.get("boss_level", false))   # the boss fight keeps the lane clear: no autos, no cart in the road
+	if not boss:
+		Props.auto(root, Vector3(5.5, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))      # nose-in to the south side
+		Props.auto(root, Vector3(10.9, 0.0, -1.9), 0.0, Color("e8a817"), Color("2f7a4a"))   # and to the north side
+		Props.auto(root, Vector3(15.2, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))
+		extra.append_array([Vector2(5.5, 1.9), Vector2(10.9, -1.9), Vector2(15.2, 1.9)])
 	for lx in [19.75, 15.25, 6.25]:
 		KrmBlock.lean_to(root, Vector3(lx, 0.0, -5.4), 0.0, 1.6, rng3)     # north wall: front toward +Z (the lane)
 		extra.append(Vector2(lx, -4.4))
@@ -353,7 +355,8 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		extra.append(Vector2(lx, 4.4))
 	Props.van(root, Vector3(-4.6, 0.0, -7.9), PI / 2.0, Color("eceff4"), "")           # a white goods van on the plaza's north side
 	Props.tempo(root, Vector3(2.6, 0.0, 17.6), PI / 2.0)                                # a three-wheel goods tempo at the market lane's end
-	Props.cart(root, Vector3(18.2, 0.0, 0.2), 0.3, "cargo", 31)          # a goods carrier with a load, parked in the lane
+	if not boss:
+		Props.cart(root, Vector3(18.2, 0.0, 0.2), 0.3, "cargo", 31)      # a goods carrier with a load, parked in the lane
 	Props.scooter(root, Vector3(24.2, 0.0, 3.0), 0.4, Color("2f9e8f"))
 	Scatter.street(root, extra, 21)
 	# the flower market under the flyover: two rows of stalls, sacks and crates
@@ -392,8 +395,9 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		_bg_vendor(root, Vector3(hx, 0.0, -7.5), 1.0, k, refs)
 		Props.stall(root, Vector3(hx, 0.0, 6.6), 0.0, "fruit", 40 + k)
 		_bg_vendor(root, Vector3(hx, 0.0, 7.5), -1.0, k + 3, refs)
-	_jam_krm(root, refs)
-	_walkers(root, refs, 7, 11)
+	if not boss:
+		_jam_krm(root, refs)
+		_walkers(root, refs, 7, 11)
 	return {"npc_spots": spots, "spawn": Vector3(23.0, 0.0, 0.5), "spawn_face": Vector3(-1, 0, 0)}
 
 # ---- KR Market levels 2 and 3 share the market, gate forecourt and hall with level 1 ----------------------------------------
