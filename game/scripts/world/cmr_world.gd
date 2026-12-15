@@ -115,7 +115,7 @@ static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int,
 	Kit.box(root, Vector3(cx, h + 1.15, zf - side * 0.02), Vector3(w + 0.2, 0.14, 0.5), Pal.CAMPUS_WHITE_SHADE)
 	var rz := side * (FRONT + 4.0)
 	for t in 3:
-		Kit.cyl(root, Vector3(x0 + w * (0.2 + 0.3 * float(t)), h + 1.4, rz), 0.8, 1.5, Color("2c3842"), -1.0, 12)
+		Kit.cyl(root, Vector3(x0 + w * (0.2 + 0.3 * float(t)), h + 1.4, rz), 0.8, 1.5, Color("2c3842"), -1.0, 20)
 	Kit.box(root, Vector3(x1 - 3.0, h + 1.8, side * (FRONT + 8.0)), Vector3(3.2, 3.6, 3.2), Pal.CAMPUS_WHITE_SHADE)
 	for p in 6:
 		var pn := Kit.box(root, Vector3(x0 + 3.0 + float(p) * 2.2, h + 0.95, side * (FRONT + 10.5)), Vector3(1.9, 0.06, 1.1), Color("27364a"), 0.0, 0.2)
@@ -262,9 +262,9 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 	_sports_extras(root)
 	# the Dwani auditorium: a round tan drum with window bands and a portico, on the north side of the field
 	var ar := Vector3(-60.0, 0.0, -34.0)
-	Kit.cyl(root, ar + Vector3(0, 5.5, 0), 11.0, 11.0, Pal.SANDSTONE, -1.0, 32, 0.9)
-	Kit.cyl(root, ar + Vector3(0, 11.25, 0), 11.4, 0.5, Pal.CAMPUS_WHITE, -1.0, 32, 0.9)
-	Kit.cyl(root, ar + Vector3(0, 2.2, 0), 11.12, 0.5, Pal.FADED_OCHRE, -1.0, 32, 0.9)
+	Kit.cyl(root, ar + Vector3(0, 5.5, 0), 11.0, 11.0, Pal.SANDSTONE, -1.0, 48, 0.9)
+	Kit.cyl(root, ar + Vector3(0, 11.25, 0), 11.4, 0.5, Pal.CAMPUS_WHITE, -1.0, 48, 0.9)
+	Kit.cyl(root, ar + Vector3(0, 2.2, 0), 11.12, 0.5, Pal.FADED_OCHRE, -1.0, 48, 0.9)
 	for i in 28:
 		var a := TAU * float(i) / 28.0
 		for ly in [4.2, 7.6]:
@@ -272,7 +272,7 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 			wn.rotation.y = -a + PI / 2.0
 	Kit.box(root, ar + Vector3(0, 3.2, 12.2), Vector3(9.0, 0.35, 4.0), Pal.CAMPUS_WHITE)   # the entrance canopy facing the field
 	for px in [-3.8, -1.3, 1.3, 3.8]:
-		Kit.cyl(root, ar + Vector3(px, 1.5, 13.6), 0.3, 3.0, Pal.CAMPUS_WHITE, -1.0, 10)
+		Kit.cyl(root, ar + Vector3(px, 1.5, 13.6), 0.3, 3.0, Pal.CAMPUS_WHITE, -1.0, 16)
 	# the covered court under a white arched roof, on the south side of the field
 	var pv := Vector3(-60.0, 0.0, 34.0)
 	Kit.box(root, pv + Vector3(0, 0.02, 0), Vector3(26.0, 0.06, 14.0), Color("5f7f8a"))
@@ -283,7 +283,7 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 	for k in [-1.0, 1.0]:   # painted keys, rims and nets
 		Kit.box(root, pv + Vector3(k * 8.9, 0.04, 0), Vector3(4.6, 0.01, 5.0), Color("b5573a"))
 		Kit.torus(root, pv + Vector3(k * 11.4, 2.95, 0), 0.2, 0.25, Pal.SIGNBOARD_RED)
-		Kit.cyl(root, pv + Vector3(k * 11.4, 2.7, 0), 0.21, 0.5, Pal.CAMPUS_WHITE, 0.13, 8)
+		Kit.cyl(root, pv + Vector3(k * 11.4, 2.7, 0), 0.21, 0.5, Pal.CAMPUS_WHITE, 0.13, 14)
 	Kit.box(root, pv + Vector3(0, 0.04, 0), Vector3(0.12, 0.01, 14.0), Pal.JASMINE)
 	for sx in [-10.0, -3.5, 3.5, 10.0]:
 		for sz in [-7.5, 7.5]:
@@ -317,8 +317,10 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 	for i in 6:   # spreading shade trees along the walkway edge of the field
 		var tp := Vector3(-34.0 - float(i) * 7.0, 0.0, 12.5 if i % 2 == 0 else -12.5)
 		Kit.cyl(root, tp + Vector3(0, 1.5, 0), 0.25, 3.0, Pal.WEATHERED_WOOD, 0.2, 7)
-		Kit.sphere(root, tp + Vector3(0, 4.2, 0), 2.6, Pal.LEAFY, 0.8, 8)
-		Kit.sphere(root, tp + Vector3(1.4, 3.6, 0.8), 1.8, Pal.LEAFY.lightened(0.08), 0.8, 8)
+		Kit.sphere(root, tp + Vector3(0, 4.2, 0), 2.6, Pal.LEAFY, 0.8, 16)
+		Kit.sphere(root, tp + Vector3(1.4, 3.6, 0.8), 1.8, Pal.LEAFY.lightened(0.08), 0.8, 14)
+		Kit.sphere(root, tp + Vector3(-1.5, 3.7, -0.6), 1.6, Pal.LEAFY.darkened(0.06), 0.8, 14)
+		Kit.sphere(root, tp + Vector3(0.2, 5.3, 0.3), 1.4, Pal.LEAFY.lightened(0.14), 0.8, 12)
 
 ## A royal palm from tools/blender/build_campus.py (trunk and crown), or a plain stand-in if the model is missing.
 static func _palm(root: Node3D, pos: Vector3, scale: float, yaw: float) -> void:

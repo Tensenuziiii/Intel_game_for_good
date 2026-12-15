@@ -11,6 +11,7 @@ extends RefCounted
 const Kit := preload("res://scripts/world/kit.gd")
 const Pal := preload("res://scripts/world/palette.gd")
 const Person := preload("res://scripts/world/person.gd")
+const Street := preload("res://scripts/world/street.gd")
 
 const H := 3.8
 const FLOOR_COL := Color("b9aa90")
@@ -58,11 +59,25 @@ static func build_all(root: Node3D, refs: Dictionary) -> void:
 static func _shell(root: Node3D, o: Vector3, sz: Vector2) -> void:
 	var w := sz.x
 	var d := sz.y
-	Kit.box(root, o + Vector3(0, -0.05, 0), Vector3(w, 0.1, d), FLOOR_COL)
+	Kit.box(root, o + Vector3(0, -0.15, 0), Vector3(w, 0.2, d), FLOOR_COL.darkened(0.2))
 	Kit.collider(root, o + Vector3(0, -0.5, 0), Vector3(w + 2.0, 1.0, d + 2.0))
-	# inlaid floor stripes so the room is not one flat colour
-	for i in int(w / 4.0):
-		Kit.box(root, o + Vector3(-w * 0.5 + 2.0 + float(i) * 4.0, 0.002, 0), Vector3(0.06, 0.006, d), FLOOR_COL.darkened(0.14))
+	# a tiled floor: the same slab shader as the campus paving, in a pale polished stone
+	var sh := Shader.new()
+	sh.code = Street.ROAD_SHADER
+	var fm := ShaderMaterial.new()
+	fm.shader = sh
+	fm.set_shader_parameter("dry_color", Color("cdbfa2"))
+	fm.set_shader_parameter("wet_color", Color("8a7f6a"))
+	fm.set_shader_parameter("slab_amt", 1.0)
+	fm.set_shader_parameter("detail", 0.0)
+	var fl := MeshInstance3D.new()
+	var fbm := BoxMesh.new()
+	fbm.size = Vector3(w, 0.02, d)
+	fl.mesh = fbm
+	fl.material_override = fm
+	fl.position = o + Vector3(0, -0.005, 0)
+	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(fl)
 	var wall := Pal.CAMPUS_WHITE
 	for s in [-1.0, 1.0]:
 		Kit.box(root, o + Vector3(0, H * 0.5, s * (d * 0.5 + 0.15)), Vector3(w + 0.6, H, 0.3), wall)
@@ -227,8 +242,8 @@ static func _lockers(root: Node3D, p: Vector3, n: int) -> void:
 	Kit.collider(root, p + Vector3(float(n) * 0.23 - 0.23, 0.95, 0), Vector3(float(n) * 0.46, 1.9, 0.5))
 
 static func _plant(root: Node3D, p: Vector3) -> void:
-	Kit.cyl(root, p + Vector3(0, 0.25, 0), 0.26, 0.5, Pal.TOMATO.darkened(0.3), 0.2, 8)
-	Kit.sphere(root, p + Vector3(0, 0.85, 0), 0.5, Pal.LEAFY, 1.1, 8)
+	Kit.cyl(root, p + Vector3(0, 0.25, 0), 0.26, 0.5, Pal.TOMATO.darkened(0.3), 0.2, 14)
+	Kit.sphere(root, p + Vector3(0, 0.85, 0), 0.5, Pal.LEAFY, 1.1, 14)
 
 static func _wall_clock(root: Node3D, p: Vector3, facing_pos_z: bool) -> void:
 	var c := Kit.cyl(root, p, 0.28, 0.05, Pal.CAMPUS_WHITE, -1.0, 14)
@@ -361,7 +376,7 @@ static func _cafeteria(root: Node3D, o: Vector3) -> void:
 			var tp := o + Vector3(-8.0 + float(c) * 5.0, 0.0, -2.0 + float(r) * 3.2)
 			_table(root, tp, Vector2(1.8, 0.9), Pal.CAMPUS_WHITE_SHADE)
 			for s in [-1.0, 1.0]:
-				Kit.cyl(root, tp + Vector3(s * 1.2, 0.22, 0.0), 0.2, 0.44, [Pal.TOMATO, Pal.TARP_BLUE, Pal.AUTO_YELLOW][(r + c) % 3], -1.0, 8)
+				Kit.cyl(root, tp + Vector3(s * 1.2, 0.22, 0.0), 0.2, 0.44, [Pal.TOMATO, Pal.TARP_BLUE, Pal.AUTO_YELLOW][(r + c) % 3], -1.0, 14)
 	# a vending machine, a water cooler and a wash basin by the east wall
 	Kit.box(root, o + Vector3(11.6, 1.0, -4.0), Vector3(1.1, 2.0, 0.8), Pal.TOMATO)
 	Kit.box(root, o + Vector3(11.6, 1.2, -3.58), Vector3(0.8, 1.1, 0.03), Color("9ad7ff"), 0.0, 0.4, 0.6)

@@ -116,7 +116,7 @@ func _build_world() -> void:
 		refs = CmrWorld.build_street(world, level_id)
 	else:
 		refs = Street.build(level_id, world)
-	Surface.set_clean(0.4 if level_id.begins_with("cmr_") else 1.0)   # the campus is newer and cleaner than the market
+	Surface.set_clean(0.25 if level_id.begins_with("cmr_") else 1.0)   # the campus is newer and cleaner than the market
 	Weather.hide_beyond = not level_id.begins_with("cmr_")   # on the campus the public road beyond the gate is in view, so vehicles are never hidden
 	refs["world"] = world
 	var lay: Dictionary = Layouts.build(level_id, world, refs)
