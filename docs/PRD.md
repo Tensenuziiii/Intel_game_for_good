@@ -46,7 +46,7 @@ Priority: **P0** must ship for the demo, **P1** should, **P2** stretch.
 | G2 | Walkable top-down or simple 3D level with citizens to approach | P0 |
 | G3 | Dialogue UI: type a question, see the reply; scripted lines when AI is unavailable | P0 |
 | G4 | Clue notebook that fills when a clue is revealed by a citizen or an event | P0 |
-| G5 | Timed events (e.g. drizzle at 120 s floods the road) that reveal clues | P0 |
+| G5 | Timed events (e.g. drizzle at 30 s floods the road) that reveal clues | P0 |
 | G6 | Cause-selection step gated on `required_clues` | P0 |
 | G7 | Planning board: drag cards onto zones, budget display, optional rationale | P0 |
 | G8 | Results screen with per-requirement breakdown, score, unlock message, real-world card | P0 |
