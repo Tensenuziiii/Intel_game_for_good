@@ -36,6 +36,8 @@ static func build_all(root: Node3D, refs: Dictionary) -> void:
 		var o := origin(id)
 		var sz: Vector2 = spec["size"]
 		_shell(root, o, sz)
+		_roof(root, o, sz)
+		_details(root, o, sz, str(id))
 		match id:
 			"classrooms": _classrooms(root, o)
 			"labs": _labs(root, o)
@@ -76,13 +78,94 @@ static func _shell(root: Node3D, o: Vector3, sz: Vector2) -> void:
 	# windows high on the long walls
 	for k in int(w / 5.0):
 		var wx := -w * 0.5 + 2.5 + float(k) * 5.0
-		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.03), Vector3(2.6, 1.1, 0.05), Pal.CAMPUS_GLASS, 0.0, 0.2)
+		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.03), Vector3(2.6, 1.1, 0.05), Color("cfe3ee"), 0.0, 0.3, 0.8)
+		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.06), Vector3(2.7, 0.06, 0.06), Pal.CAMPUS_WHITE)
+		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.06), Vector3(0.06, 1.2, 0.06), Pal.CAMPUS_WHITE)
 	# the door out: a frame, a bright panel of daylight, and a push bar
 	var zs := d * 0.5
 	Kit.box(root, o + Vector3(0, 1.4, zs - 0.03), Vector3(2.5, 2.9, 0.06), Pal.FADED_OCHRE)
 	Kit.box(root, o + Vector3(0, 1.35, zs - 0.07), Vector3(2.0, 2.6, 0.05), Color("dfe9ee"), 0.0, 0.3, 0.6)
 	Kit.box(root, o + Vector3(0, 1.3, zs - 0.1), Vector3(0.05, 2.6, 0.04), Pal.CAMPUS_WHITE)
 	Kit.box(root, o + Vector3(0, 0.02, zs - 0.8), Vector3(1.8, 0.02, 0.8), Pal.DEEP_SHADOW)
+
+## A flat roof over the room (it casts no shadow, so the daylight still reaches the room), tube lights, a few warm lamps,
+## and ceiling fans. The roof is kept out of the batcher so its shadow setting survives.
+static func _roof(root: Node3D, o: Vector3, sz: Vector2) -> void:
+	var w := sz.x
+	var d := sz.y
+	var roof := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(w + 0.6, 0.2, d + 0.6)
+	roof.mesh = bm
+	roof.material_override = Kit.mat(Color("e6e1d4"), 1.0)
+	roof.position = o + Vector3(0, H + 0.1, 0)
+	roof.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	roof.set_meta("no_merge", true)
+	root.add_child(roof)
+	# beams across the ceiling and rows of tube lights
+	for i in int(w / 5.0) + 1:
+		Kit.box(root, o + Vector3(-w * 0.5 + float(i) * 5.0, H - 0.12, 0), Vector3(0.25, 0.24, d), Color("d3cdbd"))
+	for rz in [-4.0, 1.0, 5.5]:
+		for rx in range(-int(w / 7.0), int(w / 7.0) + 1):
+			Kit.box(root, o + Vector3(float(rx) * 7.0 + 2.5, H - 0.28, rz), Vector3(1.6, 0.06, 0.18), Color("fff6dc"), 0.0, 0.4, 1.6)
+	# ceiling fans over the middle of the room
+	for fx in [-w * 0.25, w * 0.25]:
+		Kit.cyl(root, o + Vector3(fx, H - 0.55, -1.0), 0.04, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
+		for b in 3:
+			var blade := Kit.box(root, o + Vector3(fx, H - 0.82, -1.0) + Vector3(cos(float(b) * TAU / 3.0), 0.0, sin(float(b) * TAU / 3.0)) * 0.55, Vector3(1.0, 0.025, 0.2), Pal.CAMPUS_WHITE_SHADE)
+			blade.rotation.y = -float(b) * TAU / 3.0
+	# warm fill lights (no shadows: cheap)
+	var count := 3
+	for k in count:
+		var l := OmniLight3D.new()
+		l.position = o + Vector3(-w * 0.3 + float(k) * w * 0.3, H - 0.8, -1.0)
+		l.omni_range = 11.0
+		l.light_energy = 0.5
+		l.light_color = Color("fff0d2")
+		l.shadow_enabled = false
+		root.add_child(l)
+
+## Wall posters, a room name over the way out, a fire extinguisher, a bin, and small things left on the furniture.
+static func _details(root: Node3D, o: Vector3, sz: Vector2, id: String) -> void:
+	var w := sz.x
+	var d := sz.y
+	var titles := {"classrooms": "CLASSROOMS  |  BLOCK A", "labs": "COMPUTER LAB  |  MAKERSPACE", "seminar": "SEMINAR HALL", "library": "CENTRAL LIBRARY  -  SILENCE PLEASE", "cafeteria": "CAFETERIA"}
+	Kit.label3d(root, o + Vector3(0, 3.25, d * 0.5 - 0.06), str(titles[id]), 30, Pal.DARK_WOOD, PI, 0.012)
+	# posters on the east and west walls
+	var pcols: Array[Color] = [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Pal.AUTO_GREEN, Color("8a5a7a")]
+	for k in 4:
+		var z := -5.5 + float(k) * 3.4
+		Kit.box(root, o + Vector3(-w * 0.5 + 0.05, 1.9, z), Vector3(0.03, 0.9, 0.65), pcols[(k + id.length()) % 5])
+		Kit.box(root, o + Vector3(-w * 0.5 + 0.075, 1.9, z), Vector3(0.02, 0.7, 0.45), Pal.CAMPUS_WHITE)
+		Kit.box(root, o + Vector3(w * 0.5 - 0.05, 1.9, z + 0.8), Vector3(0.03, 0.9, 0.65), pcols[(k + 2 + id.length()) % 5])
+		Kit.box(root, o + Vector3(w * 0.5 - 0.075, 1.9, z + 0.8), Vector3(0.02, 0.7, 0.45), Pal.CAMPUS_WHITE)
+	# fire extinguisher and a bin beside the way out
+	Kit.cyl(root, o + Vector3(1.9, 0.6, d * 0.5 - 0.25), 0.1, 0.5, Pal.SIGNBOARD_RED, -1.0, 8)
+	Kit.box(root, o + Vector3(1.9, 1.25, d * 0.5 - 0.1), Vector3(0.3, 0.6, 0.04), Pal.TOMATO)
+	Kit.cyl(root, o + Vector3(-1.9, 0.3, d * 0.5 - 0.4), 0.22, 0.6, Pal.SHUTTER_GREY, 0.18, 8)
+	# things left on the furniture
+	match id:
+		"classrooms":
+			for rc in [-10.0, 0.0, 10.0]:
+				for col in [0, 2]:
+					Kit.box(root, o + Vector3(rc - 3.0 + float(col) * 2.0 + 0.1, 0.88, -4.5), Vector3(0.28, 0.22, 0.12), [Pal.TARP_BLUE, Pal.AUTO_YELLOW, Pal.TOMATO][col % 3])
+					Kit.box(root, o + Vector3(rc - 3.0 + float(col) * 2.0 - 0.2, 0.79, -2.4), Vector3(0.3, 0.04, 0.22), Pal.CAMPUS_WHITE)
+		"library":
+			for i in 3:
+				for b in 3:
+					Kit.box(root, o + Vector3(-9.5 + float(i) * 3.6 - 0.6 + float(b) * 0.55, 0.8, 2.0 + float(b % 2) * 0.1), Vector3(0.3, 0.05, 0.22), [Pal.TOMATO, Pal.TARP_BLUE, Pal.AUTO_GREEN][b])
+			Kit.box(root, o + Vector3(9.5, 1.3, 1.2), Vector3(0.5, 0.35, 0.04), Color("1a1f26"))
+			Kit.box(root, o + Vector3(9.5, 1.3, 1.22), Vector3(0.44, 0.28, 0.01), Color("7fb6d8"), 0.0, 0.4, 0.7)
+		"cafeteria":
+			for r in 3:
+				for c in 4:
+					Kit.cyl(root, o + Vector3(-8.0 + float(c) * 5.0 - 0.3, 0.8, -2.0 + float(r) * 3.2), 0.18, 0.04, Pal.TIN_SHEET, -1.0, 10, 0.4)
+					Kit.cyl(root, o + Vector3(-8.0 + float(c) * 5.0 + 0.4, 0.84, -2.0 + float(r) * 3.2), 0.06, 0.12, Pal.TARP_BLUE, -1.0, 8)
+			Kit.label3d(root, o + Vector3(-3.0, 2.8, -6.9), "TODAY'S MENU\nMEALS  |  DOSA  |  TEA", 22, Pal.CAMPUS_WHITE, 0.0, 0.012)
+		"labs":
+			Kit.label3d(root, o + Vector3(-7.0, 3.0, -7.82), "NO FOOD OR DRINK IN THE LAB", 18, Pal.SIGNBOARD_RED, 0.0, 0.012)
+		"seminar":
+			Kit.label3d(root, o + Vector3(0, 2.3, -7.78), "WELCOME", 40, Color("2b3a4f"), 0.0, 0.02)
 
 # ---- furniture ---------------------------------------------------------------------------------------------
 ## A school desk with a chair behind it (the chair is on the +z side; the desk faces -z).
