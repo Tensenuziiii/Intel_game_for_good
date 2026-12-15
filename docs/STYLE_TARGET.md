@@ -97,3 +97,11 @@ From the team's "Realistic game palette" sheet. All the hex codes are in one fil
 - An electricity meter and its conduit on the wall pillar
 - On the pavement: a bucket and broom, a sack with a tied neck, or a pot of tulsi
 - Hanging bananas, a chalk price board, hanging cloth, a rolling-shutter drum, a painted sign
+
+## UPDATE: the CMRIT campus (cmr_l1, cmr_l2)
+Designed from the team's campus photos, not copied from them (`cmr_world.gd`, `cmr_interiors.gd`, `campus.glb`).
+- Blocks: white `#F1EDE3` bodies, floor slab edges, ribbon windows with deep sunshades, every fourth bay ochre with timber fins, parapet, rooftop tanks and solar panels; entrances with an ochre frame, dark glass doors and a white canopy.
+- Open spaces: garden gap with lawn, path, benches and flagpole; car park with yellow college buses; east gate with a gantry and a raised boom; the public road beyond; an IT-park skyline of glass-banded towers.
+- Sports ground (open to the player): orange murram `#B5784F`, football pitch with nets, volleyball court, cricket nets, covered barrel-vault basketball court, round tan Dwani-style auditorium, stepped seating, scoreboard, palms all round.
+- Interiors (separate boxes at x = 300+, entered by a door with E): classrooms, labs, seminar hall, library, cafeteria. Roofed, lit by shadowless tube-light panels and three fill lights, daylight through bright windows. No road-side zone names; names appear inside.
+- Cheap tricks: rooms far from the street so merged chunks stay tight; roof casts no shadow so the sun still reaches the room; windows and tower bands are plain boxes; people inside are frozen into one mesh each.

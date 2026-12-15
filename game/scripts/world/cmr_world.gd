@@ -280,6 +280,11 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 		Kit.box(root, pv + Vector3(k * 11.0, 0.05, 0), Vector3(0.15, 0.02, 14.0), Pal.JASMINE)
 		Kit.cyl(root, pv + Vector3(k * 12.4, 1.55, 0), 0.07, 3.1, Pal.SHUTTER_GREY, -1.0, 6)     # basketball posts
 		Kit.box(root, pv + Vector3(k * 12.0, 3.1, 0), Vector3(0.06, 0.9, 1.4), Pal.CAMPUS_WHITE)
+	for k in [-1.0, 1.0]:   # painted keys, rims and nets
+		Kit.box(root, pv + Vector3(k * 8.9, 0.04, 0), Vector3(4.6, 0.01, 5.0), Color("b5573a"))
+		Kit.torus(root, pv + Vector3(k * 11.4, 2.95, 0), 0.2, 0.25, Pal.SIGNBOARD_RED)
+		Kit.cyl(root, pv + Vector3(k * 11.4, 2.7, 0), 0.21, 0.5, Pal.CAMPUS_WHITE, 0.13, 8)
+	Kit.box(root, pv + Vector3(0, 0.04, 0), Vector3(0.12, 0.01, 14.0), Pal.JASMINE)
 	for sx in [-10.0, -3.5, 3.5, 10.0]:
 		for sz in [-7.5, 7.5]:
 			Kit.box(root, pv + Vector3(sx, 2.5, sz), Vector3(0.5, 5.0, 0.5), Pal.CAMPUS_WHITE)
@@ -298,13 +303,13 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 		var px: float
 		var pz: float
 		if i % 3 == 0:
-			px = lerpf(-30.0, -110.0, t)
+			px = lerpf(-30.0, -130.0, t)
 			pz = 24.0
 		elif i % 3 == 1:
-			px = lerpf(-30.0, -110.0, t)
+			px = lerpf(-30.0, -130.0, t)
 			pz = -24.0
 		else:
-			px = -110.0
+			px = -130.0
 			pz = lerpf(-20.0, 20.0, t)
 		if absf(pz) > 22.0 and absf(px + 60.0) < 16.0:
 			continue   # keep clear of the auditorium and the pavilion
@@ -330,8 +335,8 @@ static func _palm(root: Node3D, pos: Vector3, scale: float, yaw: float) -> void:
 
 # ---- the world around -----------------------------------------------------------------------------------
 static func _skyline(root: Node3D, rng: RandomNumberGenerator) -> void:
-	# the IT park beyond the campus: glass and concrete towers
-	var cols: Array[Color] = [Color("7d8f9c"), Color("9aa3a8"), Color("6f8190"), Color("aaa59a")]
+	# the IT park beyond the campus: glass-banded office towers with crowns and plant rooms, not blank slabs
+	var cols: Array[Color] = [Color("a9b3b8"), Color("c2bcae"), Color("9fb0b9"), Color("cbc6ba"), Color("b4a898")]
 	for i in 26:
 		var a := TAU * float(i) / 26.0
 		var dist := rng.randf_range(95.0, 150.0)
@@ -340,11 +345,25 @@ static func _skyline(root: Node3D, rng: RandomNumberGenerator) -> void:
 		if cxp < -25.0 and absf(czp) < 60.0:
 			continue   # the field side stays open
 		var th := rng.randf_range(28.0, 70.0)
-		Kit.box(root, Vector3(cxp, th * 0.5, czp), Vector3(rng.randf_range(14.0, 26.0), th, rng.randf_range(14.0, 26.0)), cols[i % cols.size()], 0.0, 0.5)
-	# the near city across the public road
+		_tower(root, Vector3(cxp, 0.0, czp), rng.randf_range(14.0, 26.0), rng.randf_range(14.0, 26.0), th, cols[i % cols.size()], Color("46606f"), i % 3 == 0)
+	# the near city across the public road: low office blocks and shop fronts with window bands
+	var near: Array[Color] = [Pal.OLD_PLASTER, Pal.LIMEWASH, Pal.SANDSTONE]
 	for i in 8:
 		var bz := -56.0 + float(i) * 15.0
-		Kit.box(root, Vector3(54.0, 6.0 + float(i % 3) * 3.0, bz), Vector3(10.0, 12.0 + float(i % 3) * 6.0, 13.0), [Pal.OLD_PLASTER, Pal.LIMEWASH, Pal.SANDSTONE][i % 3])
+		_tower(root, Vector3(54.0, 0.0, bz), 10.0, 13.0, 12.0 + float(i % 3) * 6.0, near[i % 3], Color("5c6770"), false)
+		Kit.box(root, Vector3(48.9, 1.6, bz), Vector3(0.3, 3.0, 12.0), Pal.SHUTTER_GREY)   # a shopfront shutter row at street level
+		Kit.box(root, Vector3(48.8, 3.4, bz), Vector3(0.9, 0.12, 12.0), [Pal.TOMATO, Pal.TARP_BLUE, Pal.AUTO_GREEN][i % 3])   # awning
+
+## A tower: a body, dark glass bands that wrap all four faces, a crown, a plant room and (sometimes) a mast.
+static func _tower(root: Node3D, base: Vector3, w: float, d: float, h: float, body: Color, glass: Color, mast: bool) -> void:
+	Kit.box(root, base + Vector3(0, h * 0.5, 0), Vector3(w, h, d), body, 0.0, 0.5)
+	var floors := int((h - 3.0) / 3.6)
+	for k in floors:
+		Kit.box(root, base + Vector3(0, 3.0 + float(k) * 3.6 + 1.0, 0), Vector3(w + 0.14, 1.5, d + 0.14), glass, 0.0, 0.25)
+	Kit.box(root, base + Vector3(0, h + 0.4, 0), Vector3(w + 0.5, 0.8, d + 0.5), body.lightened(0.12), 0.0, 0.6)
+	Kit.box(root, base + Vector3(w * 0.12, h + 2.2, d * 0.1), Vector3(w * 0.4, 2.8, d * 0.4), body.darkened(0.1), 0.0, 0.6)
+	if mast:
+		Kit.cyl(root, base + Vector3(-w * 0.25, h + 5.0, 0), 0.15, 8.0, Pal.SHUTTER_GREY, -1.0, 6)
 
 static func _clouds(root: Node3D) -> void:
 	var cm := Kit.mat(Color("f4f3f0"), 1.0, 0.0, true)
@@ -376,5 +395,29 @@ static func _sports_extras(root: Node3D) -> void:
 	for i in 4:
 		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.45, 13.5), Vector3(2.0, 0.08, 0.5), Pal.WEATHERED_WOOD)
 		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.22, 13.5), Vector3(1.9, 0.44, 0.4), Pal.STAINED_CONCRETE)
+	# goal nets behind and beside each goal
+	for k in [-1.0, 1.0]:
+		var gx: float = -66.0 + k * 31.0
+		Kit.box(root, Vector3(gx + k * 1.3, 1.2, 0), Vector3(0.03, 2.4, 7.3), Color("e6e6e0"))
+		for gz in [-3.6, 3.6]:
+			Kit.box(root, Vector3(gx + k * 0.65, 1.2, gz), Vector3(1.3, 2.4, 0.03), Color("e6e6e0"))
+		Kit.box(root, Vector3(gx + k * 0.65, 2.4, 0), Vector3(1.3, 0.03, 7.3), Color("e6e6e0"))
+	# cricket nets: three practice lanes with a pitch strip, at the far west end
+	for lane in 3:
+		var nz := -9.0 + float(lane) * 6.0
+		Kit.box(root, Vector3(-118.0, 0.015, nz), Vector3(20.0, 0.02, 2.6), Color("c8b07a"))
+		for fx in [-127.0, -109.0]:
+			for fz in [-1.5, 1.5]:
+				Kit.cyl(root, Vector3(fx, 1.7, nz + fz), 0.06, 3.4, Pal.SHUTTER_GREY, -1.0, 6)
+			Kit.box(root, Vector3(fx, 3.4, nz), Vector3(0.08, 0.08, 3.1), Pal.SHUTTER_GREY)
+			Kit.box(root, Vector3(fx, 1.7, nz - 1.5), Vector3(0.02, 3.4, 0.02), Pal.SHUTTER_GREY)
+		for sz in [-1.5, 1.5]:
+			Kit.box(root, Vector3(-118.0, 3.4, nz + sz), Vector3(18.0, 0.08, 0.08), Pal.SHUTTER_GREY)
+			Kit.box(root, Vector3(-118.0, 1.7, nz + sz * 1.02), Vector3(18.0, 3.4, 0.015), Color("7f9a78"))
+	# a scoreboard on the touchline
+	for px in [-3.0, 3.0]:
+		Kit.cyl(root, Vector3(-90.0 + px, 1.5, -22.0), 0.08, 3.0, Pal.SHUTTER_GREY, -1.0, 6)
+	Kit.box(root, Vector3(-90.0, 3.6, -22.0), Vector3(8.0, 2.4, 0.2), Color("1b2a3a"))
+	Kit.label3d(root, Vector3(-90.0, 3.9, -21.88), "HOME  0     1  GUEST", 40, Pal.JASMINE, 0.0, 0.03)
 	Kit.cyl(root, Vector3(-36.0, 0.5, -13.0), 0.25, 1.0, Pal.CAMPUS_WHITE, -1.0, 8)
 	Kit.cyl(root, Vector3(-36.0, 1.2, -13.0), 0.22, 0.5, Pal.TARP_BLUE, -1.0, 8, 0.3)

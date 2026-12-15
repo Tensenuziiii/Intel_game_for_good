@@ -467,4 +467,16 @@ static func add_people(root: Node3D, refs: Dictionary, looks: Array) -> void:
 		w2.position = Vector3(-60.0 + float(i % 5) * 7.0, 0.0, lane_z)
 		w2.walk_amount = 1.0
 		list.append({"node": w2, "speed": (2.1 if i % 2 == 0 else -2.4), "z": lane_z, "x0": -95.0, "x1": -37.0})
+	var hoopers: int = [2, 4, 6][q]   # a game on the covered court (z is the court's centre line, 34)
+	for i in hoopers:
+		var w3 := Person.new()
+		root.add_child(w3)
+		var look3: Dictionary = (looks[(i * 2 + 1) % looks.size()] as Dictionary).duplicate(true)
+		look3["top"] = Color("e8873a") if i % 2 == 0 else Color("2f7a8f")
+		look3["outfit"] = "shirt"
+		w3.build(look3)
+		var cz := 30.5 + float(i) * 1.4
+		w3.position = Vector3(-66.0 + float(i) * 3.0, 0.0, cz)
+		w3.walk_amount = 1.0
+		list.append({"node": w3, "speed": (1.8 if i % 2 == 0 else -2.0), "z": cz, "x0": -70.5, "x1": -49.5})
 	refs["walkers"] = list
