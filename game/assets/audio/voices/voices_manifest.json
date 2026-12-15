@@ -59,16 +59,6 @@
   "npc": "faculty_advisor",
   "kind": "clue"
  },
- "e519a97c0a": {
-  "text": "The timetable was made years ago when we had far fewer classes. We only add rooms to it, we never move the timings.",
-  "npc": "faculty_advisor",
-  "kind": "colour"
- },
- "746c111a10": {
-  "text": "Check the notice board by the stairs if you want to see what the students see every day.",
-  "npc": "faculty_advisor",
-  "kind": "colour"
- },
  "26ff453649": {
   "text": "Silence, please! Phones on silent.",
   "npc": "librarian",
@@ -129,16 +119,6 @@
   "npc": "librarian",
   "kind": "clue"
  },
- "14b87dc1e5": {
-  "text": "The reading tables are never the problem. It is the network that falls over when the bell rings.",
-  "npc": "librarian",
-  "kind": "colour"
- },
- "39428601dc": {
-  "text": "The digital library terminal near the shelves keeps a log of logins, if you want to look.",
-  "npc": "librarian",
-  "kind": "colour"
- },
  "ee821822c9": {
   "text": "Careful with the cables, please.",
   "npc": "lab_assistant",
@@ -193,21 +173,6 @@
   "text": "Submissions and lunch in the same short window? Then it is the same ten minutes for everything.",
   "npc": "lab_assistant",
   "kind": "reaction"
- },
- "cc948ec70a": {
-  "text": "When project submissions open, every bench plugs in at the same time. The extension strips behind the benches get really hot.",
-  "npc": "lab_assistant",
-  "kind": "colour"
- },
- "5d793eb07b": {
-  "text": "Everyone uploads their files in the same ten minutes, and then the portal crawls.",
-  "npc": "lab_assistant",
-  "kind": "colour"
- },
- "13f339b53b": {
-  "text": "We have a lot of old strips in the e-waste bin. People keep swapping them around.",
-  "npc": "lab_assistant",
-  "kind": "colour"
  },
  "04b4d00039": {
   "text": "Queue here, queue here! Lunch is only twenty minutes!",
@@ -268,16 +233,6 @@
   "text": "Lunch is twenty minutes for everyone. We have three counters, but only one is open, so the queue goes round the courtyard.",
   "npc": "student_coordinator",
   "kind": "clue"
- },
- "47b9651b73": {
-  "text": "The bins fill up within minutes of the break, and by the afternoon the whole courtyard smells.",
-  "npc": "student_coordinator",
-  "kind": "colour"
- },
- "fba8d7c88e": {
-  "text": "The seating fills in the first five minutes. After that people eat standing.",
-  "npc": "student_coordinator",
-  "kind": "colour"
  },
  "561c7d4a10": {
   "text": "Lunch ready, lunch ready! Come, take plates!",
@@ -344,11 +299,6 @@
   "npc": "canteen_cook",
   "kind": "clue"
  },
- "52c8deb1d3": {
-  "text": "Lunch is the worst time. Everyone is hungry and every tap is running at once.",
-  "npc": "canteen_cook",
-  "kind": "colour"
- },
  "481022b4f0": {
   "text": "Check the pump, check the tank!",
   "npc": "maintenance_supervisor",
@@ -414,11 +364,6 @@
   "npc": "maintenance_supervisor",
   "kind": "clue"
  },
- "138ef1e56c": {
-  "text": "I sleep with my phone next to me. If the pump trips at night, the hostel has no water by morning.",
-  "npc": "maintenance_supervisor",
-  "kind": "colour"
- },
  "d6df3b7e20": {
   "text": "Anyone seen my ID card?",
   "npc": "hostel_student",
@@ -478,16 +423,6 @@
   "text": "When it rains, the whole courtyard turns into a river and the water just runs out through the drain at the gate. Not a drop goes into the ground. Last week I watched it for an hour.",
   "npc": "hostel_student",
   "kind": "clue"
- },
- "8acfc91742": {
-  "text": "In summer our hostel taps run dry by afternoon. We queue with buckets and cans, like at a village well.",
-  "npc": "hostel_student",
-  "kind": "colour"
- },
- "f96099fd25": {
-  "text": "My friends in other colleges say it is the same there. Everyone is buying water now.",
-  "npc": "hostel_student",
-  "kind": "colour"
  },
  "3a344ed17b": {
   "text": "Mallige, mallige! Fresh jasmine, two for ten, two for ten!",
@@ -549,16 +484,6 @@
   "npc": "flower_seller",
   "kind": "clue"
  },
- "302e9c76f9": {
-  "text": "On dry days the evening is my best time. Only on rainy days it goes dead.",
-  "npc": "flower_seller",
-  "kind": "colour"
- },
- "72860593e5": {
-  "text": "People say they cannot reach the market. They phone and say 'the road is closed, amma'. I don't go and see, I have to sit here.",
-  "npc": "flower_seller",
-  "kind": "colour"
- },
  "d97880e36c": {
   "text": "Auto, auto! Shivajinagar, Majestic, auto!",
   "npc": "auto_driver",
@@ -618,16 +543,6 @@
   "text": "Same corner. Every evening. One hour gone, just sitting.",
   "npc": "auto_driver",
   "kind": "clue"
- },
- "9a01ab7ed4": {
-  "text": "Dry day, it's bad. Rainy day, forget it. Nobody moves.",
-  "npc": "auto_driver",
-  "kind": "colour"
- },
- "42a3b6f41c": {
-  "text": "My passengers get down and walk the last bit. Then they don't come back next time.",
-  "npc": "auto_driver",
-  "kind": "colour"
  },
  "16441ba09d": {
   "text": "Tomato, beans, carrot! Fresh-fresh, come, come!",
@@ -689,16 +604,6 @@
   "npc": "vegetable_vendor",
   "kind": "clue"
  },
- "018b27d530": {
-  "text": "The pickup truck comes at the main gate. My cart is at the back. Who will carry a sack all that way at nine in the night?",
-  "npc": "vegetable_vendor",
-  "kind": "colour"
- },
- "e1bac4bfcb": {
-  "text": "I keep my own spot clean. Look, clean. The rest is not my problem.",
-  "npc": "vegetable_vendor",
-  "kind": "colour"
- },
  "847481e462": {
   "text": "Auto, auto! Come, come, auto!",
   "npc": "auto_driver",
@@ -748,16 +653,6 @@
   "text": "Water goes in ten minutes now. Super. But the jam? Same. Even on dry days. Today no rain, still one hour.",
   "npc": "auto_driver",
   "kind": "clue"
- },
- "12578ff7cf": {
-  "text": "Morning it's okay. Afternoon okay. Six o'clock, boom.",
-  "npc": "auto_driver",
-  "kind": "colour"
- },
- "e1d0a521ab": {
-  "text": "Always I'm stuck behind some big vehicle. Can't see what's in front.",
-  "npc": "auto_driver",
-  "kind": "colour"
  },
  "eb9b8142b0": {
   "text": "Make way, make way, load coming!",
@@ -824,11 +719,6 @@
   "npc": "tempo_driver",
   "kind": "clue"
  },
- "de993b2e04": {
-  "text": "If I come late, the shop closes and my tomatoes sit in the van all night. That's money gone.",
-  "npc": "tempo_driver",
-  "kind": "colour"
- },
  "6647460cc7": {
   "text": "Bhaiya, last price? Okay, two for ten!",
   "npc": "student_shopper",
@@ -889,16 +779,6 @@
   "npc": "student_shopper",
   "kind": "clue"
  },
- "97b0915be6": {
-  "text": "And when it opens they say the rates will go up a lot. So people will still park outside, I think.",
-  "npc": "student_shopper",
-  "kind": "colour"
- },
- "0a4a134d9f": {
-  "text": "I come at five-thirty because that's when I finish class. Same as everyone.",
-  "npc": "student_shopper",
-  "kind": "colour"
- },
  "b914de0632": {
   "text": "Mallige, mallige! Two for ten, two for ten!",
   "npc": "flower_seller",
@@ -938,16 +818,6 @@
   "text": "Water goes in minutes and the road is still stuck? Then the water was never the whole story.",
   "npc": "flower_seller",
   "kind": "reaction"
- },
- "4521f0a43c": {
-  "text": "No water now, saar, thank you. But customers still phone and say 'I couldn't reach, the road was full'. Full of what, I don't know.",
-  "npc": "flower_seller",
-  "kind": "colour"
- },
- "f12b0e910b": {
-  "text": "The flowers come in the early morning lorry. That one never causes trouble. Road is empty then.",
-  "npc": "flower_seller",
-  "kind": "colour"
  },
  "c0fe941596": {
   "text": "Make way, please, make way!",
@@ -1014,11 +884,6 @@
   "npc": "pourakarmika",
   "kind": "clue"
  },
- "0c8fa70f4b": {
-  "text": "We sweep three times a day. Sweeping is not the problem. Where it goes after is the problem.",
-  "npc": "pourakarmika",
-  "kind": "colour"
- },
  "149fc5ebb2": {
   "text": "Cabbage, cauliflower! Fresh-fresh, two for ten!",
   "npc": "vegetable_vendor",
@@ -1063,11 +928,6 @@
   "text": "See, now I have a bin! One bin. Cabbage leaves, the plastic covers, the strings, everything goes in. Full by eight.",
   "npc": "vegetable_vendor",
   "kind": "clue"
- },
- "954d09738c": {
-  "text": "Most of what I throw is leaves and rotten vegetables. Plastic is only a little.",
-  "npc": "vegetable_vendor",
-  "kind": "colour"
  },
  "5ef0ab8411": {
   "text": "Roses, marigold, wholesale rate! Come, come!",
@@ -1124,11 +984,6 @@
   "npc": "flower_trader",
   "kind": "clue"
  },
- "38370eaf6b": {
-  "text": "Flowers, banana leaves, vegetable tops. It's all from plants. It's not like it's plastic.",
-  "npc": "flower_trader",
-  "kind": "colour"
- },
  "9e91f23c9d": {
   "text": "Hold on, hold on, truck reversing!",
   "npc": "truck_driver",
@@ -1183,11 +1038,6 @@
   "text": "We take it far outside the city. One trip takes hours with traffic. More waste, more trips, same truck.",
   "npc": "truck_driver",
   "kind": "clue"
- },
- "5ab51e2bbd": {
-  "text": "My timings are fixed by the office. I come when the route says, not when the heap is big.",
-  "npc": "truck_driver",
-  "kind": "colour"
  },
  "82c8686bfa": {
   "text": "Laptop repair, mobile repair! Free checkup!",
@@ -1249,11 +1099,6 @@
   "npc": "repair_counter",
   "kind": "clue"
  },
- "351491cd4f": {
-  "text": "Now when clouds come I lift everything to the top shelf. Takes half an hour. Customers think I'm closing.",
-  "npc": "repair_counter",
-  "kind": "colour"
- },
  "3f94ee7887": {
   "text": "Side please, side please, cart coming!",
   "npc": "cart_puller",
@@ -1308,11 +1153,6 @@
   "text": "This side there's no gutter, nothing. When it rains, the water has nowhere to go. It all runs to the middle, to those round lids.",
   "npc": "cart_puller",
   "kind": "clue"
- },
- "a15a716366": {
-  "text": "My cart wheels know. Every dip in this road fills with water first.",
-  "npc": "cart_puller",
-  "kind": "colour"
  },
  "663285bb1b": {
   "text": "Tea, coffee, hot, hot! Come, saar, one cup!",
@@ -1374,11 +1214,6 @@
   "npc": "tea_stall",
   "kind": "clue"
  },
- "e55e0b221f": {
-  "text": "Thirty years I'm here. Earlier the water used to just run off. Now more buildings, more concrete, more water on the road.",
-  "npc": "tea_stall",
-  "kind": "colour"
- },
  "8666baef28": {
   "text": "Wholesale rate, wholesale rate, boxes ready!",
   "npc": "wholesaler",
@@ -1433,10 +1268,5 @@
   "text": "Last time they dug this road it went on for months. Delivery vans couldn't come in, customers stopped coming. I had fifty customers a day, then hardly fifteen. If you dig, dig fast.",
   "npc": "wholesaler",
   "kind": "clue"
- },
- "08f0e2941f": {
-  "text": "Night work is fine with us. Shops are closed at night anyway.",
-  "npc": "wholesaler",
-  "kind": "colour"
  }
 }

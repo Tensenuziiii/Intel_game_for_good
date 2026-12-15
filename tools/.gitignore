@@ -1,0 +1,2 @@
+# the voice models are 120 MB, download them (see tools/make_voices.py)
+tools/models/

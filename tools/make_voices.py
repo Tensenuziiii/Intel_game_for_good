@@ -11,7 +11,14 @@ the MD5 of the exact line (the game looks lines up the same way, so a clip is us
 its text is unchanged). Missing clips are fine: the game falls back to silent text with small
 speech blips. A manifest (voices_manifest.json) lists every clip with who says it.
 
-Voice: Indian-English neural voices (a woman's or a man's depending on the citizen), each
+Engines
+  kokoro (default): offline, open licence (Apache 2.0), runs on CPU. Needs two files in tools/models/
+    (not committed): kokoro-v1.0.int8.onnx and voices-v1.0.bin, from
+    https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+    pip install kokoro-onnx soundfile numpy ; ffmpeg must be on PATH.
+  edge: Microsoft online voices via edge-tts (see the note on terms below).
+
+Voice (edge engine): Indian-English neural voices (a woman's or a man's depending on the citizen), each
 citizen nudged in pitch and speed so they do not all sound alike. Street calls (barks) are
 louder, faster and higher, because vendors shout.
 
@@ -28,7 +35,12 @@ import re
 import sys
 from pathlib import Path
 
+import subprocess
+
 ROOT = Path(__file__).resolve().parent.parent
+MODELS = ROOT / "tools" / "models"
+KOKORO_FEMALE = ["hf_alpha", "hf_beta"]     # Hindi-trained voices reading English: closest to an Indian accent in this model
+KOKORO_MALE = ["hm_omega", "hm_psi"]
 OUT = ROOT / "game" / "assets" / "audio" / "voices"
 FEMALE = "en-IN-NeerjaNeural"
 MALE = "en-IN-PrabhatNeural"
@@ -98,11 +110,47 @@ async def make(items, females, limit):
     return sum(done)
 
 
+def make_kokoro(items, females, shard, shards):
+    import numpy as np
+    from kokoro_onnx import Kokoro
+    engine = Kokoro(str(MODELS / "kokoro-v1.0.int8.onnx"), str(MODELS / "voices-v1.0.bin"))
+    made = 0
+    todo = [(k, v) for i, (k, v) in enumerate(sorted(items.items())) if i % shards == shard]
+    for n, (k, (text, npc_id, kind)) in enumerate(todo, 1):
+        path = OUT / f"{k}.mp3"
+        if path.exists() and path.stat().st_size > 1000:
+            continue
+        h = int(hashlib.md5(npc_id.encode()).hexdigest(), 16)
+        pool = KOKORO_FEMALE if npc_id in females else KOKORO_MALE
+        voice = pool[h % len(pool)]
+        speed = 0.92 + (h // 7 % 6) * 0.025          # 0.92 .. 1.045, a little different for each citizen
+        if kind == "bark":
+            speed += 0.12                              # calling out is quicker
+        audio, sr = engine.create(text, voice=voice, speed=speed, lang="en-us")
+        audio = np.asarray(audio, dtype=np.float32)
+        loud = np.abs(audio) > 0.01                    # trim silence at both ends
+        if loud.any():
+            idx = np.where(loud)[0]
+            audio = audio[max(0, idx[0] - 800): idx[-1] + 1600]
+        peak = float(np.abs(audio).max()) or 1.0
+        audio = audio / peak * (0.97 if kind == "bark" else 0.8)   # street calls are louder than chat
+        pcm = (np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "s16le", "-ar", str(sr), "-ac", "1", "-i", "pipe:",
+                        "-codec:a", "libmp3lame", "-b:a", "48k", str(path)], input=pcm, check=True)
+        made += 1
+        if made % 10 == 0:
+            print(f"  shard {shard}: {made} made ({n}/{len(todo)})", flush=True)
+    return made
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true", help="also voice non-clue background lines")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--parallel", type=int, default=4)
+    ap.add_argument("--engine", choices=["kokoro", "edge"], default="kokoro")
+    ap.add_argument("--shard", type=int, default=0, help="with --shards N: only make every Nth clip (run N copies in parallel)")
+    ap.add_argument("--shards", type=int, default=1)
     a = ap.parse_args()
     items = collect(a.all)
     females = female_ids()
@@ -115,6 +163,10 @@ def main():
     manifest = {k: {"text": t, "npc": n, "kind": kd} for k, (t, n, kd) in items.items()}
     (OUT / "voices_manifest.json").write_text(json.dumps(manifest, indent=1, ensure_ascii=False), encoding="utf-8")
     if a.dry_run:
+        return 0
+    if a.engine == "kokoro":
+        made = make_kokoro(items, females, a.shard, a.shards)
+        print(f"made {made} new clips in {OUT}")
         return 0
     try:
         import edge_tts  # noqa: F401
