@@ -12,6 +12,7 @@ const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
 const Pal := preload("res://scripts/world/palette.gd")
 const Models := preload("res://scripts/world/models.gd")
+const Interiors := preload("res://scripts/world/cmr_interiors.gd")
 
 const FRONT := 8.0            # the building fronts stand on z = +-8, as the story props expect
 const GROUND_H := 4.4         # ground floor height
@@ -30,10 +31,10 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	refs["kerb_z"] = 1000.0
 	Street._ground(root, refs, rng)          # the drive, the kerbs, the pavements and their steps (all unchanged)
 	_paving(root)
-	_block(root, -1.0, -28.0, NORTH_GAP.x, 5, "BLOCK A", "CMR INSTITUTE OF TECHNOLOGY", true)
-	_block(root, -1.0, NORTH_GAP.y, 28.0, 4, "BLOCK B", "DEPARTMENT OF INFORMATION SCIENCE", false)
-	_block(root, 1.0, -28.0, SOUTH_GAP.x, 4, "BLOCK C", "DEPARTMENT OF ELECTRONICS", false)
-	_block(root, 1.0, SOUTH_GAP.y, 28.0, 4, "BLOCK D", "CENTRAL LIBRARY  |  CAFETERIA", false)
+	_block(root, -1.0, -28.0, NORTH_GAP.x, 5, "CMR INSTITUTE OF TECHNOLOGY", true, [-24.5])
+	_block(root, -1.0, NORTH_GAP.y, 28.0, 4, "", false, [12.5])
+	_block(root, 1.0, -28.0, SOUTH_GAP.x, 4, "", false, [-24.5])
+	_block(root, 1.0, SOUTH_GAP.y, 28.0, 4, "", false, [1.0, 24.0])
 	_garden(root)
 	_parking(root)
 	_gate(root)
@@ -42,7 +43,8 @@ static func build_street(root: Node3D, level_id: String) -> Dictionary:
 	_clouds(root)
 	Street._lamps(root)
 	Street._environment(root, refs, mood)
-	Street._boundaries(root)
+	Interiors.build_all(root, refs)
+	_boundaries(root)
 	return refs
 
 # ---- ground ------------------------------------------------------------------------------------------------
@@ -76,7 +78,7 @@ static func _paving(root: Node3D) -> void:
 
 # ---- the academic blocks ------------------------------------------------------------------------------
 ## A block whose front stands on z = side * 8. `hero` adds the big title and the dark glass stair tower of the story's one staircase.
-static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int, name: String, title: String, hero: bool) -> void:
+static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int, title: String, hero: bool, doors: Array) -> void:
 	var w := x1 - x0
 	var cx := (x0 + x1) * 0.5
 	var depth := 14.0
@@ -120,16 +122,52 @@ static func _block(root: Node3D, side: float, x0: float, x1: float, floors: int,
 		pn.rotation.x = -0.45 * side
 	# the block name, and (on the hero block) the college name in large letters on a band
 	var face_rot := 0.0 if side < 0.0 else PI     # Label3D faces +Z; the north block faces +Z, the south block faces -Z
-	Kit.label3d(root, Vector3(cx - w * 0.5 + 3.4, 5.7, zf - side * 0.2), name, 40, Pal.SHUTTER_GREY, face_rot, 0.014)
 	var band_y := h - 0.9
 	Kit.box(root, Vector3(cx, band_y, zf - side * 0.1), Vector3(minf(w - 2.0, 33.0), 1.7, 0.12), Pal.FADED_OCHRE if hero else Pal.CAMPUS_WHITE_SHADE)
-	Kit.label3d(root, Vector3(cx, band_y, zf - side * 0.19), title, 66 if hero else 44, Pal.DARK_WOOD if hero else Pal.SHUTTER_GREY, face_rot, 0.02 if hero else 0.016)
+	if hero:
+		Kit.label3d(root, Vector3(cx, band_y, zf - side * 0.19), title, 66, Pal.DARK_WOOD, face_rot, 0.02)
+	for dx in doors:
+		_door(root, side, float(dx))
 	if hero:
 		# the dark glass stair tower that the story's one staircase leads into (x = -12)
 		Kit.box(root, Vector3(-12.0, (h + 1.0) * 0.5, zf - side * 0.18), Vector3(4.6, h + 1.0, 0.36), Color("3d4650"), 0.0, 0.25)
 		for f in range(1, floors):
 			Kit.box(root, Vector3(-12.0, GROUND_H + float(f - 1) * FLOOR_H + FLOOR_H * 0.5, zf - side * 0.4), Vector3(4.0, 0.05, 0.08), Pal.CAMPUS_WHITE)
 		Kit.box(root, Vector3(-12.0, 3.4, zf - side * 0.4), Vector3(4.6, 0.12, 1.2), Pal.CAMPUS_WHITE)   # the entrance canopy
+
+## A real entrance: an ochre frame, dark glass double doors with push bars, a white canopy on slim posts, and a mat.
+static func _door(root: Node3D, side: float, x: float) -> void:
+	var zf := side * FRONT
+	Kit.box(root, Vector3(x, 1.75, zf - side * 0.22), Vector3(2.9, 3.5, 0.12), Pal.FADED_OCHRE)
+	for lf in [-1.0, 1.0]:
+		Kit.box(root, Vector3(x + lf * 0.5, 1.4, zf - side * 0.3), Vector3(0.95, 2.7, 0.06), Pal.CAMPUS_GLASS_DARK, 0.0, 0.15)
+		Kit.box(root, Vector3(x + lf * 0.12, 1.1, zf - side * 0.36), Vector3(0.04, 0.7, 0.04), Pal.TIN_SHEET, 0.0, 0.3)
+	Kit.box(root, Vector3(x, 1.4, zf - side * 0.33), Vector3(0.06, 2.7, 0.06), Pal.CAMPUS_WHITE)
+	Kit.box(root, Vector3(x, 3.5, zf - side * 1.0), Vector3(4.0, 0.16, 2.0), Pal.CAMPUS_WHITE)
+	Kit.box(root, Vector3(x, 3.38, zf - side * 1.95), Vector3(4.0, 0.14, 0.08), Pal.FADED_OCHRE)
+	for px in [-1.85, 1.85]:
+		Kit.box(root, Vector3(x + px, 1.7, zf - side * 1.9), Vector3(0.1, 3.4, 0.1), Pal.SHUTTER_GREY)
+	Kit.box(root, Vector3(x, Street.KERB_H + 0.01, zf - side * 0.9), Vector3(2.4, 0.02, 1.4), Pal.DEEP_SHADOW)
+
+static func _boundaries(root: Node3D) -> void:
+	var hl := Street.HALF_LEN
+	# the street: closed at the gate end, open to the sports ground at the west end
+	Kit.collider(root, Vector3(hl + 0.5, 3, 0), Vector3(1, 8, 20))
+	for sz in [-7.9, 7.9]:
+		Kit.collider(root, Vector3(0.0, 3, sz), Vector3(hl * 2.0 + 4.0, 8, 0.4))
+	# the wall line behind the blocks' west ends: only the street mouth (|z| < 8) leads out to the field
+	for sz in [-1.0, 1.0]:
+		Kit.collider(root, Vector3(-28.2, 3, sz * 29.0), Vector3(0.4, 8, 42.0))
+	# the sports ground: a floor and an invisible edge all round
+	Kit.collider(root, Vector3(-81.0, -0.5, 0.0), Vector3(104.0, 1.0, 100.0))
+	Kit.collider(root, Vector3(-133.5, 3, 0), Vector3(1, 8, 100))
+	for sz in [-50.5, 50.5]:
+		Kit.collider(root, Vector3(-81.0, 3, sz), Vector3(104.0, 8, 1))
+	# the auditorium and the covered court
+	Kit.collider(root, Vector3(-60.0, 3, -34.0), Vector3(20.0, 6, 20.0))
+	for sx in [-10.0, -3.5, 3.5, 10.0]:
+		for sz in [-7.5, 7.5]:
+			Kit.collider(root, Vector3(-60.0 + sx, 2.5, 34.0 + sz), Vector3(0.6, 5.0, 0.6))
 
 # ---- the garden gap in the north facade, and the parking gap in the south ---------------------------------
 static func _garden(root: Node3D) -> void:
@@ -202,15 +240,15 @@ static func _gate(root: Node3D) -> void:
 # ---- the sports ground west of the walkway, with the auditorium and the arched pavilion ----------------
 static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 	Kit.box(root, Vector3(-80.0, -0.12, 0.0), Vector3(106.0, 0.2, 100.0), Pal.MURRAM)
-	# an iron fence with a closed double gate at the end of the walkway
-	for i in 17:
-		var fz := -8.0 + float(i) * 1.0
-		Kit.box(root, Vector3(-27.0, 1.0, fz), Vector3(0.05, 2.0, 0.05), Pal.DEEP_SHADOW)
-	Kit.box(root, Vector3(-27.0, 1.9, 0.0), Vector3(0.06, 0.06, 16.0), Pal.DEEP_SHADOW)
-	Kit.box(root, Vector3(-27.0, 0.25, 0.0), Vector3(0.06, 0.06, 16.0), Pal.DEEP_SHADOW)
-	for pz in [-8.0, 0.0, 8.0]:
-		Kit.box(root, Vector3(-27.0, 1.2, pz), Vector3(0.45, 2.4, 0.45), Pal.CAMPUS_WHITE)
-	Kit.label3d(root, Vector3(-26.95, 2.9, 0.0), "SPORTS GROUND", 34, Pal.SHUTTER_GREY, PI / 2.0, 0.014)
+	# gate pillars with the double gate swung open against a short iron fence, so the walkway runs straight onto the field
+	for sz in [-1.0, 1.0]:
+		for i in 7:
+			Kit.box(root, Vector3(-27.0, 1.0, sz * (5.8 + float(i) * 0.4)), Vector3(0.05, 2.0, 0.05), Pal.DEEP_SHADOW)
+		Kit.box(root, Vector3(-27.0, 1.9, sz * 7.0), Vector3(0.06, 0.06, 2.6), Pal.DEEP_SHADOW)
+		Kit.box(root, Vector3(-27.0, 0.25, sz * 7.0), Vector3(0.06, 0.06, 2.6), Pal.DEEP_SHADOW)
+		Kit.box(root, Vector3(-27.0, 1.3, sz * 5.4), Vector3(0.5, 2.6, 0.5), Pal.CAMPUS_WHITE)
+		Kit.box(root, Vector3(-27.0, 2.65, sz * 5.4), Vector3(0.7, 0.14, 0.7), Pal.FADED_OCHRE)
+		Kit.box(root, Vector3(-28.2, 1.0, sz * 4.2), Vector3(2.4, 2.0, 0.05), Pal.DEEP_SHADOW, 0.0, 0.8)
 	# the football pitch markings
 	var cx := -66.0
 	for k in [-1.0, 1.0]:
@@ -221,6 +259,7 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 		for gz in [-3.6, 3.6]:
 			Kit.cyl(root, Vector3(cx + k * 31.0, 1.2, gz), 0.07, 2.4, Pal.CAMPUS_WHITE, -1.0, 6)
 		Kit.box(root, Vector3(cx + k * 31.0, 2.4, 0.0), Vector3(0.1, 0.1, 7.3), Pal.CAMPUS_WHITE)
+	_sports_extras(root)
 	# the Dwani auditorium: a round tan drum with window bands and a portico, on the north side of the field
 	var ar := Vector3(-60.0, 0.0, -34.0)
 	Kit.cyl(root, ar + Vector3(0, 5.5, 0), 11.0, 11.0, Pal.SANDSTONE, -1.0, 32, 0.9)
@@ -234,7 +273,6 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 	Kit.box(root, ar + Vector3(0, 3.2, 12.2), Vector3(9.0, 0.35, 4.0), Pal.CAMPUS_WHITE)   # the entrance canopy facing the field
 	for px in [-3.8, -1.3, 1.3, 3.8]:
 		Kit.cyl(root, ar + Vector3(px, 1.5, 13.6), 0.3, 3.0, Pal.CAMPUS_WHITE, -1.0, 10)
-	Kit.label3d(root, ar + Vector3(0, 9.4, 11.1), "DWANI AUDITORIUM", 46, Pal.CAMPUS_WHITE, 0.0, 0.02)
 	# the covered court under a white arched roof, on the south side of the field
 	var pv := Vector3(-60.0, 0.0, 34.0)
 	Kit.box(root, pv + Vector3(0, 0.02, 0), Vector3(26.0, 0.06, 14.0), Color("5f7f8a"))
@@ -324,3 +362,19 @@ static func _clouds(root: Node3D) -> void:
 			puff.position = sp + Vector3(float(k) * 9.0 - 25.0, float(k % 2) * 3.0, float(k % 3) * 5.0)
 			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(puff)
+
+## What makes the field a place to be: a volleyball court, stepped seating facing the pitch, benches and a water cooler.
+static func _sports_extras(root: Node3D) -> void:
+	var vb := Vector3(-100.0, 0.0, 28.0)
+	Kit.box(root, vb + Vector3(0, 0.02, 0), Vector3(18.0, 0.02, 9.0), Color("c98a5a"))
+	for k in [-1.0, 1.0]:
+		Kit.cyl(root, vb + Vector3(0, 1.2, k * 4.5), 0.06, 2.4, Pal.SHUTTER_GREY, -1.0, 6)
+	Kit.box(root, vb + Vector3(0, 2.0, 0), Vector3(0.03, 0.9, 9.0), Pal.CAMPUS_WHITE, 0.0, 0.9)
+	for tier in 3:
+		Kit.box(root, Vector3(-46.0, 0.2 + float(tier) * 0.3, -14.0 - float(tier) * 0.6), Vector3(14.0, 0.4, 0.6), Pal.STAINED_CONCRETE.lightened(0.1))
+	Kit.collider(root, Vector3(-46.0, 0.5, -14.6), Vector3(14.0, 1.0, 1.8))
+	for i in 4:
+		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.45, 13.5), Vector3(2.0, 0.08, 0.5), Pal.WEATHERED_WOOD)
+		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.22, 13.5), Vector3(1.9, 0.44, 0.4), Pal.STAINED_CONCRETE)
+	Kit.cyl(root, Vector3(-36.0, 0.5, -13.0), 0.25, 1.0, Pal.CAMPUS_WHITE, -1.0, 8)
+	Kit.cyl(root, Vector3(-36.0, 1.2, -13.0), 0.22, 0.5, Pal.TARP_BLUE, -1.0, 8, 0.3)

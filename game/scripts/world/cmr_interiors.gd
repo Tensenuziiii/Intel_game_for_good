@@ -1,0 +1,387 @@
+extends RefCounted
+## The rooms inside the CMRIT blocks: classrooms, labs, a seminar hall, the library and the cafeteria.
+##
+## Each room is a separate box far to the east of the campus (x = 300 and up, so its geometry is never in the street's view and
+## never shares a merged chunk with it). The player walks up to a door on the street, presses E, the screen fades, and the
+## player is placed inside; the door by the room's south wall brings them back. Rooms are open at the top so the sun lights them.
+##
+## The story's three "inspect" stations that used to stand on the road (timetable board, library terminal, lab bench) now
+## live in the rooms they belong to; see story_props().
+
+const Kit := preload("res://scripts/world/kit.gd")
+const Pal := preload("res://scripts/world/palette.gd")
+const Person := preload("res://scripts/world/person.gd")
+
+const H := 3.8
+const FLOOR_COL := Color("b9aa90")
+
+## id -> {x (street door), side (-1 north, +1 south), size (x, z), name (for the prompt)}
+const ROOMS := {
+	"classrooms": {"x": -24.5, "side": -1.0, "size": Vector2(30, 16), "name": "the classrooms", "idx": 0},
+	"labs": {"x": 12.5, "side": -1.0, "size": Vector2(28, 16), "name": "the computer and maker labs", "idx": 1},
+	"seminar": {"x": -24.5, "side": 1.0, "size": Vector2(22, 16), "name": "the seminar hall", "idx": 2},
+	"library": {"x": 1.0, "side": 1.0, "size": Vector2(26, 16), "name": "the library", "idx": 3},
+	"cafeteria": {"x": 24.0, "side": 1.0, "size": Vector2(26, 16), "name": "the cafeteria", "idx": 4},
+}
+
+static func origin(id: String) -> Vector3:
+	return Vector3(300.0 + float(int(ROOMS[id]["idx"])) * 40.0, 0.0, 0.0)
+
+# ---- building ----------------------------------------------------------------------------------------------
+## Builds every room and registers the doors (both ways) in refs["doors"].
+static func build_all(root: Node3D, refs: Dictionary) -> void:
+	var doors: Array = []
+	for id in ROOMS.keys():
+		var spec: Dictionary = ROOMS[id]
+		var o := origin(id)
+		var sz: Vector2 = spec["size"]
+		_shell(root, o, sz)
+		match id:
+			"classrooms": _classrooms(root, o)
+			"labs": _labs(root, o)
+			"seminar": _seminar(root, o)
+			"library": _library(root, o)
+			"cafeteria": _cafeteria(root, o)
+		var side: float = spec["side"]
+		var sx: float = spec["x"]
+		var inside_exit := Vector3(o.x, 0.0, o.z + sz.y * 0.5 - 0.9)
+		var inside_spawn := Vector3(o.x, 0.0, o.z + sz.y * 0.5 - 3.1)
+		doors.append({"id": "enter_" + id, "pos": Vector3(sx, 0.12, side * 6.7), "label": "Go into %s" % spec["name"],
+			"dest": inside_spawn, "face": Vector3(0, 0, -1), "room": id})
+		doors.append({"id": "exit_" + id, "pos": inside_exit, "label": "Go outside",
+			"dest": Vector3(sx, 0.12, side * 4.9), "face": Vector3(0, 0, -side), "room": ""})
+	refs["doors"] = doors
+
+## Floor, four walls (all solid), skirting, and the way out on the south wall.
+static func _shell(root: Node3D, o: Vector3, sz: Vector2) -> void:
+	var w := sz.x
+	var d := sz.y
+	Kit.box(root, o + Vector3(0, -0.05, 0), Vector3(w, 0.1, d), FLOOR_COL)
+	Kit.collider(root, o + Vector3(0, -0.5, 0), Vector3(w + 2.0, 1.0, d + 2.0))
+	# inlaid floor stripes so the room is not one flat colour
+	for i in int(w / 4.0):
+		Kit.box(root, o + Vector3(-w * 0.5 + 2.0 + float(i) * 4.0, 0.002, 0), Vector3(0.06, 0.006, d), FLOOR_COL.darkened(0.14))
+	var wall := Pal.CAMPUS_WHITE
+	for s in [-1.0, 1.0]:
+		Kit.box(root, o + Vector3(0, H * 0.5, s * (d * 0.5 + 0.15)), Vector3(w + 0.6, H, 0.3), wall)
+		Kit.collider(root, o + Vector3(0, H * 0.5, s * (d * 0.5 + 0.15)), Vector3(w + 0.6, H, 0.3))
+		Kit.box(root, o + Vector3(s * (w * 0.5 + 0.15), H * 0.5, 0), Vector3(0.3, H, d), wall)
+		Kit.collider(root, o + Vector3(s * (w * 0.5 + 0.15), H * 0.5, 0), Vector3(0.3, H, d))
+		Kit.box(root, o + Vector3(0, 0.12, s * (d * 0.5 - 0.02)), Vector3(w, 0.24, 0.06), Pal.DARK_WOOD)
+		Kit.box(root, o + Vector3(s * (w * 0.5 - 0.02), 0.12, 0), Vector3(0.06, 0.24, d), Pal.DARK_WOOD)
+	# an ochre band round the walls
+	for s in [-1.0, 1.0]:
+		Kit.box(root, o + Vector3(0, 1.1, s * (d * 0.5 - 0.02)), Vector3(w, 0.5, 0.04), Pal.FADED_OCHRE)
+		Kit.box(root, o + Vector3(s * (w * 0.5 - 0.02), 1.1, 0), Vector3(0.04, 0.5, d), Pal.FADED_OCHRE)
+	# windows high on the long walls
+	for k in int(w / 5.0):
+		var wx := -w * 0.5 + 2.5 + float(k) * 5.0
+		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.03), Vector3(2.6, 1.1, 0.05), Pal.CAMPUS_GLASS, 0.0, 0.2)
+	# the door out: a frame, a bright panel of daylight, and a push bar
+	var zs := d * 0.5
+	Kit.box(root, o + Vector3(0, 1.4, zs - 0.03), Vector3(2.5, 2.9, 0.06), Pal.FADED_OCHRE)
+	Kit.box(root, o + Vector3(0, 1.35, zs - 0.07), Vector3(2.0, 2.6, 0.05), Color("dfe9ee"), 0.0, 0.3, 0.6)
+	Kit.box(root, o + Vector3(0, 1.3, zs - 0.1), Vector3(0.05, 2.6, 0.04), Pal.CAMPUS_WHITE)
+	Kit.box(root, o + Vector3(0, 0.02, zs - 0.8), Vector3(1.8, 0.02, 0.8), Pal.DEEP_SHADOW)
+
+# ---- furniture ---------------------------------------------------------------------------------------------
+## A school desk with a chair behind it (the chair is on the +z side; the desk faces -z).
+static func _desk(root: Node3D, p: Vector3, tone: Color = Pal.WEATHERED_WOOD) -> void:
+	Kit.box(root, p + Vector3(0, 0.74, 0), Vector3(0.9, 0.05, 0.5), tone)
+	for sx in [-0.4, 0.4]:
+		Kit.box(root, p + Vector3(sx, 0.37, 0), Vector3(0.04, 0.74, 0.44), Pal.SHUTTER_GREY)
+	Kit.box(root, p + Vector3(0, 0.45, 0.55), Vector3(0.42, 0.05, 0.42), Pal.TARP_BLUE)
+	Kit.box(root, p + Vector3(0, 0.72, 0.76), Vector3(0.42, 0.4, 0.05), Pal.TARP_BLUE)
+	Kit.box(root, p + Vector3(0, 0.22, 0.55), Vector3(0.36, 0.44, 0.04), Pal.SHUTTER_GREY)
+
+static func _table(root: Node3D, p: Vector3, size: Vector2, tone: Color = Pal.WEATHERED_WOOD, solid: bool = true) -> void:
+	Kit.box(root, p + Vector3(0, 0.75, 0), Vector3(size.x, 0.06, size.y), tone)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			Kit.box(root, p + Vector3(sx * (size.x * 0.5 - 0.07), 0.37, sz * (size.y * 0.5 - 0.07)), Vector3(0.06, 0.74, 0.06), Pal.SHUTTER_GREY)
+	if solid:
+		Kit.collider(root, p + Vector3(0, 0.45, 0), Vector3(size.x, 0.9, size.y))
+
+static func _chair(root: Node3D, p: Vector3, yaw: float, tone: Color) -> void:
+	var b := Node3D.new()
+	b.position = p
+	b.rotation.y = yaw
+	root.add_child(b)
+	Kit.box(b, Vector3(0, 0.45, 0), Vector3(0.42, 0.05, 0.42), tone)
+	Kit.box(b, Vector3(0, 0.72, 0.2), Vector3(0.42, 0.45, 0.05), tone)
+	Kit.box(b, Vector3(0, 0.22, 0), Vector3(0.05, 0.44, 0.05), Pal.SHUTTER_GREY)
+
+static func _monitor(root: Node3D, p: Vector3, yaw: float = 0.0) -> void:
+	var b := Node3D.new()
+	b.position = p
+	b.rotation.y = yaw
+	root.add_child(b)
+	Kit.box(b, Vector3(0, 0.88, 0), Vector3(0.5, 0.32, 0.04), Color("1a1f26"))
+	Kit.box(b, Vector3(0, 0.88, 0.025), Vector3(0.44, 0.26, 0.01), Color("7fb6d8"), 0.0, 0.4, 0.7)
+	Kit.box(b, Vector3(0, 0.79, 0), Vector3(0.1, 0.08, 0.08), Color("1a1f26"))
+	Kit.box(b, Vector3(0, 0.78, 0.3), Vector3(0.4, 0.02, 0.14), Color("2a2f3a"))
+
+static func _shelf(root: Node3D, p: Vector3, w: float, double_sided: bool) -> void:
+	var cols: Array[Color] = [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Pal.AUTO_GREEN, Color("8a5a7a"), Pal.CAMPUS_WHITE_SHADE]
+	Kit.box(root, p + Vector3(0, 1.1, 0), Vector3(w, 2.2, 0.55 if double_sided else 0.4), Pal.WEATHERED_WOOD)
+	for row in 5:
+		var y := 0.35 + float(row) * 0.42
+		for side in ([-1.0, 1.0] if double_sided else [1.0]):
+			for k in int(w / 0.9):
+				Kit.box(root, p + Vector3(-w * 0.5 + 0.5 + float(k) * 0.9, y, side * (0.29 if double_sided else 0.21)), Vector3(0.8, 0.32, 0.05), cols[(k + row + (1 if side > 0.0 else 0)) % cols.size()])
+	Kit.collider(root, p + Vector3(0, 1.1, 0), Vector3(w, 2.2, 0.6))
+
+static func _board_white(root: Node3D, p: Vector3, w: float, facing_pos_z: bool = true) -> void:
+	Kit.box(root, p, Vector3(w + 0.14, 1.34, 0.05), Pal.SHUTTER_GREY)
+	Kit.box(root, p + Vector3(0, 0, 0.03 if facing_pos_z else -0.03), Vector3(w, 1.2, 0.03), Color("eef1ee"))
+	Kit.box(root, p + Vector3(0, -0.72, 0.1 if facing_pos_z else -0.1), Vector3(w * 0.8, 0.05, 0.12), Pal.SHUTTER_GREY)
+
+static func _lockers(root: Node3D, p: Vector3, n: int) -> void:
+	var cols: Array[Color] = [Pal.TARP_BLUE, Pal.AUTO_GREEN, Pal.TOMATO, Pal.JASMINE]
+	for i in n:
+		Kit.box(root, p + Vector3(float(i) * 0.46, 0.95, 0), Vector3(0.44, 1.9, 0.5), cols[i % cols.size()])
+		Kit.box(root, p + Vector3(float(i) * 0.46, 1.1, -0.26), Vector3(0.06, 0.18, 0.02), Pal.SHUTTER_GREY)
+	Kit.collider(root, p + Vector3(float(n) * 0.23 - 0.23, 0.95, 0), Vector3(float(n) * 0.46, 1.9, 0.5))
+
+static func _plant(root: Node3D, p: Vector3) -> void:
+	Kit.cyl(root, p + Vector3(0, 0.25, 0), 0.26, 0.5, Pal.TOMATO.darkened(0.3), 0.2, 8)
+	Kit.sphere(root, p + Vector3(0, 0.85, 0), 0.5, Pal.LEAFY, 1.1, 8)
+
+static func _wall_clock(root: Node3D, p: Vector3, facing_pos_z: bool) -> void:
+	var c := Kit.cyl(root, p, 0.28, 0.05, Pal.CAMPUS_WHITE, -1.0, 14)
+	c.rotation.x = PI / 2.0
+	Kit.box(root, p + Vector3(0, 0.07, 0.03 if facing_pos_z else -0.03), Vector3(0.03, 0.2, 0.02), Pal.DEEP_SHADOW)
+
+# ---- the rooms ---------------------------------------------------------------------------------------------
+## A corridor along the south wall and three classrooms to the north of it.
+static func _classrooms(root: Node3D, o: Vector3) -> void:
+	var part_z := 3.0
+	var gaps: Array[float] = [-10.0, 0.0, 10.0]
+	var edge := -15.0
+	for g in gaps:
+		var seg_w := (g - 1.1) - edge
+		Kit.box(root, o + Vector3(edge + seg_w * 0.5, H * 0.5, part_z), Vector3(seg_w, H, 0.2), Pal.CAMPUS_WHITE)
+		Kit.collider(root, o + Vector3(edge + seg_w * 0.5, H * 0.5, part_z), Vector3(seg_w, H, 0.2))
+		edge = g + 1.1
+	var last := 15.0 - edge
+	Kit.box(root, o + Vector3(edge + last * 0.5, H * 0.5, part_z), Vector3(last, H, 0.2), Pal.CAMPUS_WHITE)
+	Kit.collider(root, o + Vector3(edge + last * 0.5, H * 0.5, part_z), Vector3(last, H, 0.2))
+	for dx in [-5.0, 5.0]:
+		Kit.box(root, o + Vector3(dx, H * 0.5, -2.5), Vector3(0.2, H, 11.0), Pal.CAMPUS_WHITE)
+		Kit.collider(root, o + Vector3(dx, H * 0.5, -2.5), Vector3(0.2, H, 11.0))
+	for g in gaps:   # door frames in the partition
+		for s in [-1.0, 1.0]:
+			Kit.box(root, o + Vector3(g + s * 1.15, 1.2, part_z), Vector3(0.12, 2.4, 0.3), Pal.WEATHERED_WOOD)
+		Kit.box(root, o + Vector3(g, 2.45, part_z), Vector3(2.4, 0.12, 0.3), Pal.WEATHERED_WOOD)
+	for ri in 3:
+		var rc := gaps[ri]
+		if ri != 1:
+			_board_white(root, o + Vector3(rc, 1.7, -7.82), 4.2)
+		for row in 3:
+			for col in 4:
+				_desk(root, o + Vector3(rc - 3.0 + float(col) * 2.0, 0.0, -4.6 + float(row) * 2.1))
+		_table(root, o + Vector3(rc + 3.0, 0.0, -6.5), Vector2(1.4, 0.7), Pal.DARK_WOOD)
+		_wall_clock(root, o + Vector3(rc + 3.2, 3.0, -7.82), true)
+		_plant(root, o + Vector3(rc - 4.1, 0.0, -7.0))
+	# the corridor: lockers along the south wall (beside the way out), a bench, a plant
+	_lockers(root, o + Vector3(-14.4, 0.0, 7.6), 9)
+	_lockers(root, o + Vector3(4.0, 0.0, 7.6), 10)
+	for bx in [-3.5, 7.0]:
+		Kit.box(root, o + Vector3(bx, 0.45, 4.1), Vector3(1.8, 0.07, 0.45), Pal.WEATHERED_WOOD)
+		Kit.box(root, o + Vector3(bx, 0.22, 4.1), Vector3(1.7, 0.44, 0.4), Pal.SHUTTER_GREY)
+	_plant(root, o + Vector3(13.8, 0.0, 4.2))
+	_plant(root, o + Vector3(-13.8, 0.0, 4.2))
+
+static func _labs(root: Node3D, o: Vector3) -> void:
+	# a half-height glass partition between the computer lab (west) and the makerspace (east)
+	Kit.box(root, o + Vector3(0, 0.55, -4.0), Vector3(0.1, 1.1, 8.0), Pal.CAMPUS_GLASS, 0.0, 0.2)
+	Kit.box(root, o + Vector3(0, 1.12, -4.0), Vector3(0.14, 0.06, 8.0), Pal.SHUTTER_GREY)
+	Kit.collider(root, o + Vector3(0, 0.6, -4.0), Vector3(0.2, 1.2, 8.0))
+	# the computer lab: three long benches of monitors
+	for r in 3:
+		var z := -5.8 + float(r) * 2.7
+		_table(root, o + Vector3(-7.0, 0.0, z), Vector2(9.0, 0.9), Pal.CAMPUS_WHITE_SHADE)
+		for k in 5:
+			_monitor(root, o + Vector3(-10.4 + float(k) * 1.7, 0.0, z - 0.1), 0.0)
+			_chair(root, o + Vector3(-10.4 + float(k) * 1.7, 0.0, z + 0.95), PI, Pal.SHUTTER_GREY)
+	Kit.box(root, o + Vector3(-7.0, 1.6, -7.85), Vector3(5.0, 1.6, 0.05), Color("11151b"))
+	Kit.box(root, o + Vector3(-7.0, 1.6, -7.82), Vector3(4.8, 1.45, 0.02), Color("5f96b8"), 0.0, 0.4, 0.5)
+	# the makerspace: workbenches, a 3D printer, a tool wall
+	for r in 2:
+		_table(root, o + Vector3(7.0, 0.0, -5.5 + float(r) * 3.6), Vector2(5.0, 1.1), Pal.WEATHERED_WOOD)
+	for k in 3:
+		Kit.box(root, o + Vector3(5.4 + float(k) * 1.6, 1.0, -5.5), Vector3(0.5, 0.5, 0.5), Pal.SHUTTER_GREY)
+		Kit.box(root, o + Vector3(5.4 + float(k) * 1.6, 1.0, -5.25), Vector3(0.36, 0.34, 0.02), Color("7fb6d8"), 0.0, 0.4, 0.6)
+	Kit.box(root, o + Vector3(8.6, 1.3, -1.9), Vector3(0.6, 0.6, 0.6), Pal.AUTO_YELLOW)
+	for k in 8:   # the tool wall
+		Kit.box(root, o + Vector3(2.6 + float(k) * 1.3, 1.7, -7.82), Vector3(0.14, 0.9, 0.04), Pal.SHUTTER_GREY, 0.0, 0.5)
+		Kit.box(root, o + Vector3(2.6 + float(k) * 1.3, 2.4, -7.82), Vector3(0.9, 0.08, 0.05), Pal.WEATHERED_WOOD)
+	for sx in [11.0, 12.6]:
+		Kit.box(root, o + Vector3(sx, 0.9, 5.4), Vector3(1.4, 1.8, 0.7), Pal.SHUTTER_GREY)   # parts cabinets
+	Kit.collider(root, o + Vector3(11.8, 0.9, 5.4), Vector3(3.0, 1.8, 0.7))
+	_plant(root, o + Vector3(-12.8, 0.0, 6.2))
+
+static func _seminar(root: Node3D, o: Vector3) -> void:
+	# a low stage with a big screen and a lectern
+	Kit.box(root, o + Vector3(0, 0.15, -6.2), Vector3(18.0, 0.3, 3.2), Pal.WEATHERED_WOOD)
+	Kit.collider(root, o + Vector3(0, 0.15, -6.2), Vector3(18.0, 0.3, 3.2))
+	Kit.box(root, o + Vector3(0, 2.3, -7.85), Vector3(10.0, 2.8, 0.06), Color("11151b"))
+	Kit.box(root, o + Vector3(0, 2.3, -7.81), Vector3(9.7, 2.6, 0.02), Color("a9c4d6"), 0.0, 0.4, 0.5)
+	Kit.box(root, o + Vector3(-4.5, 0.85, -6.0), Vector3(0.8, 1.1, 0.6), Pal.DARK_WOOD)
+	for s in [-1.0, 1.0]:   # curtains
+		Kit.box(root, o + Vector3(s * 5.9, 1.9, -7.8), Vector3(1.4, 3.6, 0.2), Pal.TOMATO.darkened(0.25))
+	# five rows of chairs in two blocks with an aisle
+	for row in 5:
+		for blk in [-1.0, 1.0]:
+			for k in 6:
+				var x: float = blk * (1.5 + float(k) * 0.85)
+				_chair(root, o + Vector3(x, 0.0, -2.0 + float(row) * 1.5), PI, Pal.TARP_BLUE)
+			Kit.collider(root, o + Vector3(blk * 4.1, 0.45, -2.0 + float(row) * 1.5), Vector3(5.4, 0.9, 0.5))
+	_plant(root, o + Vector3(-9.6, 0.0, -7.0))
+	_plant(root, o + Vector3(9.6, 0.0, -7.0))
+
+static func _library(root: Node3D, o: Vector3) -> void:
+	# stacks along the north half
+	for r in 2:
+		for c in 2:
+			_shelf(root, o + Vector3(-6.5 + float(c) * 9.5, 0.0, -6.2 + float(r) * 2.8), 8.0, true)
+	_shelf(root, o + Vector3(-12.7, 0.0, 0.5), 0.5 + 6.0, false)
+	# reading tables with chairs
+	for i in 3:
+		var tp := o + Vector3(-9.5 + float(i) * 3.6, 0.0, 2.0)
+		_table(root, tp, Vector2(2.2, 1.0), Pal.WEATHERED_WOOD)
+		for s in [-1.0, 1.0]:
+			_chair(root, tp + Vector3(-0.6, 0.0, s * 0.95), PI if s < 0.0 else 0.0, Pal.TARP_BLUE)
+			_chair(root, tp + Vector3(0.6, 0.0, s * 0.95), PI if s < 0.0 else 0.0, Pal.TARP_BLUE)
+	# the issue counter by the east wall, and a sofa corner
+	Kit.box(root, o + Vector3(9.5, 0.55, 2.5), Vector3(0.9, 1.1, 5.0), Pal.WEATHERED_WOOD)
+	Kit.box(root, o + Vector3(9.5, 1.12, 2.5), Vector3(1.0, 0.06, 5.1), Pal.CAMPUS_WHITE_SHADE)
+	Kit.collider(root, o + Vector3(9.5, 0.55, 2.5), Vector3(0.9, 1.1, 5.0))
+	for sx in [-1.0, 1.0]:
+		Kit.box(root, o + Vector3(10.5 + sx * 0.0, 0.0, 0.0) + Vector3(0, 0.3, -5.6 + sx * 1.0), Vector3(2.2, 0.6, 0.8), Pal.TOMATO.darkened(0.2))
+	_plant(root, o + Vector3(12.0, 0.0, 6.4))
+	_plant(root, o + Vector3(-12.2, 0.0, 6.4))
+
+static func _cafeteria(root: Node3D, o: Vector3) -> void:
+	# the serving counter along the north wall, with steel trays and a hanging menu panel
+	Kit.box(root, o + Vector3(-3.0, 0.55, -6.2), Vector3(14.0, 1.1, 1.0), Pal.SHUTTER_GREY)
+	Kit.box(root, o + Vector3(-3.0, 1.12, -6.2), Vector3(14.2, 0.06, 1.1), Pal.TIN_SHEET, 0.0, 0.4)
+	Kit.collider(root, o + Vector3(-3.0, 0.55, -6.2), Vector3(14.0, 1.1, 1.0))
+	for k in 6:
+		Kit.box(root, o + Vector3(-8.5 + float(k) * 2.2, 1.22, -6.2), Vector3(1.4, 0.14, 0.7), Pal.TIN_SHEET, 0.0, 0.3)
+	Kit.box(root, o + Vector3(-3.0, 2.8, -7.0), Vector3(12.0, 0.9, 0.08), Pal.DARK_WOOD)
+	for k in 5:
+		Kit.box(root, o + Vector3(-8.0 + float(k) * 2.5, 2.8, -6.95), Vector3(2.0, 0.6, 0.02), Pal.JASMINE if k % 2 == 0 else Pal.CAMPUS_WHITE_SHADE)
+	# tables with stools
+	for r in 3:
+		for c in 4:
+			var tp := o + Vector3(-8.0 + float(c) * 5.0, 0.0, -2.0 + float(r) * 3.2)
+			_table(root, tp, Vector2(1.8, 0.9), Pal.CAMPUS_WHITE_SHADE)
+			for s in [-1.0, 1.0]:
+				Kit.cyl(root, tp + Vector3(s * 1.2, 0.22, 0.0), 0.2, 0.44, [Pal.TOMATO, Pal.TARP_BLUE, Pal.AUTO_YELLOW][(r + c) % 3], -1.0, 8)
+	# a vending machine, a water cooler and a wash basin by the east wall
+	Kit.box(root, o + Vector3(11.6, 1.0, -4.0), Vector3(1.1, 2.0, 0.8), Pal.TOMATO)
+	Kit.box(root, o + Vector3(11.6, 1.2, -3.58), Vector3(0.8, 1.1, 0.03), Color("9ad7ff"), 0.0, 0.4, 0.6)
+	Kit.collider(root, o + Vector3(11.6, 1.0, -4.0), Vector3(1.1, 2.0, 0.8))
+	Kit.cyl(root, o + Vector3(11.6, 0.55, -1.8), 0.25, 1.1, Pal.CAMPUS_WHITE, -1.0, 8)
+	Kit.cyl(root, o + Vector3(11.6, 1.3, -1.8), 0.22, 0.5, Pal.TARP_BLUE, -1.0, 8, 0.3)
+	Kit.collider(root, o + Vector3(11.6, 0.9, -1.8), Vector3(0.6, 1.8, 0.6))
+	_plant(root, o + Vector3(12.0, 0.0, 6.4))
+	_plant(root, o + Vector3(-12.2, 0.0, 6.4))
+
+# ---- the story props that used to stand on the road --------------------------------------------------------
+## Places the timetable, the lecture screen, the library terminal and the lab bench in their rooms, registers the labels
+## the weather code changes, and returns the station positions for the level scene.
+static func story_props(root: Node3D, refs: Dictionary, level_id: String) -> Dictionary:
+	var stations: Dictionary = {}
+	if level_id == "cmr_l1":
+		var oc := origin("classrooms")
+		# timetable board on the corridor's south wall, facing north
+		var bp := oc + Vector3(-8.0, 1.5, 7.8)
+		Kit.box(root, bp, Vector3(2.4, 1.3, 0.06), Color("1f2a44"))
+		refs["timetable_label"] = Kit.label3d(root, bp + Vector3(0, 0, -0.04), "TIMETABLE\nPERIOD 3 ENDS 10:50\nBLOCKS A  B  C  LABS", 22, Color("fff4d9"), PI, 0.011)
+		var lamp := Kit.box(root, bp + Vector3(0, 0.9, -0.02), Vector3(0.5, 0.18, 0.08), Color("45e08a"), 0.0, 0.5, 1.4)
+		lamp.visible = false
+		refs["fix_timetable"] = lamp
+		stations["timetable_board"] = {"pos": oc + Vector3(-8.0, 0.0, 6.3)}
+		# the lecture screen that is stuck, in the middle classroom
+		Kit.box(root, oc + Vector3(0, 1.8, -7.82), Vector3(3.6, 1.9, 0.05), Color("0f1218"))
+		refs["projector_label"] = Kit.label3d(root, oc + Vector3(0, 1.8, -7.78), "LECTURE HALL 2\nWELCOME", 26, Color("9ad7ff"), 0.0, 0.012)
+		# the library terminal
+		var ol := origin("library")
+		var kp := ol + Vector3(-12.0, 0.0, 3.6)
+		Kit.box(root, kp + Vector3(0, 0.55, 0), Vector3(0.9, 1.1, 0.5), Color("3b4251"))
+		var scr := Kit.box(root, kp + Vector3(0.1, 1.25, 0), Vector3(0.8, 0.5, 0.06), Color("3fd0c0"), 0.0, 0.5, 0.9)
+		scr.rotation.x = -0.25
+		Kit.collider(root, kp + Vector3(0, 0.55, 0), Vector3(0.9, 1.1, 0.5))
+		stations["library_terminal"] = {"pos": kp + Vector3(1.4, 0.0, 0.0)}
+		var warn1 := Kit.label3d(root, kp + Vector3(0, 2.3, 0), "PORTAL SLOW", 40, Color("ff6b5a"), 0.0, 0.012)
+		warn1.visible = false
+		# the lab bench with the overloaded power strip, and the e-waste bin
+		var ob := origin("labs")
+		var sp := ob + Vector3(9.5, 0.0, 3.2)
+		Kit.box(root, sp + Vector3(0, 0.45, 0), Vector3(1.7, 0.9, 0.8), Color("4a4f5c"))
+		Kit.box(root, sp + Vector3(0, 0.95, 0), Vector3(1.8, 0.08, 0.9), Color("b9b2a0"))
+		for k in 6:
+			Kit.box(root, sp + Vector3(-0.7 + float(k) * 0.28, 0.99, 0.2), Vector3(0.18, 0.02, 0.5), [Color("1f1f24"), Color("c0392b"), Color("d8a02a")][k % 3], 0.4 * float(k % 3 - 1))
+		Kit.box(root, sp + Vector3(0, 1.04, -0.1), Vector3(0.9, 0.06, 0.14), Color("f2f4f8"))
+		Kit.cyl(root, sp + Vector3(1.3, 0.45, 0.3), 0.3, 0.9, Color("2f7a3a"), -1.0, 10)
+		Kit.collider(root, sp + Vector3(0.4, 0.45, 0), Vector3(3.2, 0.9, 0.9))
+		stations["lab_power_strip"] = {"pos": sp + Vector3(0, 0.0, 1.5)}
+		var warn2 := Kit.label3d(root, sp + Vector3(0, 2.0, 0), "PORTAL SLOW", 40, Color("ff6b5a"), 0.0, 0.012)
+		warn2.visible = false
+		refs["net_warn"] = [warn1, warn2]
+	elif level_id == "cmr_l2":
+		var oc2 := origin("cafeteria")
+		Kit.box(root, oc2 + Vector3(5.5, 1.4, -7.82), Vector3(1.8, 1.1, 0.06), Color("2a2f3a"))
+		Kit.label3d(root, oc2 + Vector3(5.5, 1.4, -7.78), "WATER TODAY:\nCANS ONLY", 34, Color("fff4d9"), 0.0, 0.012)
+	return {"stations": stations}
+
+# ---- people ------------------------------------------------------------------------------------------------
+## Students and staff standing about in the rooms, and players on the sports ground. `looks` is Layouts.BG_LOOKS.
+static func add_people(root: Node3D, refs: Dictionary, looks: Array) -> void:
+	var q: int = Settings.quality
+	var list: Array = refs.get("walkers", [])
+	# standing people inside: id, local x, local z, yaw
+	var spots: Array = [
+		["classrooms", -10.0, -7.0, 0.0], ["classrooms", 10.2, -6.0, 0.4], ["classrooms", -2.0, 5.2, 0.0], ["classrooms", 8.5, 5.2, PI],
+		["labs", -7.0, -2.0, PI], ["labs", 7.0, -1.0, 0.5], ["labs", 4.0, 5.0, 3.0],
+		["seminar", 0.0, -6.0, PI], ["seminar", -3.0, 6.0, 0.0],
+		["library", -3.0, -0.2, 0.3], ["library", 8.2, 2.8, PI * 0.5], ["library", 2.0, 2.0, PI],
+		["cafeteria", -4.5, -4.4, PI], ["cafeteria", -1.5, -4.4, PI], ["cafeteria", 1.5, -4.4, PI], ["cafeteria", 6.0, 1.0, 2.0],
+	]
+	var n: int = [6, 11, spots.size()][q]
+	for i in n:
+		var s: Array = spots[i]
+		var p := Person.new()
+		root.add_child(p)
+		p.build(looks[(i * 5 + 1) % looks.size()])
+		var o := origin(str(s[0]))
+		p.position = o + Vector3(float(s[1]), 0.0, float(s[2]))
+		p.rotation.y = float(s[3])
+		p.walk_amount = 0.0
+		p.freeze()
+	# a few students walking the classroom corridor, and a game of football on the field
+	var oc := origin("classrooms")
+	var runners: int = [1, 2, 3][q]
+	for i in runners:
+		var w := Person.new()
+		root.add_child(w)
+		w.build(looks[(i + 2) % looks.size()])
+		var z := oc.z + 5.5 + float(i) * 0.5
+		w.position = Vector3(oc.x - 12.0 + float(i) * 8.0, 0.0, z)
+		w.walk_amount = 1.0
+		list.append({"node": w, "speed": (1.1 if i % 2 == 0 else -1.2), "z": z, "x0": oc.x - 13.0, "x1": oc.x + 13.0})
+	var players: int = [4, 7, 10][q]
+	for i in players:
+		var w2 := Person.new()
+		root.add_child(w2)
+		var look: Dictionary = (looks[(i * 3) % looks.size()] as Dictionary).duplicate(true)
+		look["top"] = Color("c0392b") if i % 2 == 0 else Color("2563b8")
+		look["outfit"] = "shirt"
+		w2.build(look)
+		var lane_z := -16.0 + float(i) * 3.4
+		w2.position = Vector3(-60.0 + float(i % 5) * 7.0, 0.0, lane_z)
+		w2.walk_amount = 1.0
+		list.append({"node": w2, "speed": (2.1 if i % 2 == 0 else -2.4), "z": lane_z, "x0": -95.0, "x1": -37.0})
+	refs["walkers"] = list

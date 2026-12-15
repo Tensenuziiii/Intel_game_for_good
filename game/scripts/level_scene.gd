@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const CmrInteriorScript := preload("res://scripts/world/cmr_interiors.gd")
 const Surface := preload("res://scripts/world/surface_shader.gd")
 const Layouts := preload("res://scripts/world/layouts.gd")
 const Weather := preload("res://scripts/world/weather.gd")
@@ -66,6 +67,10 @@ var _talk_npc := ""
 var _chat_token := 0
 var _near_npc := ""
 var _near_station := ""
+var _near_door := ""
+var _door_busy := false
+var doors: Dictionary = {}       # door_id -> {"data", "marker"}   (campus entrances and exits, used with E)
+var _fade: ColorRect
 var _near_vector := ""
 var _lens_label: Label
 var _lens_hinted := false
@@ -144,6 +149,12 @@ func _build_world() -> void:
 		var sp: Vector3 = (st_spots[sid] as Dictionary)["pos"]
 		var mk := Kit.sphere(world, sp + Vector3(0, 2.7, 0), 0.085, Color("3fd0c0"), 1.0, 8, 0.3, 2.5)
 		stations[sid] = {"data": st, "pos": sp, "marker": mk, "done": false}
+	for dr in refs.get("doors", []):
+		var dd: Dictionary = dr
+		var dmk: Node3D = null
+		if str(dd["id"]).begins_with("enter_"):
+			dmk = Kit.sphere(world, (dd["pos"] as Vector3) + Vector3(0, 3.9, 0), 0.085, Color("3fd0c0"), 1.0, 8, 0.3, 2.5)
+		doors[str(dd["id"])] = {"data": dd, "marker": dmk}
 	lens = CivicLens.new()
 	lens.setup(level)
 	add_child(lens)
@@ -557,6 +568,20 @@ func _update_npcs(delta: float) -> void:
 		if sd < best_sd and mode == Mode.EXPLORE:
 			best_sd = sd
 			_near_station = str(sid)
+	_near_door = ""
+	var best_dd := 1.5
+	for did in doors.keys():
+		var dpos: Vector3 = (doors[did]["data"]["pos"] as Vector3)
+		var dm: Variant = doors[did]["marker"]
+		if dm != null:
+			(dm as Node3D).position.y = 3.9 + sin(_bob_t * 3.0 + float(hash(did) % 5)) * 0.05
+			(dm as Node3D).visible = _door_has_open_clue(str(doors[did]["data"].get("room", "")))
+		var ddist := Vector2(dpos.x - player.global_position.x, dpos.z - player.global_position.z).length()
+		if ddist < best_dd and mode == Mode.EXPLORE and not _door_busy:
+			best_dd = ddist
+			_near_door = str(did)
+	if _near_door != "" and (_near_station != "" or _near_npc != ""):
+		_near_door = ""
 	if _near_station != "" and _near_npc != "":
 		# whichever is closer wins
 		var nd := (npcs[_near_npc]["node"] as Node3D).global_position.distance_to(player.global_position)
@@ -578,6 +603,16 @@ func _update_npcs(delta: float) -> void:
 			if _focus_ring != null:
 				_focus_ring.visible = false
 			return
+	if _near_door != "" and _near_npc == "":
+		var dlabel := "E   %s" % str(doors[_near_door]["data"].get("label", "Open the door"))
+		_prompt.text = dlabel
+		_prompt3d.text = dlabel
+		_prompt3d.visible = true
+		_prompt3d.global_position = (doors[_near_door]["data"]["pos"] as Vector3) + Vector3(0, 2.3 + sin(_focus_t * 3.0) * 0.03, 0)
+		_focus_t += delta
+		if _focus_ring != null:
+			_focus_ring.visible = false
+		return
 	if _near_station != "":
 		_prompt.text = "E   %s" % str(stations[_near_station]["data"].get("prompt", "Inspect"))
 		_prompt3d.text = "E   %s" % str(stations[_near_station]["data"].get("prompt", "Inspect"))
@@ -623,6 +658,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif _near_station != "":
 			inspect_station(_near_station)
+			get_viewport().set_input_as_handled()
+		elif _near_door != "":
+			use_door(_near_door)
 			get_viewport().set_input_as_handled()
 		elif _near_vector != "":
 			tag_vector(_near_vector)
@@ -831,6 +869,42 @@ func tag_vector(vector_id: String) -> void:
 	Sfx.play("pop")
 	_reveal_clue(str(data.get("reveals_tag", "")))
 	_toast("Tagged: %s" % str(data.get("label", "")), UI.TEAL)
+
+## True while a clue station in the room behind a door has not been inspected yet (the door shows the teal marker).
+func _door_has_open_clue(room: String) -> bool:
+	if room == "":
+		return false
+	var rx: float = (CmrInteriorScript.origin(room) as Vector3).x
+	for sid in stations.keys():
+		var stn: Dictionary = stations[sid]
+		if absf((stn["pos"] as Vector3).x - rx) < 20.0 and not bool(stn["done"]):
+			return true
+	return false
+
+## E at a door: a quick fade, then the player stands on the other side.
+func use_door(door_id: String) -> void:
+	if _door_busy or not doors.has(door_id):
+		return
+	_door_busy = true
+	var d: Dictionary = doors[door_id]["data"]
+	if _fade == null:
+		var layer := CanvasLayer.new()
+		layer.layer = 90
+		add_child(layer)
+		_fade = ColorRect.new()
+		_fade.color = Color(0.05, 0.05, 0.06, 0.0)
+		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(_fade)
+	var instant := WorldFx.instant or DisplayServer.get_name() == "headless"
+	var t := 0.0 if instant else 0.18
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, t)
+	tw.tween_callback(func() -> void:
+		player.velocity = Vector3.ZERO
+		player.place(d["dest"], d["face"]))
+	tw.tween_property(_fade, "color:a", 0.0, t * 1.4)
+	tw.tween_callback(func() -> void: _door_busy = false)
 
 ## Inspect a station (E): show what it says, and add its clue to the notebook.
 func inspect_station(station_id: String) -> void:

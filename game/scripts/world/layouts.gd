@@ -4,6 +4,7 @@ extends RefCounted
 ## to sensible defaults (an unknown citizen gets a generated look and a free spot).
 
 const Kit := preload("res://scripts/world/kit.gd")
+const CmrInterior := preload("res://scripts/world/cmr_interiors.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
 const WorldFx := preload("res://scripts/world/world_fx.gd")
@@ -526,28 +527,16 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
 	var stations: Dictionary = {}
 	var wood := Color("8a6a46")
-	_arch(root, -21.2, "ACADEMIC CORRIDOR")
-	_arch(root, -9.0, "CENTRAL LIBRARY")
-	_arch(root, 3.0, "MAKERSPACE LAB")
-	_arch(root, 14.0, "CAFETERIA COURTYARD")
+	var inner: Dictionary = CmrInterior.story_props(root, refs, "cmr_l1")   # timetable, lecture screen, terminal, lab bench: in their rooms
 
 	# --- academic corridor -------------------------------------------------------------------
 	# the one staircase (north side) that every block uses
 	for k in 6:
 		Kit.box(root, Vector3(-12.0, Street.KERB_H + 0.12 * float(k + 1) * 0.5, -5.6 - 0.28 * float(k)), Vector3(2.6, 0.12 * float(k + 1), 0.28), Color("b9b2a0"))
 	Kit.collider(root, Vector3(-12.0, 0.8, -6.3), Vector3(2.6, 1.6, 1.6))
-	Kit.label3d(root, Vector3(-12.0, 2.1, -4.9), "STAIRS: BLOCKS A, B, C AND LABS", 26, Color("fff4d9"), 0.0, 0.01)
-	Kit.box(root, Vector3(-12.0, 2.1, -5.0), Vector3(3.4, 0.4, 0.06), Color("23407a"))
-	# the timetable board (inspect with E)
-	var tt := _board(root, Vector3(-17.5, 1.5, 6.4), Vector2(2.4, 1.3), -1.0, "TIMETABLE\nPERIOD 3 ENDS 10:50\nBLOCKS A  B  C  LABS", 22, Color("1f2a44"), Color("fff4d9"))
-	refs["timetable_label"] = tt
-	stations["timetable_board"] = {"pos": Vector3(-17.5, 0.12, 5.6)}
-	# a lecture screen that is stuck
-	Kit.box(root, Vector3(-18.0, 1.6, -7.6), Vector3(2.0, 1.1, 0.06), Color("0f1218"))
-	refs["projector_label"] = Kit.label3d(root, Vector3(-18.0, 1.6, -7.56), "LECTURE HALL 2\nWELCOME", 26, Color("9ad7ff"), 0.0, 0.01)
+	stations["timetable_board"] = (inner["stations"] as Dictionary)["timetable_board"]
 	spots["faculty_advisor"] = _spot(Vector3(-15.0, 0.12, -6.3), Vector3(-15.0, 0, -3.0))
 	# noticeboards and a few benches
-	_board(root, Vector3(-20.5, 1.4, -6.8), Vector2(1.6, 1.0), 1.0, "NOTICES\nEXAM FORMS", 20, Color("6a4a2a"), Color("fff4d9"))
 	for i in 3:
 		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.3, 6.8), Vector3(1.4, 0.08, 0.45), wood)
 		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.15, 6.8), Vector3(1.3, 0.3, 0.38), Color("4a4f5c"))
@@ -564,10 +553,7 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.25, 6.3), 0.06, 0.5, Color("5a606c"), -1.0, 6)
 		for ang in [0.0, PI]:
 			Kit.box(root, Vector3(-7.5 + i * 2.6 + cos(ang) * 0.75, 0.3, 6.3), Vector3(0.4, 0.06, 0.4), Color("2563b8"))
-	_kiosk(root, Vector3(-3.0, 0.12, -6.3), 1.0, "LIBRARY TERMINAL", Color("3fd0c0"))
-	stations["library_terminal"] = {"pos": Vector3(-3.0, 0.12, -5.5)}
-	var warn1 := Kit.label3d(root, Vector3(-3.0, 2.3, -6.0), "PORTAL SLOW", 40, Color("ff6b5a"), 0.0, 0.012)
-	warn1.visible = false
+	stations["library_terminal"] = (inner["stations"] as Dictionary)["library_terminal"]
 	spots["librarian"] = _spot(Vector3(-5.8, 0.12, 6.0), Vector3(-5.8, 0, 3.0))
 	# new access points: hidden until the plan fixes the network
 	var aps := Node3D.new()
@@ -589,18 +575,8 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	spots["lab_assistant"] = _spot(Vector3(8.0, 0.12, -6.3), Vector3(8.0, 0, -3.0))
 	Kit.box(root, Vector3(9.8, 0.55, -7.0), Vector3(1.2, 1.1, 0.8), Color("b9b2a0"))   # table with a 3D printer
 	Kit.box(root, Vector3(9.8, 1.35, -7.0), Vector3(0.6, 0.5, 0.6), Color("e8873a"))
-	# the bench with the overloaded power strip, and the e-waste bin (inspect with E)
-	Kit.box(root, Vector3(12.0, 0.45, 5.7), Vector3(1.7, 0.9, 0.8), Color("4a4f5c"))
-	Kit.box(root, Vector3(12.0, 0.95, 5.7), Vector3(1.8, 0.08, 0.9), Color("b9b2a0"))
-	for k in 6:
-		Kit.box(root, Vector3(11.3 + k * 0.28, 0.99, 5.95), Vector3(0.18, 0.02, 0.5), [Color("1f1f24"), Color("c0392b"), Color("d8a02a")][k % 3], 0.4 * float(k % 3 - 1))
-	Kit.box(root, Vector3(12.0, 1.04, 5.4), Vector3(0.9, 0.06, 0.14), Color("f2f4f8"))   # the strip
-	Kit.cyl(root, Vector3(13.2, 0.45, 5.5), 0.3, 0.9, Color("2f7a3a"), -1.0, 10)
-	Kit.label3d(root, Vector3(13.2, 0.55, 5.18), "E-WASTE", 24, Color("fff4d9"), PI, 0.008)
-	stations["lab_power_strip"] = {"pos": Vector3(12.0, 0.12, 4.9)}
-	var warn2 := Kit.label3d(root, Vector3(12.0, 2.0, 5.6), "PORTAL SLOW", 40, Color("ff6b5a"), PI, 0.012)
-	warn2.visible = false
-	refs["net_warn"] = [warn1, warn2]
+	stations["lab_power_strip"] = (inner["stations"] as Dictionary)["lab_power_strip"]
+	refs["net_warn"] = refs.get("net_warn", [])
 
 	# --- cafeteria courtyard -----------------------------------------------------------------------
 	for i in 3:
@@ -609,17 +585,12 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		Kit.box(root, Vector3(cx, 1.12, -6.9), Vector3(2.7, 0.06, 0.9), Color("d9c9a4"))
 		Kit.box(root, Vector3(cx, 2.3, -7.1), Vector3(2.9, 0.1, 1.3), Color("c0392b") if i == 0 else Color("6a6a74"))
 	Kit.collider(root, Vector3(19.4, 0.6, -6.9), Vector3(10.6, 1.2, 0.9))
-	Kit.label3d(root, Vector3(15.8, 1.7, -6.45), "OPEN", 36, Color("7dff9a"), 0.0, 0.012)
-	Kit.label3d(root, Vector3(19.4, 1.7, -6.45), "CLOSED", 36, Color("ff6b5a"), 0.0, 0.012)
-	var opened := Kit.label3d(root, Vector3(19.4, 1.7, -6.4), "OPEN", 36, Color("7dff9a"), 0.0, 0.012)
+	var opened := Kit.box(root, Vector3(19.4, 2.05, -6.4), Vector3(0.9, 0.22, 0.06), Color("45e08a"), 0.0, 0.5, 1.2)   # a green lamp: the second counter is open
 	opened.visible = false
 	refs["counter2_open"] = opened
-	Kit.label3d(root, Vector3(23.0, 1.7, -6.45), "CLOSED", 36, Color("ff6b5a"), 0.0, 0.012)
-	for i in 5:
+	for i in 4:
 		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.5, 6.0), 0.4, 0.06, Color("d8d2c0"), -1.0, 8)
 		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
-	for tier in 3:   # the covered amphitheatre steps
-		Kit.box(root, Vector3(22.6, 0.15 + tier * 0.3, 6.9 - tier * 0.5), Vector3(3.4, 0.3 + tier * 0.3, 0.5), Color("b9b2a0"))
 	spots["student_coordinator"] = _spot(Vector3(18.0, 0.12, 6.0), Vector3(18.0, 0, 3.0))
 	for bx3 in [14.8, 18.0, 21.2]:   # the ordinary bins
 		Kit.cyl(root, Vector3(bx3, 0.4, -5.6), 0.28, 0.8, Color("3d6b8a"), -1.0, 8)
@@ -637,14 +608,10 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	for k in 4:
 		Kit.cyl(sorting, Vector3(15.6 + k * 0.6, 0.45, 5.0), 0.25, 0.9, [Color("2f7a3a"), Color("2563b8"), Color("d8a02a"), Color("c0392b")][k], -1.0, 8)
 	refs["fix_bins"] = sorting
-	# the green board that lights up once class changes are staggered
-	var lamp := Kit.box(root, Vector3(-17.5, 2.4, 6.42), Vector3(0.5, 0.18, 0.08), Color("45e08a"), 0.0, 0.5, 1.4)
-	lamp.visible = false
-	refs["fix_timetable"] = lamp
-
 	for i in 4:
 		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f")][i])
 	_walkers(root, refs, 6, 61)
+	CmrInterior.add_people(root, refs, BG_LOOKS)
 	return {"npc_spots": spots, "station_spots": stations, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
 
 ## Show what the plan fixed on the campus. `met` is the list of requirement ids that were met.
@@ -664,16 +631,11 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	for i in 3:
 		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.5, 6.0), 0.3, 0.06, Color("d8d2c0"), -1.0, 8)   # tables
 		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
-	# a hand-written board outside the canteen
-	Kit.box(root, Vector3(12.2, 1.0, 7.0), Vector3(1.4, 0.9, 0.06), Color("2a2f3a"))
-	Kit.label3d(root, Vector3(12.2, 1.0, 6.96), "WATER TODAY:\nCANS ONLY", 34, Color("fff4d9"), PI, 0.012)
-	Kit.box(root, Vector3(11.7, 0.5, 7.0), Vector3(0.06, 1.0, 0.06), Color("5a606c"))
-	Kit.box(root, Vector3(12.7, 0.5, 7.0), Vector3(0.06, 1.0, 0.06), Color("5a606c"))
+	CmrInterior.story_props(root, refs, "cmr_l2")   # the hand-written water notice hangs in the cafeteria
 	# Prasad by the borewell pump house (north side)
 	spots["maintenance_supervisor"] = _spot(Vector3(-9.0, 0.12, -6.7), Vector3(-9.0, 0, -3.0))
 	Kit.box(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6), Color("b9b2a0"))   # pump house
 	Kit.box(root, Vector3(-11.8, 2.3, -6.6), Vector3(2.0, 0.12, 1.8), Color("6a5a4a"))
-	Kit.label3d(root, Vector3(-11.8, 1.6, -5.78), "BOREWELL PUMP", 30, Color("1f2329"), PI, 0.011)
 	Kit.cyl(root, Vector3(-10.4, 0.5, -6.2), 0.08, 1.0, Color("9aa0ac"), -1.0, 6)
 	Kit.collider(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6))
 	# the hostel tank, overflowing, and Karthik waiting near it (north side)
@@ -696,4 +658,5 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	for i in 4:
 		Props.scooter(root, Vector3(-18.0 + i * 1.3, Street.KERB_H, 5.6), PI + 0.2 * float(i % 2), bike_cols[i % bike_cols.size()])
 	_walkers(root, refs, 8, 77)
+	CmrInterior.add_people(root, refs, BG_LOOKS)
 	return {"npc_spots": spots, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
