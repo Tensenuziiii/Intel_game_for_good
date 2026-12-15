@@ -2,7 +2,9 @@
 
 Rule from the brief: 1 requirement met = x, 2 = x + y, 3 = x + y + z. Points come from plain code. These are **starting values, to be tuned after playtests**.
 
-## Current values
+> **Update:** the team lowered the unlock rule to **one requirement met (100 points)** on every level shown on the map (see `unlock_next_at` in each level file; commit "unlock at 100"). The 400 to 500 thresholds in the table and in rule 3 below are the *original* design and are kept for the playtest discussion. SP Road (`spr_l1`) is hidden from the map and still has 450.
+
+## Original values (design intent)
 
 | Level | x | y | z | Max | Unlock next at | Needs | Budget / perfect plan | Cards (decoys) | Zones |
 |---|---|---|---|---|---|---|---|---|---|

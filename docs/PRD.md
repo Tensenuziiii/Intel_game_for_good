@@ -32,7 +32,7 @@ An offline Windows game for adults. The player walks into a real Bengaluru neigh
 
 - **Societies:** General, IT, Markets-general, Markets-specialised (more later).
 - **Inside a level:** (1) find the problem from citizen dialogue and a timed event; (2) pick the cause from a list; (3) fill the planning board: intervention cards (some are decoys) onto map zones within a budget, plus an optional one-line reason.
-- **Scoring:** 3 hidden requirements per level; 1 met = x, 2 = x+y, 3 = x+y+z. Starting values x=100, y=150, z=250, unlock at 400, tuned per level in `docs/scoring_balance.md`.
+- **Scoring:** 3 hidden requirements per level; 1 met = x, 2 = x+y, 3 = x+y+z. Starting values x=100, y=150, z=250, unlock at 100 (one requirement met; the original design was 400, see `docs/scoring_balance.md`).
 - **Stakes:** a monsoon clock (rain arrives on a timer). Stretch: city-mood meter, cross-society effects.
 
 ## 5. Functional requirements
@@ -123,7 +123,7 @@ Only measured values count.
 
 ## 9. Out of scope (for the hackathon)
 
-Multiplayer, mobile builds, online services, voice, procedural city generation, in-game level editor, any NPU-specific claim, signing certificates.
+Multiplayer, mobile builds, online services, live voice input or speech recognition (the citizens' pre-generated offline voice clips are in), procedural city generation, in-game level editor, any NPU-specific claim, signing certificates.
 
 ## 10. Milestones
 

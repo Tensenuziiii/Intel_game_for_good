@@ -1140,6 +1140,9 @@ func _try_again() -> void:
 func _play_next(level_id: String) -> void:
 	GameState.start_level(level_id)
 	Sfx.rain(false)
+	if GameState.is_action_level(level_id):
+		get_tree().change_scene_to_file(str(GameState.ACTION_LEVELS[level_id]["scene"]))
+		return
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
 # ---- pause ---------------------------------------------------------------------------------------------------------

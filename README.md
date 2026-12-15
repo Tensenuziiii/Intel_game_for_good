@@ -3,7 +3,7 @@
 **Intel Game Hackathon · Track 1, PS01 Rebuild India: Intelligent Cities**
 Concept by Shravanth L S · Build team: **Hitesh, Vignesh, Anirudh**
 
-A game for adults. You walk into a real Bengaluru neighbourhood (KR Market, SP Road, a tech park), talk to the people who live and work there, **discover the real problem yourself**, then **design the fix**. A complete fix scores more. Enough points unlock a harder level.
+A game for adults. You walk into a real Bengaluru neighbourhood (the map shows KR Market and CMR IT College), talk to the people who live and work there, **discover the real problem yourself**, then **design the fix**. A complete fix scores more. Enough points unlock a harder level.
 
 **The loop:** choose a society → enter a level → talk to people and notice events → find the real problem → design a solution → score by requirements met → unlock a harder level.
 
@@ -66,7 +66,7 @@ city-game/
 Three rules make the merge work:
 1. **Contracts first.** Everyone builds to `contracts/`. Nobody changes it alone.
 2. **Mock first.** Vignesh builds against `ai/mock_server.py` from Day 1. Anirudh's real service replaces it later with no code change in the game.
-3. **Content is data.** Adding a level is a new JSON file, never a code change.
+3. **Content is data.** Adding a puzzle level is a new JSON file, never a code change. The one exception is the KR Market boss fight (`krm_boss`), an action level with its own scene (see `docs/boss_level.md`).
 
 ---
 
@@ -132,4 +132,4 @@ curl http://127.0.0.1:8765/health         # in another terminal (on Windows Powe
 | Do societies affect each other? | Stretch only |
 | What can we measure for the demo? | AI reply time, tokens per second, which device ran the AI, frame rate, "works with no internet", and a before/after of an unoptimised vs OpenVINO-optimised model on the same Intel CPU |
 
-**Scoring rule from the brief:** 1 requirement met = x points, 2 = x + y, 3 = x + y + z. Points always come from plain code, never from the language model. Starting values (tune them in playtests): x = 100, y = 150, z = 250, unlock the next level at 400.
+**Scoring rule from the brief:** 1 requirement met = x points, 2 = x + y, 3 = x + y + z. Points always come from plain code, never from the language model. Starting values (tune them in playtests): x = 100, y = 150, z = 250, unlock the next level at 100 (one requirement met; `unlock_next_at` in each level file, lowered from the original 400).
