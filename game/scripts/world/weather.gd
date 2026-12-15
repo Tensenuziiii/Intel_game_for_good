@@ -264,7 +264,14 @@ static func _drive_in(ctx: Node, node: Node3D, from_x: float, to_x: float, secon
 		_hide_beyond_barricade(node), from_x, to_x, seconds).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	return tw
 
+## Vehicles driving in stay hidden until they are past the barricade at the end of the street. The campus has no barricade
+## (the public road beyond its gate is in view), so level_scene.gd turns this off there.
+static var hide_beyond := true
+
 static func _hide_beyond_barricade(node: Node3D) -> void:
+	if not hide_beyond:
+		node.visible = true
+		return
 	var limit := Street.HALF_LEN
 	if node.has_meta("half_len"):
 		node.visible = node.global_position.x + float(node.get_meta("half_len")) < limit

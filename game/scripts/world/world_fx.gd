@@ -340,16 +340,13 @@ static func _after_cmr_l2(root: Node3D, refs: Dictionary) -> void:
 		Kit.cyl(pits, Vector3(x, 0.155, -2.6), 0.42, 0.02, Color("14161c"), -1.0, 12)
 	Kit.cyl(pits, Vector3(14.2, 1.1, -3.6), 0.07, 2.2, Color("9aa0ac"), -1.0, 6)
 	Kit.box(pits, Vector3(14.9, 0.15, -3.1), Vector3(1.6, 0.03, 0.2), Color("3a6a90"))
-	_sign(pits, Vector3(17.0, 1.5, -1.4), Vector2(2.4, 0.6), "RAIN RECHARGE PITS", 28, Color("1f4f8f"), Color("fff4d9"), 0.0)
 	var valve := group(root, refs, "tank_valve_and_meter")
 	Kit.box(valve, Vector3(0.1, 0.9, -6.5), Vector3(0.5, 0.45, 0.3), Color("2a2f3a"))
 	Kit.box(valve, Vector3(0.1, 0.9, -6.33), Vector3(0.36, 0.3, 0.03), Color("9ad7ff"), 0.0, 0.5, 0.6)
 	Kit.cyl(valve, Vector3(0.1, 1.5, -7.2), 0.12, 0.18, Color("c0392b"), -1.0, 8)
-	Kit.label3d(valve, Vector3(0.1, 1.35, -6.3), "METER", 22, Color("fff4d9"), 0.0, 0.01)
 	var grey := group(root, refs, "greywater_unit")
 	Kit.cyl(grey, Vector3(15.4, 0.9, 6.6), 0.7, 1.8, Color("3f9a5a"), -1.0, 12)
 	Kit.cyl(grey, Vector3(13.8, 0.4, 6.8), 0.06, 0.8, Color("9aa0ac"), -1.0, 6)
-	Kit.label3d(grey, Vector3(15.4, 1.3, 5.88), "WASH-WATER\nTREATMENT", 24, Color("fff4d9"), PI, 0.011)
 	var garden := group(root, refs, "campus_garden")
 	for i in 4:
 		var x := 17.2 + float(i) * 0.9
