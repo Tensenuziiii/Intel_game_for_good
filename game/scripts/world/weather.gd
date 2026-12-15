@@ -149,6 +149,12 @@ static func _swell_rain(ctx: Node, refs: Dictionary, delay: float, to_intensity:
 			Sfx.rain_to(to_intensity, seconds)
 			ctx.create_tween().tween_property(rain, "amount_ratio", to_intensity, seconds))
 
+## The people an event brings in are evidence the player must be able to see, so they always get a model.
+static func _event_look(i: int) -> Dictionary:
+	var d: Dictionary = (STUDENT_LOOKS[i % STUDENT_LOOKS.size()] as Dictionary).duplicate()
+	d["priority"] = true
+	return d
+
 ## Runs one event effect. Returns {"banner": String, "seen": String}.
 static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 	var info: Dictionary = DESCRIPTIONS.get(effect, {"banner": "Something changes on the street.", "seen": "Something changed on the street."})
@@ -225,7 +231,7 @@ static func _van_arrives(ctx: Node, refs: Dictionary) -> void:
 		for i in 2:
 			var w := Person.new()
 			holder.add_child(w)
-			w.build({"skin": Color("a06b46"), "hair": Color("15110e"), "hair_style": "short", "top": Color("e8873a"), "bottom": Color("2a2d3a"), "outfit": "shirt"})
+			w.build({"skin": Color("a06b46"), "hair": Color("15110e"), "hair_style": "short", "top": Color("e8873a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "priority": true})
 			w.position = Vector3(vx + 2.5 + i * 1.0, 0.0, vz + 0.5 + i * 0.6)
 			w.rotation.y = Kit.yaw_to(-1.0, 0.0)
 			w.talking = true
@@ -311,7 +317,7 @@ static func _students_cross(ctx: Node, holder: Node3D) -> void:
 	for i in 9:
 		var p := Person.new()
 		holder.add_child(p)
-		p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+		p.build(_event_look(i))
 		var door := Vector3(2.4 + (i % 5) * 0.9, 0.0, 4.15 + (i / 5) * 0.35)
 		var corner := Vector3(0.7 - (i % 3) * 0.55, 0.0, 4.1)
 		var gate := Vector3(-0.6 + (i % 4) * 0.5, 0.12, -9.0)
@@ -345,7 +351,7 @@ static func _tanker_arrives(ctx: Node, refs: Dictionary) -> void:
 		for i in 5:
 			var p := Person.new()
 			holder.add_child(p)
-			p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+			p.build(_event_look(i))
 			var spot := Vector3(7.0 + i * 0.95, 0.12, -5.3)
 			var start := Vector3(9.0 + (i % 3) * 0.6, 0.12, 4.6)
 			p.position = start
@@ -368,7 +374,7 @@ static func _crowd_to(ctx: Node, holder: Node3D, list: Array, count: int, from_x
 	for i in count:
 		var p := Person.new()
 		holder.add_child(p)
-		p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+		p.build(_event_look(i))
 		var spot: Vector3 = spots[i % spots.size()]
 		var start := Vector3(from_x + float(i % 4) * 0.8, 0.12, 4.2 + float(i % 3) * 0.7)
 		p.position = start

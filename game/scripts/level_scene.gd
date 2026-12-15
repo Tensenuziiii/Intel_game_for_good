@@ -107,6 +107,7 @@ func _ready() -> void:
 	_show_intro()
 
 func _build_world() -> void:
+	Person.reset_rig_budget()
 	var world := Node3D.new()
 	world.name = "World"
 	add_child(world)
@@ -240,7 +241,9 @@ func _spawn_npc(world: Node3D, npc: Dictionary, spot: Dictionary) -> void:
 	var id := str(npc["id"])
 	var p := Person.new()
 	world.add_child(p)
-	p.build(Layouts.look_for(id))
+	var look: Dictionary = Layouts.look_for(id).duplicate()
+	look["priority"] = true      # named citizens always get the full model
+	p.build(look)
 	var pos: Vector3 = spot["pos"]
 	var face: Vector3 = spot["face"]
 	p.position = pos
