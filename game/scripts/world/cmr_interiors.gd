@@ -12,6 +12,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Pal := preload("res://scripts/world/palette.gd")
 const Person := preload("res://scripts/world/person.gd")
 const Street := preload("res://scripts/world/street.gd")
+const Models := preload("res://scripts/world/models.gd")
 
 const H := 3.8
 ## The rooms live on their own render layer. The sun does not light that layer (otherwise it shines through the roof in bands
@@ -43,7 +44,7 @@ static func build_all(root: Node3D, refs: Dictionary) -> void:
 		var o := origin(id)
 		var sz: Vector2 = spec["size"]
 		var first := root.get_child_count()
-		_shell(root, o, sz)
+		_shell(root, o, sz, str(id))
 		_roof(root, o, sz)
 		_details(root, o, sz, str(id))
 		match id:
@@ -74,6 +75,12 @@ static func _set_layer(n: Node, layer: int) -> void:
 static func _room_person(p: Node) -> void:
 	_set_layer(p, LAYER)
 
+const KIT := "classroom_kit"
+
+## A mesh from the classroom kit (tools/blender/build_classroom_kit.py), or null if the .glb is missing (callers fall back to boxes).
+static func _k(name: String) -> Mesh:
+	return Models.mesh(KIT, name)
+
 ## A soft, slightly greyer version of an accent colour, for the large furniture (the palette says accents go on small things).
 static func _soft(c: Color) -> Color:
 	var o := Pal.soften(c)
@@ -81,7 +88,7 @@ static func _soft(c: Color) -> Color:
 	return o
 
 ## Floor, four walls (all solid), skirting, and the way out on the south wall.
-static func _shell(root: Node3D, o: Vector3, sz: Vector2) -> void:
+static func _shell(root: Node3D, o: Vector3, sz: Vector2, room_id: String = "") -> void:
 	var w := sz.x
 	var d := sz.y
 	Kit.box(root, o + Vector3(0, -0.15, 0), Vector3(w, 0.2, d), FLOOR_COL.darkened(0.2))
@@ -116,21 +123,46 @@ static func _shell(root: Node3D, o: Vector3, sz: Vector2) -> void:
 		Kit.collider(root, o + Vector3(s * (w * 0.5 + 0.15), H * 0.5, 0), Vector3(0.3, H, d))
 		Kit.box(root, o + Vector3(0, 0.12, s * (d * 0.5 - 0.02)), Vector3(w, 0.24, 0.06), Pal.DARK_WOOD)
 		Kit.box(root, o + Vector3(s * (w * 0.5 - 0.02), 0.12, 0), Vector3(0.06, 0.24, d), Pal.DARK_WOOD)
-	# an ochre band round the walls
+	# a painted dado round the walls (the lower metre in a muted blue-green, finished with a thin ochre line), and soft contact
+	# shadows where the walls meet the floor and the ceiling
 	for s in [-1.0, 1.0]:
-		Kit.box(root, o + Vector3(0, 1.1, s * (d * 0.5 - 0.02)), Vector3(w, 0.5, 0.04), Pal.FADED_OCHRE)
-		Kit.box(root, o + Vector3(s * (w * 0.5 - 0.02), 1.1, 0), Vector3(0.04, 0.5, d), Pal.FADED_OCHRE)
-	# windows high on the long walls
+		Kit.box(root, o + Vector3(0, 0.52, s * (d * 0.5 - 0.015)), Vector3(w, 0.96, 0.03), Pal.FADED_BLUE_WASH.darkened(0.12), 0.0, 0.7)
+		Kit.box(root, o + Vector3(0, 1.03, s * (d * 0.5 - 0.02)), Vector3(w, 0.05, 0.04), Pal.FADED_OCHRE)
+		Kit.box(root, o + Vector3(s * (w * 0.5 - 0.015), 0.52, 0), Vector3(0.03, 0.96, d), Pal.FADED_BLUE_WASH.darkened(0.12), 0.0, 0.7)
+		Kit.box(root, o + Vector3(s * (w * 0.5 - 0.02), 1.03, 0), Vector3(0.04, 0.05, d), Pal.FADED_OCHRE)
+		Kit.ao_strip(root, o + Vector3(0, 0.55, s * (d * 0.5 - 0.04)), w, 0.7, 0.0 if s < 0.0 else PI, 0.28)
+		Kit.ao_strip(root, o + Vector3(s * (w * 0.5 - 0.04), 0.55, 0), d, 0.7, PI * 0.5 if s < 0.0 else -PI * 0.5, 0.28)
+		Kit.ao_strip(root, o + Vector3(0, H - 0.3, s * (d * 0.5 - 0.04)), w, 0.5, 0.0 if s < 0.0 else PI, 0.22, true)
+		Kit.ao_strip(root, o + Vector3(s * (w * 0.5 - 0.04), H - 0.3, 0), d, 0.5, PI * 0.5 if s < 0.0 else -PI * 0.5, 0.22, true)
+	# windows high on the north wall: a painted frame with two sashes, outer bars and a projecting sill, and a bright daylight pane
+	var wf := _k("win_frame")
+	var wg := _k("win_glass")
 	for k in int(w / 5.0):
 		var wx := -w * 0.5 + 2.5 + float(k) * 5.0
-		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.03), Vector3(2.6, 1.1, 0.05), Color("cfe3ee"), 0.0, 0.3, 0.8)
-		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.06), Vector3(2.7, 0.06, 0.06), Pal.CAMPUS_WHITE)
-		Kit.box(root, o + Vector3(wx, 2.6, -d * 0.5 + 0.06), Vector3(0.06, 1.2, 0.06), Pal.CAMPUS_WHITE)
+		if room_id == "classrooms" and absf(wx) < 4.0:
+			continue   # the lecture screen hangs there, and a sill would stand in front of it
+		if wf != null and wg != null:
+			Kit.mesh(root, wf, o + Vector3(wx, 3.0, -d * 0.5), Pal.CAMPUS_WHITE_SHADE, 0.0, 0.5)
+			Kit.mesh(root, wg, o + Vector3(wx, 3.0, -d * 0.5), Color("cfe3ee"), 0.0, 0.3, 0.8)
+		else:
+			Kit.box(root, o + Vector3(wx, 3.0, -d * 0.5 + 0.03), Vector3(2.6, 1.1, 0.05), Color("cfe3ee"), 0.0, 0.3, 0.8)
+			Kit.box(root, o + Vector3(wx, 3.0, -d * 0.5 + 0.06), Vector3(2.7, 0.06, 0.06), Pal.CAMPUS_WHITE)
+			Kit.box(root, o + Vector3(wx, 3.0, -d * 0.5 + 0.06), Vector3(0.06, 1.2, 0.06), Pal.CAMPUS_WHITE)
 	# the door out: a frame, a bright panel of daylight, and a push bar
 	var zs := d * 0.5
 	Kit.box(root, o + Vector3(0, 1.4, zs - 0.03), Vector3(2.5, 2.9, 0.06), Pal.FADED_OCHRE)
-	Kit.box(root, o + Vector3(0, 1.35, zs - 0.07), Vector3(2.0, 2.6, 0.05), Color("dfe9ee"), 0.0, 0.3, 0.6)
-	Kit.box(root, o + Vector3(0, 1.3, zs - 0.1), Vector3(0.05, 2.6, 0.04), Pal.CAMPUS_WHITE)
+	Kit.box(root, o + Vector3(0, 1.35, zs - 0.07), Vector3(2.0, 2.6, 0.05), Color("dfe9ee"), 0.0, 0.3, 0.6)   # daylight through the glass
+	for sx in [-0.98, -0.04, 0.04, 0.98]:   # the leaves' stiles
+		Kit.box(root, o + Vector3(sx, 1.35, zs - 0.1), Vector3(0.09, 2.6, 0.05), Pal.FADED_OCHRE.darkened(0.15), 0.0, 0.55)
+	for ry in [0.05, 1.0, 2.62]:            # bottom, middle and top rails
+		Kit.box(root, o + Vector3(0, ry, zs - 0.1), Vector3(2.0, 0.1 if ry != 1.0 else 0.07, 0.05), Pal.FADED_OCHRE.darkened(0.15), 0.0, 0.55)
+	for kx in [-0.5, 0.5]:
+		Kit.box(root, o + Vector3(kx, 0.3, zs - 0.115), Vector3(0.84, 0.5, 0.02), Pal.TIN_SHEET, 0.0, 0.35)   # kick plates
+		Kit.box(root, o + Vector3(kx * 0.28, 1.0, zs - 0.16), Vector3(0.04, 0.04, 0.3), Pal.TIN_SHEET, 0.0, 0.3)   # push bars
+	Kit.box(root, o + Vector3(0.0, 2.85, zs - 0.12), Vector3(1.0, 0.1, 0.08), Pal.SHUTTER_GREY, 0.0, 0.5)         # the door closer
+	Kit.box(root, o + Vector3(1.9, 1.3, zs - 0.03), Vector3(0.12, 0.17, 0.03), Pal.CAMPUS_WHITE)                    # a light switchboard
+	for sy in [-0.04, 0.04]:
+		Kit.box(root, o + Vector3(1.9, 1.3 + sy, zs - 0.05), Vector3(0.04, 0.05, 0.02), Pal.SHUTTER_GREY)
 	Kit.box(root, o + Vector3(0, 0.02, zs - 0.8), Vector3(1.8, 0.02, 0.8), Pal.DEEP_SHADOW)
 
 ## A flat roof over the room (it casts no shadow, so the daylight still reaches the room), tube lights, a few warm lamps,
@@ -152,14 +184,28 @@ static func _roof(root: Node3D, o: Vector3, sz: Vector2) -> void:
 		Kit.box(root, o + Vector3(-w * 0.5 + float(i) * 5.0, H - 0.12, 0), Vector3(0.25, 0.24, d), Color("d3cdbd"))
 	for rz in [-4.0, 1.0, 5.5]:
 		for rx in range(-int(w / 7.0), int(w / 7.0) + 1):
-			Kit.box(root, o + Vector3(float(rx) * 7.0 + 2.5, H - 0.28, rz), Vector3(1.6, 0.06, 0.18), Color("fff6dc"), 0.0, 0.4, 1.6)
+			var tp := o + Vector3(float(rx) * 7.0 + 2.5, H - 0.24, rz)
+			var th := _k("tube_housing")
+			var tg := _k("tube_glow")
+			if th != null and tg != null:
+				var h1 := Kit.mesh(root, th, tp, Pal.CAMPUS_WHITE, 0.0, 0.5)
+				h1.scale = Vector3(1.3, 1.0, 1.0)
+				var g1 := Kit.mesh(root, tg, tp, Color("fff6dc"), 0.0, 0.4, 1.8)
+				g1.scale = Vector3(1.3, 1.0, 1.0)
+			else:
+				Kit.box(root, o + Vector3(float(rx) * 7.0 + 2.5, H - 0.28, rz), Vector3(1.6, 0.06, 0.18), Color("fff6dc"), 0.0, 0.4, 1.6)
 	# ceiling fans over the middle of the room
+	var fm := _k("fan_motor")
+	var fb := _k("fan_blades")
 	for fx in [-w * 0.25, w * 0.25]:
-		Kit.cyl(root, o + Vector3(fx, H - 0.55, -1.0), 0.04, 0.5, Pal.SHUTTER_GREY, -1.0, 8)
-		Kit.cyl(root, o + Vector3(fx, H - 0.83, -1.0), 0.14, 0.09, Pal.SHUTTER_GREY, 0.1, 12)   # the hub the blades are fixed to
-		for b in 3:
-			var blade := Kit.box(root, o + Vector3(fx, H - 0.82, -1.0) + Vector3(cos(float(b) * TAU / 3.0), 0.0, sin(float(b) * TAU / 3.0)) * 0.55, Vector3(1.0, 0.025, 0.2), Pal.CAMPUS_WHITE_SHADE)
-			blade.rotation.y = -float(b) * TAU / 3.0
+		if fm != null and fb != null:
+			Kit.mesh(root, fm, o + Vector3(fx, H, -1.0), Pal.CAMPUS_WHITE_SHADE, 0.0, 0.45)
+			Kit.mesh(root, fb, o + Vector3(fx, H, -1.0), Pal.WEATHERED_WOOD.darkened(0.05), fx * 0.7, 0.5)
+		else:
+			Kit.cyl(root, o + Vector3(fx, H - 0.55, -1.0), 0.04, 0.5, Pal.SHUTTER_GREY, -1.0, 8)
+			for b in 3:
+				var blade := Kit.box(root, o + Vector3(fx, H - 0.82, -1.0) + Vector3(cos(float(b) * TAU / 3.0), 0.0, sin(float(b) * TAU / 3.0)) * 0.55, Vector3(1.0, 0.025, 0.2), Pal.CAMPUS_WHITE_SHADE)
+				blade.rotation.y = -float(b) * TAU / 3.0
 	# the room's own light: three soft, shadowless lamps under the middle row of tube lights (the tubes are the visible source)
 	for k in 3:
 		var l := OmniLight3D.new()
@@ -197,6 +243,13 @@ static func _details(root: Node3D, o: Vector3, sz: Vector2, id: String) -> void:
 	# things left on the furniture
 	match id:
 		"classrooms":
+			var east_faces: Array[float] = [-5.1, 4.9, 14.95]
+			for ri in 3:   # a cork notice board with pinned papers on each room's east wall
+				var nx := east_faces[ri] - 0.03
+				Kit.box(root, o + Vector3(nx, 1.7, -3.5), Vector3(0.05, 0.95, 1.5), Pal.DARK_WOOD, 0.0, 0.7)
+				Kit.box(root, o + Vector3(nx - 0.02, 1.7, -3.5), Vector3(0.03, 0.82, 1.38), Color("a8825a"), 0.0, 0.95)
+				for pk in 5:
+					Kit.box(root, o + Vector3(nx - 0.04, 1.85 - float(pk % 2) * 0.32, -4.0 + float(pk) * 0.26), Vector3(0.01, 0.24, 0.18), [Pal.CAMPUS_WHITE, Pal.JASMINE, Pal.MARIGOLD, Pal.CAMPUS_WHITE, Pal.TARP_BLUE][pk])
 			for rc in [-10.0, 0.0, 10.0]:
 				for col in [0, 2]:
 					Kit.box(root, o + Vector3(rc - 3.0 + float(col) * 2.0 + 0.1, 0.88, -4.5), Vector3(0.28, 0.22, 0.12), [Pal.TARP_BLUE, Pal.AUTO_YELLOW, Pal.TOMATO][col % 3])
@@ -221,13 +274,24 @@ static func _details(root: Node3D, o: Vector3, sz: Vector2, id: String) -> void:
 # ---- furniture ---------------------------------------------------------------------------------------------
 ## A school desk with a chair behind it (the chair is on the +z side; the desk faces -z).
 static func _desk(root: Node3D, p: Vector3, tone: Color = Pal.WEATHERED_WOOD) -> void:
-	Kit.box(root, p + Vector3(0, 0.74, 0), Vector3(0.9, 0.05, 0.5), tone)
-	for sx in [-0.4, 0.4]:
-		Kit.box(root, p + Vector3(sx, 0.37, 0), Vector3(0.04, 0.74, 0.44), Pal.SHUTTER_GREY)
-	var seat := _soft(Pal.TARP_BLUE)
-	Kit.box(root, p + Vector3(0, 0.45, 0.55), Vector3(0.42, 0.05, 0.42), seat)
-	Kit.box(root, p + Vector3(0, 0.72, 0.76), Vector3(0.42, 0.4, 0.05), seat)
-	Kit.box(root, p + Vector3(0, 0.22, 0.55), Vector3(0.36, 0.44, 0.04), Pal.SHUTTER_GREY)
+	var dt := _k("desk_top")
+	var df := _k("desk_frame")
+	var cs := _k("chair_seat")
+	var cf := _k("chair_frame")
+	if dt != null and df != null and cs != null and cf != null:
+		Kit.mesh(root, dt, p, tone.lightened(0.08), 0.0, 0.45)          # laminate top with a lip and a book shelf
+		Kit.mesh(root, df, p, Pal.SHUTTER_GREY, 0.0, 0.35)              # steel tube frame
+		Kit.mesh(root, cs, p + Vector3(0, 0, 0.58), _soft(Pal.TARP_BLUE), 0.0, 0.5)   # moulded chair
+		Kit.mesh(root, cf, p + Vector3(0, 0, 0.58), Pal.SHUTTER_GREY, 0.0, 0.35)
+	else:
+		Kit.box(root, p + Vector3(0, 0.74, 0), Vector3(0.9, 0.05, 0.5), tone)
+		for sx in [-0.4, 0.4]:
+			Kit.box(root, p + Vector3(sx, 0.37, 0), Vector3(0.04, 0.74, 0.44), Pal.SHUTTER_GREY)
+		var seat := _soft(Pal.TARP_BLUE)
+		Kit.box(root, p + Vector3(0, 0.45, 0.55), Vector3(0.42, 0.05, 0.42), seat)
+		Kit.box(root, p + Vector3(0, 0.72, 0.76), Vector3(0.42, 0.4, 0.05), seat)
+		Kit.box(root, p + Vector3(0, 0.22, 0.55), Vector3(0.36, 0.44, 0.04), Pal.SHUTTER_GREY)
+	Kit.blob_shadow(root, p + Vector3(0, 0, 0.3), 0.7, 0.22)   # soft contact shadow under desk and chair
 	Kit.collider(root, p + Vector3(0, 0.45, 0.0), Vector3(0.9, 0.9, 0.5))      # the desk
 	Kit.collider(root, p + Vector3(0, 0.45, 0.6), Vector3(0.44, 0.9, 0.46))    # the chair behind it
 
@@ -244,6 +308,12 @@ static func _chair(root: Node3D, p: Vector3, yaw: float, tone: Color, solid: boo
 	if solid:
 		var cb := Kit.collider(root, p + Vector3(0, 0.45, 0.04).rotated(Vector3.UP, yaw), Vector3(0.46, 0.9, 0.5))
 		cb.rotation.y = yaw
+	var cs := _k("chair_seat")
+	var cf := _k("chair_frame")
+	if cs != null and cf != null:
+		Kit.mesh(root, cs, p, tone, yaw, 0.5)
+		Kit.mesh(root, cf, p, Pal.SHUTTER_GREY, yaw, 0.35)
+		return
 	var b := Node3D.new()
 	b.position = p
 	b.rotation.y = yaw
@@ -275,6 +345,17 @@ static func _shelf(root: Node3D, p: Vector3, w: float, double_sided: bool) -> vo
 	Kit.collider(root, p + Vector3(0, 1.1, 0), Vector3(w, 2.2, 0.6))
 
 static func _board_white(root: Node3D, p: Vector3, w: float, facing_pos_z: bool = true) -> void:
+	var bf := _k("board_frame")
+	var bface := _k("board_face")
+	var yaw := 0.0 if facing_pos_z else PI
+	if bf != null and bface != null:
+		var f := Kit.mesh(root, bf, p, Pal.TIN_SHEET, yaw, 0.35)
+		f.scale = Vector3(w / 4.2, 1.0, 1.0)
+		var fc := Kit.mesh(root, bface, p, Color("f1f3f0"), yaw, 0.25)
+		fc.scale = Vector3(w / 4.2, 1.0, 1.0)
+		for k in 3:   # markers on the tray
+			Kit.box(root, p + Vector3(-0.3 + float(k) * 0.12, -0.66, 0.1 if facing_pos_z else -0.1), Vector3(0.1, 0.02, 0.02), [Pal.TARP_BLUE, Pal.SIGNBOARD_RED, Pal.DEEP_SHADOW][k])
+		return
 	Kit.box(root, p, Vector3(w + 0.14, 1.34, 0.05), Pal.SHUTTER_GREY)
 	Kit.box(root, p + Vector3(0, 0, 0.03 if facing_pos_z else -0.03), Vector3(w, 1.2, 0.03), Color("eef1ee"))
 	Kit.box(root, p + Vector3(0, -0.72, 0.1 if facing_pos_z else -0.1), Vector3(w * 0.8, 0.05, 0.12), Pal.SHUTTER_GREY)
@@ -325,7 +406,7 @@ static func _classrooms(root: Node3D, o: Vector3) -> void:
 			for col in 4:
 				_desk(root, o + Vector3(rc - 3.0 + float(col) * 2.0, 0.0, -4.6 + float(row) * 2.1))
 		_table(root, o + Vector3(rc + 3.0, 0.0, -6.5), Vector2(1.4, 0.7), Pal.DARK_WOOD)
-		_wall_clock(root, o + Vector3(rc + 3.2, 3.0, -7.82), true)
+		_wall_clock(root, o + Vector3(rc, 3.1, -7.82), true)
 		_plant(root, o + Vector3(rc - 4.1, 0.0, -7.0))
 	# the corridor: lockers along the south wall (beside the way out), a bench, a plant
 	_lockers(root, o + Vector3(-14.4, 0.0, 7.6), 9)

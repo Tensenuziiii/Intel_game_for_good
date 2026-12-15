@@ -23,3 +23,6 @@ No new assets. The net texture and the palm crown are generated in code at run t
 
 ## campus_kit.glb (Loop 31)
 Made for this game by `tools/blender/build_campus_kit.py` (window bay, shade tree, royal palm, park bench), with Blender's `bpy` module from PyPI (Blender Foundation, GPL, used only as a tool; its output is ours). No outside models or textures.
+
+## classroom_kit.glb (Loop 32)
+Made for this game by `tools/blender/build_classroom_kit.py` with the `bpy` module (desk, chair, fan, tube light, window, whiteboard). No outside assets.
