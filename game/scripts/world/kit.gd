@@ -28,6 +28,44 @@ static func mat(c: Color, rough: float = 0.9, emit: float = 0.0, unshaded: bool 
 	_mats[key] = m
 	return m
 
+static var _net_tex: ImageTexture = null
+
+## A see-through net: a flat quad (facing +Z before rotation) with a fine mesh pattern. Used for goals, cricket lanes and the
+## volleyball net. One material per mesh size and colour, so the field keeps only a few.
+static func net(parent: Node, pos: Vector3, w: float, h: float, c: Color, rot_y: float = 0.0, rot_x: float = 0.0, cell: float = 0.14) -> MeshInstance3D:
+	if _net_tex == null:
+		var img := Image.create(16, 16, true, Image.FORMAT_RGBA8)
+		img.fill(Color(1, 1, 1, 0))
+		for i in 16:
+			for t in 3:
+				img.set_pixel(i, t, Color(1, 1, 1, 1))
+				img.set_pixel(t, i, Color(1, 1, 1, 1))
+		img.generate_mipmaps()
+		_net_tex = ImageTexture.create_from_image(img)
+	var key := "net|%s|%.2f|%.2f" % [c.to_html(false), w / cell, h / cell]
+	var m: StandardMaterial3D
+	if _mats.has(key):
+		m = _mats[key]
+	else:
+		m = StandardMaterial3D.new()
+		m.albedo_texture = _net_tex
+		m.albedo_color = Pal.mute(c)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 1.0
+		m.uv1_scale = Vector3(w / cell, h / cell, 1.0)
+		_mats[key] = m
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation = Vector3(rot_x, rot_y, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
 static func _inst(parent: Node, mesh: Mesh, pos: Vector3, c: Color, rough: float, emit: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh

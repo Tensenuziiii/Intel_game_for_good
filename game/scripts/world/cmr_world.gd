@@ -17,6 +17,8 @@ const Interiors := preload("res://scripts/world/cmr_interiors.gd")
 const FRONT := 8.0            # the building fronts stand on z = +-8, as the story props expect
 const GROUND_H := 4.4         # ground floor height
 const FLOOR_H := 3.6
+const NET_WHITE := Color("e6e6e0")
+const NET_GREEN := Color("7f9a78")
 const NORTH_GAP := Vector2(2.6, 6.8)     # a garden between Block A and Block B (x range)
 const SOUTH_GAP := Vector2(-13.0, -9.0)  # the way through to the bus and bike parking (x range)
 
@@ -215,12 +217,19 @@ static func _gate(root: Node3D) -> void:
 	Kit.box(root, Vector3(gx, 6.2, 0.0), Vector3(0.7, 1.4, 12.6), Pal.CAMPUS_WHITE)
 	Kit.box(root, Vector3(gx, 6.2, 0.0), Vector3(0.75, 0.3, 12.8), Pal.FADED_OCHRE)
 	for face in [-1.0, 1.0]:
-		Kit.label3d(root, Vector3(gx + face * 0.4, 6.35, 0.0), "CMR INSTITUTE OF TECHNOLOGY", 52, Pal.DARK_WOOD, -PI / 2.0 if face < 0.0 else PI / 2.0, 0.016)
-		Kit.label3d(root, Vector3(gx + face * 0.4, 5.85, 0.0), "WELCOME", 30, Pal.SHUTTER_GREY, -PI / 2.0 if face < 0.0 else PI / 2.0, 0.014)
+		Kit.label3d(root, Vector3(gx + face * 0.4, 6.55, 0.0), "CMR INSTITUTE OF TECHNOLOGY", 52, Pal.DARK_WOOD, -PI / 2.0 if face < 0.0 else PI / 2.0, 0.016)
+		Kit.label3d(root, Vector3(gx + face * 0.4, 5.8, 0.0), "WELCOME", 26, Pal.SHUTTER_GREY, -PI / 2.0 if face < 0.0 else PI / 2.0, 0.014)
 	# the boom barrier, raised, and the guard's cabin
 	Kit.box(root, Vector3(gx + 0.5, 0.55, 5.0), Vector3(0.3, 1.1, 0.3), Pal.SHUTTER_GREY)
-	var boom := Kit.box(root, Vector3(gx + 0.5, 2.6, 3.0), Vector3(0.12, 0.12, 4.2), Pal.SIGNBOARD_RED)
-	boom.rotation.x = 1.1
+	Kit.cyl(root, Vector3(gx + 0.5, 1.2, 5.0), 0.17, 0.2, Pal.SHUTTER_GREY, -1.0, 10)   # the motor housing the arm turns on
+	var pivot := Node3D.new()
+	pivot.position = Vector3(gx + 0.5, 1.2, 5.0)
+	pivot.rotation.x = 1.1     # raised: it swings up and toward the road
+	root.add_child(pivot)
+	Kit.box(pivot, Vector3(0, 0, -2.1), Vector3(0.12, 0.12, 4.2), Pal.SIGNBOARD_RED)
+	for k in 4:   # white bands along the arm
+		Kit.box(pivot, Vector3(0, 0, -0.8 - float(k) * 0.9), Vector3(0.125, 0.125, 0.4), Pal.JASMINE)
+	Kit.box(pivot, Vector3(0, 0, 0.35), Vector3(0.12, 0.12, 0.7), Pal.SHUTTER_GREY)   # the short counterweight end
 	Kit.box(root, Vector3(gx + 2.0, 1.4, -7.0), Vector3(2.6, 2.8, 2.6), Pal.CAMPUS_WHITE)
 	Kit.box(root, Vector3(gx + 2.0, 1.7, -5.69), Vector3(1.8, 1.0, 0.05), Pal.CAMPUS_GLASS_DARK)
 	Kit.box(root, Vector3(gx + 2.0, 2.95, -7.0), Vector3(3.0, 0.15, 3.0), Pal.SHUTTER_GREY)
@@ -243,12 +252,12 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 	# gate pillars with the double gate swung open against a short iron fence, so the walkway runs straight onto the field
 	for sz in [-1.0, 1.0]:
 		for i in 7:
-			Kit.box(root, Vector3(-27.0, 1.0, sz * (5.8 + float(i) * 0.4)), Vector3(0.05, 2.0, 0.05), Pal.DEEP_SHADOW)
+			Kit.box(root, Vector3(-27.0, 1.0, sz * (5.8 + float(i) * 0.4)), Vector3(0.05, 2.0, 0.05), Pal.SHUTTER_GREY)
 		Kit.box(root, Vector3(-27.0, 1.9, sz * 7.0), Vector3(0.06, 0.06, 2.6), Pal.DEEP_SHADOW)
 		Kit.box(root, Vector3(-27.0, 0.25, sz * 7.0), Vector3(0.06, 0.06, 2.6), Pal.DEEP_SHADOW)
 		Kit.box(root, Vector3(-27.0, 1.3, sz * 5.4), Vector3(0.5, 2.6, 0.5), Pal.CAMPUS_WHITE)
 		Kit.box(root, Vector3(-27.0, 2.65, sz * 5.4), Vector3(0.7, 0.14, 0.7), Pal.FADED_OCHRE)
-		Kit.box(root, Vector3(-28.2, 1.0, sz * 4.2), Vector3(2.4, 2.0, 0.05), Pal.DEEP_SHADOW, 0.0, 0.8)
+		Kit.box(root, Vector3(-28.2, 1.0, sz * 4.2), Vector3(2.4, 2.0, 0.05), Pal.SHUTTER_GREY, 0.0, 0.8)
 	# the football pitch markings
 	var cx := -66.0
 	for k in [-1.0, 1.0]:
@@ -268,8 +277,9 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 	for i in 28:
 		var a := TAU * float(i) / 28.0
 		for ly in [4.2, 7.6]:
-			var wn := Kit.box(root, ar + Vector3(cos(a) * 11.04, ly, sin(a) * 11.04), Vector3(0.14, 1.5, 1.2), Pal.CAMPUS_GLASS_DARK, -a + PI / 2.0, 0.2)
-			wn.rotation.y = -a + PI / 2.0
+			# the thin side of the box points along the radius, so the glass lies flat on the drum
+			Kit.box(root, ar + Vector3(cos(a) * 11.0, ly, sin(a) * 11.0), Vector3(0.12, 1.75, 1.45), Pal.CAMPUS_WHITE, -a, 0.8)   # frame
+			Kit.box(root, ar + Vector3(cos(a) * 11.06, ly, sin(a) * 11.06), Vector3(0.1, 1.5, 1.2), Pal.CAMPUS_GLASS_DARK, -a, 0.2)
 	Kit.box(root, ar + Vector3(0, 3.2, 12.2), Vector3(9.0, 0.35, 4.0), Pal.CAMPUS_WHITE)   # the entrance canopy facing the field
 	for px in [-3.8, -1.3, 1.3, 3.8]:
 		Kit.cyl(root, ar + Vector3(px, 1.5, 13.6), 0.3, 3.0, Pal.CAMPUS_WHITE, -1.0, 16)
@@ -311,29 +321,85 @@ static func _west_field(root: Node3D, rng: RandomNumberGenerator) -> void:
 		else:
 			px = -130.0
 			pz = lerpf(-20.0, 20.0, t)
-		if absf(pz) > 22.0 and absf(px + 60.0) < 16.0:
-			continue   # keep clear of the auditorium and the pavilion
-		_palm(root, Vector3(px, 0.0, pz), rng.randf_range(0.9, 1.2), rng.randf() * TAU)
+		var ps := rng.randf_range(0.9, 1.2)
+		var pyaw := rng.randf() * TAU
+		if not _palm_ok(px, pz):
+			continue   # keep clear of the auditorium, the court, the nets, the scoreboard and the goals
+		_palm(root, Vector3(px, 0.0, pz), ps, pyaw)
 	for i in 6:   # spreading shade trees along the walkway edge of the field
-		var tp := Vector3(-34.0 - float(i) * 7.0, 0.0, 12.5 if i % 2 == 0 else -12.5)
+		var tp := Vector3(-34.0 - float(i) * 7.0, 0.0, 12.5 if i % 2 == 0 else -9.5)
 		Kit.cyl(root, tp + Vector3(0, 1.5, 0), 0.25, 3.0, Pal.WEATHERED_WOOD, 0.2, 7)
 		Kit.sphere(root, tp + Vector3(0, 4.2, 0), 2.6, Pal.LEAFY, 0.8, 16)
 		Kit.sphere(root, tp + Vector3(1.4, 3.6, 0.8), 1.8, Pal.LEAFY.lightened(0.08), 0.8, 14)
 		Kit.sphere(root, tp + Vector3(-1.5, 3.7, -0.6), 1.6, Pal.LEAFY.darkened(0.06), 0.8, 14)
 		Kit.sphere(root, tp + Vector3(0.2, 5.3, 0.3), 1.4, Pal.LEAFY.lightened(0.14), 0.8, 12)
 
-## A royal palm from tools/blender/build_campus.py (trunk and crown), or a plain stand-in if the model is missing.
+## True when a palm at (x, z) would stand clear of everything built on the field.
+static func _palm_ok(x: float, z: float) -> bool:
+	var rects: Array[Rect2] = [
+		Rect2(-96.0, -25.0, 12.0, 6.0),     # scoreboard and its posts
+		Rect2(-111.0, 21.0, 22.0, 13.0),    # volleyball court and its run-off
+		Rect2(-131.0, -14.0, 26.0, 28.0),   # the three cricket lanes
+		Rect2(-102.0, -8.0, 9.0, 16.0),     # west goal and its net
+		Rect2(-40.0, -8.0, 9.0, 16.0),      # east goal and its net
+		Rect2(-78.0, 23.0, 36.0, 22.0),     # covered court and its roof
+		Rect2(-55.0, -19.0, 18.0, 9.0),     # stepped seating
+		Rect2(-41.0, 10.0, 14.0, 6.0),      # the benches
+	]
+	for r in rects:
+		if r.has_point(Vector2(x, z)):
+			return false
+	return Vector2(x + 60.0, z + 34.0).length() > 16.0   # the auditorium drum and portico
+
+static var _crown_mesh: ArrayMesh = null
+
+## A palm crown made in code: 12 arching fronds, each a folded ribbon that narrows to a tip, drooping at the end. Two-sided, one
+## surface, so the Batcher merges every palm on the field into the same few meshes.
+static func _crown() -> ArrayMesh:
+	if _crown_mesh != null:
+		return _crown_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fronds := 12
+	var segs := 7
+	for f in fronds:
+		var yaw := TAU * float(f) / float(fronds) + 0.31 * float(f % 3)
+		var len_f := 2.7 + 0.5 * float((f * 7) % 5) / 4.0
+		var lift := 0.5 + 0.35 * float((f * 3) % 4) / 3.0
+		var dir := Vector3(cos(yaw), 0.0, sin(yaw))
+		var side := Vector3(-dir.z, 0.0, dir.x)
+		var prev_l := Vector3.ZERO
+		var prev_r := Vector3.ZERO
+		for i in segs + 1:
+			var t := float(i) / float(segs)
+			var centre := dir * (len_f * t) + Vector3(0.0, lift * 2.0 * t - 1.7 * t * t * (len_f / 2.7), 0.0)
+			var wd := 0.62 * sin(minf(1.0, t * 1.15 + 0.12) * PI * 0.9) * (1.0 - 0.55 * t) + 0.02
+			var l := centre + side * wd + Vector3(0.0, 0.14 * wd, 0.0)
+			var r := centre - side * wd + Vector3(0.0, 0.14 * wd, 0.0)
+			if i > 0:
+				st.add_vertex(prev_l); st.add_vertex(prev_r); st.add_vertex(l)
+				st.add_vertex(prev_r); st.add_vertex(r); st.add_vertex(l)
+				st.add_vertex(prev_l); st.add_vertex(l); st.add_vertex(prev_r)
+				st.add_vertex(prev_r); st.add_vertex(l); st.add_vertex(r)
+			prev_l = l
+			prev_r = r
+	st.generate_normals()
+	_crown_mesh = st.commit()
+	return _crown_mesh
+
+## A royal palm: the trunk from tools/blender/build_campus.py (or a stand-in) and a crown built in code.
 static func _palm(root: Node3D, pos: Vector3, scale: float, yaw: float) -> void:
 	var trunk := Models.mesh("campus", "palm_trunk")
-	var crown := Models.mesh("campus", "palm_crown")
-	if trunk != null and crown != null:
+	if trunk != null:
 		var t := Kit.mesh(root, trunk, pos, Pal.WEATHERED_WOOD.lightened(0.18), yaw, 0.9)
 		t.scale = Vector3.ONE * scale
-		var c := Kit.mesh(root, crown, pos, Pal.LEAFY, yaw, 0.8)
+		var top := trunk.get_aabb().end.y - 0.35
+		var c := Kit.mesh(root, _crown(), pos + Vector3(0.0, top * scale, 0.0), Pal.LEAFY, yaw, 0.8)
 		c.scale = Vector3.ONE * scale
 	else:
 		Kit.cyl(root, pos + Vector3(0, 3.5 * scale, 0), 0.25 * scale, 7.0 * scale, Pal.WEATHERED_WOOD, 0.18 * scale, 7)
-		Kit.sphere(root, pos + Vector3(0, 7.4 * scale, 0), 2.0 * scale, Pal.LEAFY, 0.5, 8)
+		var c2 := Kit.mesh(root, _crown(), pos + Vector3(0.0, 7.0 * scale, 0.0), Pal.LEAFY, yaw, 0.8)
+		c2.scale = Vector3.ONE * scale
 
 # ---- the world around -----------------------------------------------------------------------------------
 static func _skyline(root: Node3D, rng: RandomNumberGenerator) -> void:
@@ -389,22 +455,25 @@ static func _sports_extras(root: Node3D) -> void:
 	var vb := Vector3(-100.0, 0.0, 28.0)
 	Kit.box(root, vb + Vector3(0, 0.02, 0), Vector3(18.0, 0.02, 9.0), Color("c98a5a"))
 	for k in [-1.0, 1.0]:
-		Kit.cyl(root, vb + Vector3(0, 1.2, k * 4.5), 0.06, 2.4, Pal.SHUTTER_GREY, -1.0, 6)
-	Kit.box(root, vb + Vector3(0, 2.0, 0), Vector3(0.03, 0.9, 9.0), Pal.CAMPUS_WHITE, 0.0, 0.9)
+		Kit.cyl(root, vb + Vector3(0, 1.22, k * 4.5), 0.06, 2.44, Pal.SHUTTER_GREY, -1.0, 8)
+	Kit.net(root, vb + Vector3(0, 1.93, 0), 9.0, 1.0, Pal.DEEP_SHADOW.lightened(0.3), PI * 0.5, 0.0, 0.1)
+	Kit.box(root, vb + Vector3(0, 2.4, 0), Vector3(0.04, 0.07, 9.0), Pal.CAMPUS_WHITE, 0.0, 0.9)   # the white tape along the top
 	for tier in 3:
 		Kit.box(root, Vector3(-46.0, 0.2 + float(tier) * 0.3, -14.0 - float(tier) * 0.6), Vector3(14.0, 0.4, 0.6), Pal.STAINED_CONCRETE.lightened(0.1))
 	Kit.collider(root, Vector3(-46.0, 0.5, -14.6), Vector3(14.0, 1.0, 1.8))
 	for i in 4:
 		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.45, 13.5), Vector3(2.0, 0.08, 0.5), Pal.WEATHERED_WOOD)
 		Kit.box(root, Vector3(-38.0 + float(i) * 3.0, 0.22, 13.5), Vector3(1.9, 0.44, 0.4), Pal.STAINED_CONCRETE)
-	# goal nets behind and beside each goal
+	# goal nets behind and beside each goal: real see-through netting, so the pitch and the street stay in view
 	for k in [-1.0, 1.0]:
 		var gx: float = -66.0 + k * 31.0
-		Kit.box(root, Vector3(gx + k * 1.3, 1.2, 0), Vector3(0.03, 2.4, 7.3), Color("e6e6e0"))
+		Kit.net(root, Vector3(gx + k * 1.3, 1.2, 0), 7.3, 2.4, NET_WHITE, PI * 0.5)
 		for gz in [-3.6, 3.6]:
-			Kit.box(root, Vector3(gx + k * 0.65, 1.2, gz), Vector3(1.3, 2.4, 0.03), Color("e6e6e0"))
-		Kit.box(root, Vector3(gx + k * 0.65, 2.4, 0), Vector3(1.3, 0.03, 7.3), Color("e6e6e0"))
-	# cricket nets: three practice lanes with a pitch strip, at the far west end
+			Kit.net(root, Vector3(gx + k * 0.65, 1.2, gz), 1.3, 2.4, NET_WHITE)
+		Kit.net(root, Vector3(gx + k * 0.65, 2.4, 0), 1.3, 7.3, NET_WHITE, 0.0, PI * 0.5)
+		for gz in [-3.6, 3.6]:   # back stanchions, so the net hangs from something
+			Kit.cyl(root, Vector3(gx + k * 1.3, 1.2, gz), 0.04, 2.4, Pal.CAMPUS_WHITE, -1.0, 6)
+	# cricket nets: three practice lanes with a pitch strip, at the far west end. The netting is see-through.
 	for lane in 3:
 		var nz := -9.0 + float(lane) * 6.0
 		Kit.box(root, Vector3(-118.0, 0.015, nz), Vector3(20.0, 0.02, 2.6), Color("c8b07a"))
@@ -412,14 +481,14 @@ static func _sports_extras(root: Node3D) -> void:
 			for fz in [-1.5, 1.5]:
 				Kit.cyl(root, Vector3(fx, 1.7, nz + fz), 0.06, 3.4, Pal.SHUTTER_GREY, -1.0, 6)
 			Kit.box(root, Vector3(fx, 3.4, nz), Vector3(0.08, 0.08, 3.1), Pal.SHUTTER_GREY)
-			Kit.box(root, Vector3(fx, 1.7, nz - 1.5), Vector3(0.02, 3.4, 0.02), Pal.SHUTTER_GREY)
 		for sz in [-1.5, 1.5]:
 			Kit.box(root, Vector3(-118.0, 3.4, nz + sz), Vector3(18.0, 0.08, 0.08), Pal.SHUTTER_GREY)
-			Kit.box(root, Vector3(-118.0, 1.7, nz + sz * 1.02), Vector3(18.0, 3.4, 0.015), Color("7f9a78"))
+			Kit.net(root, Vector3(-118.0, 1.7, nz + sz), 18.0, 3.4, NET_GREEN, 0.0, 0.0, 0.16)
+		Kit.net(root, Vector3(-127.0, 1.7, nz), 3.0, 3.4, NET_GREEN, PI * 0.5, 0.0, 0.16)   # the stop net behind the batter
 	# a scoreboard on the touchline
 	for px in [-3.0, 3.0]:
 		Kit.cyl(root, Vector3(-90.0 + px, 1.5, -22.0), 0.08, 3.0, Pal.SHUTTER_GREY, -1.0, 6)
 	Kit.box(root, Vector3(-90.0, 3.6, -22.0), Vector3(8.0, 2.4, 0.2), Color("1b2a3a"))
-	Kit.label3d(root, Vector3(-90.0, 3.9, -21.88), "HOME  0     1  GUEST", 40, Pal.JASMINE, 0.0, 0.03)
+	Kit.label3d(root, Vector3(-90.0, 3.9, -21.85), "HOME  0     1  GUEST", 30, Pal.JASMINE, 0.0, 0.03)
 	Kit.cyl(root, Vector3(-36.0, 0.5, -13.0), 0.25, 1.0, Pal.CAMPUS_WHITE, -1.0, 8)
 	Kit.cyl(root, Vector3(-36.0, 1.2, -13.0), 0.22, 0.5, Pal.TARP_BLUE, -1.0, 8, 0.3)
