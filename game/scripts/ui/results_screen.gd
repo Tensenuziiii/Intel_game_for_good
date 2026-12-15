@@ -70,6 +70,8 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 	var head := UI.label(headline, 28, UI.TEAL if met >= 3 else UI.JASMINE, true)
 	head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(head)
+	if is_zero_waste(result, used_decoy):
+		v.add_child(_zero_waste_badge())
 
 	if valid:
 		var score_row := UI.hbox(14)
@@ -148,6 +150,24 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 		row.add_child(nb)
 	if valid and met >= 3:
 		Sfx.play("success")
+
+## All three needs met and not one decoy placed. Plain code on the same result the points come from.
+static func is_zero_waste(result: Dictionary, used_decoy: bool) -> bool:
+	return bool(result.get("valid", false)) and int(result.get("met_count", 0)) >= 3 and not used_decoy
+
+func _zero_waste_badge() -> Control:
+	var badge := UI.panel(Color("3a2f12"), UI.SAFFRON, 14, 3, 14)
+	badge.name = "ZeroWasteBadge"
+	var row := UI.hbox(14)
+	badge.add_child(row)
+	row.add_child(UI.label("★", 44, UI.SAFFRON, true))
+	var col := UI.vbox(2)
+	row.add_child(col)
+	col.add_child(UI.label("Zero-Waste / Optimal Plan", 26, UI.SAFFRON, true))
+	var sub := UI.label("Every need met, and not a single coin spent on a card that did not help.", 16, UI.JASMINE)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(sub)
+	return badge
 
 func _progress(level: Dictionary, best: int) -> Control:
 	var threshold: int = int(level.get("scoring", {}).get("unlock_next_at", 0))

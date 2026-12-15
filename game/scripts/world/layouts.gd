@@ -48,6 +48,56 @@ const BG_LOOKS: Array = [
 	{"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "long", "top": Color("7d4fa3"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["dupatta"]},
 ]
 
+## Camera bookmarks for the solution cutscene: level -> zone -> where the camera stands and what it looks at.
+## One per planning-board zone (zones with no requirement are used for a decoy that was placed there).
+## Each pose was checked on screen: the camera stays on the street or plaza, never inside a building.
+const CAM_BOOKMARKS := {
+	"krm_l1": {
+		"market_street": {"pos": Vector3(-8, 5, 1), "target": Vector3(-12, 0.9, -8.5)},
+		"market_street:r3": {"pos": Vector3(-3, 4.5, 2), "target": Vector3(-6.5, 1.2, -9)},
+		"vendor_area": {"pos": Vector3(-9.5, 3.8, 0), "target": Vector3(-7, 0.9, -8.5)},
+		"junction": {"pos": Vector3(0.5, 4.5, 0.5), "target": Vector3(10, 0.9, 1.8)},
+	},
+	"krm_l2": {
+		"main_road": {"pos": Vector3(2.5, 4.6, 0.8), "target": Vector3(12, 0.9, -1.5)},
+		"service_lane": {"pos": Vector3(9, 4.6, 0.8), "target": Vector3(17.5, 0.9, -2.5)},
+		"basement_parking": {"pos": Vector3(10.5, 3.8, -4), "target": Vector3(13, 0.9, 4.5)},
+		"junction": {"pos": Vector3(-3, 4.6, -2.5), "target": Vector3(4, 0.9, 1.5)},
+	},
+	"krm_l3": {
+		"stalls": {"pos": Vector3(-0.5, 3.8, -4), "target": Vector3(2, 0.9, 4.5)},
+		"back_yard": {"pos": Vector3(1.5, 3.8, 2.5), "target": Vector3(4, 0.9, -5.5)},
+		"collection_point": {"pos": Vector3(3.5, 4.5, 1.2), "target": Vector3(9, 0.9, -2.5)},
+		"main_road": {"pos": Vector3(6, 4.5, 0.8), "target": Vector3(15, 0.9, 0.5)},
+	},
+	"cmr_l1": {
+		"academic_corridor": {"pos": Vector3(-14.5, 3.8, 5.5), "target": Vector3(-12, 0.9, -3)},
+		"central_library": {"pos": Vector3(-5.5, 3.8, 5.5), "target": Vector3(-3, 0.9, -3)},
+		"makerspace_lab": {"pos": Vector3(10.5, 3.8, 5.5), "target": Vector3(8, 0.9, -3)},
+		"cafeteria_courtyard": {"pos": Vector3(21, 3.8, 4.5), "target": Vector3(18, 0.9, -4)},
+	},
+	"cmr_l2": {
+		"courtyard": {"pos": Vector3(13.5, 3.8, 5), "target": Vector3(16, 0.9, -3.5)},
+		"water_tank": {"pos": Vector3(-3.5, 3.8, 3.5), "target": Vector3(-1, 0.9, -5)},
+		"canteen": {"pos": Vector3(6.5, 3.8, -3.5), "target": Vector3(9, 0.9, 5)},
+		"borewell": {"pos": Vector3(-11.5, 3.8, 3.5), "target": Vector3(-9, 0.9, -5)},
+	},
+	"spr_l1": {
+		"main_road": {"pos": Vector3(-4.5, 3.8, -7), "target": Vector3(-2, 0.9, 1.5)},
+		"manholes": {"pos": Vector3(2, 4.6, 7.3), "target": Vector3(4.5, 0.9, -1.2)},
+		"side_lanes": {"pos": Vector3(-10.5, 3.8, -3.5), "target": Vector3(-8, 0.9, 5)},
+		"shop_fronts": {"pos": Vector3(2.5, 3.8, -3.5), "target": Vector3(5, 0.9, 5)},
+	},
+}
+
+## The bookmark for a zone ({"pos", "target"}), or {} if the level has none for it. A bookmark named
+## "<zone>:<requirement id>" (e.g. "market_street:r3") wins for that requirement when a zone holds two needs.
+static func bookmark(level_id: String, zone_id: String, req_id: String = "") -> Dictionary:
+	var marks: Dictionary = CAM_BOOKMARKS.get(level_id, {})
+	if req_id != "" and marks.has(zone_id + ":" + req_id):
+		return marks[zone_id + ":" + req_id]
+	return marks.get(zone_id, {})
+
 ## Look for any citizen id. Known ids use LOOKS; others get a stable generated look.
 static func look_for(npc_id: String) -> Dictionary:
 	if LOOKS.has(npc_id):

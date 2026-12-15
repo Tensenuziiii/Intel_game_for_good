@@ -38,8 +38,12 @@ const LABELS_AFTER := {
 	"cmr_l1": {"r1": ["timetable_label", "TIMETABLE\nA 10:50   B 11:00\nC 11:10   LABS 11:20"]},
 }
 
+const CUTSCENE := "res://scripts/world/cutscene_controller.gd"
+
 ## set by the level scene when the player presses a key or clicks during the sweep
 static var skip := false
+## tests and screenshots: apply the fixes at once, no camera, no waiting
+static var instant := false
 ## tests that want the real timings turn this on; a headless run (no screen) otherwise plays at 1/50 speed
 static var real_time := false
 
@@ -263,66 +267,16 @@ static func _sweep(scene: Node, cam: Camera3D, from_pos: Vector3, from_target: V
 		tw.custom_step(100.0)
 		cam.look_at_from_position(to["pos"], to["target"], Vector3.UP)
 
-## Plays the whole transformation for the needs this plan met. Returns when it is over.
-static func play(scene: Node3D, level: Dictionary, refs: Dictionary, met_ids: Array) -> void:
-	skip = false
-	var level_id := str(level.get("id", ""))
-	reset(level_id, refs)
-	var effects := effects_for(level, met_ids)
-	if effects.is_empty():
-		return
-	var player: Node = scene.get("player")
-	var prev: Camera3D = player.get("cam") if player != null else null
-	var cam := Camera3D.new()
-	cam.fov = 62.0
-	scene.add_child(cam)
-	var pos: Vector3 = prev.global_position if prev != null else Vector3(-20, 2.5, 6)
-	var target: Vector3 = pos + (-prev.global_transform.basis.z * 10.0 if prev != null else Vector3(10, 0, 0))
-	cam.look_at_from_position(pos, target, Vector3.UP)
-	cam.make_current()
+## Plays the solution cutscene (scripts/world/cutscene_controller.gd): every met need is fixed on screen,
+## every missed need is shown still open, and a decoy the player placed stands idle. Returns when it is over.
+## `placements` ({card, zone} list) is optional; without it no decoy is shown.
+## The controller is loaded at run time because it preloads this script.
+static func play(scene: Node3D, level: Dictionary, refs: Dictionary, met_ids: Array, placements: Array = []) -> void:
+	await (load(CUTSCENE) as GDScript).play(scene, level, refs, met_ids, placements)
 
-	var layer := CanvasLayer.new()
-	layer.layer = 30
-	scene.add_child(layer)
-	var caption := UI.panel(Color(0.04, 0.07, 0.13, 0.9), UI.TEAL, 14, 2, 14)
-	caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	caption.offset_left = -380
-	caption.offset_right = 380
-	caption.offset_top = -150
-	caption.offset_bottom = -60
-	caption.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	caption.modulate.a = 0.0
-	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var cap_label := UI.label("", 21, UI.JASMINE, true)
-	cap_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption.add_child(cap_label)
-	layer.add_child(caption)
-	var hint := UI.label("Press any key to skip", 14, Color(1, 1, 1, 0.6))
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	hint.position = Vector2(-220, -34)
-	layer.add_child(hint)
-
-	for e in effects:
-		var ed := e as Dictionary
-		var f: Array = ed.get("focus", [0.0, 0.0])
-		await _sweep(scene, cam, cam.global_position, cam.global_position + (-cam.global_transform.basis.z * 10.0),
-			vantage(Vector2(float(f[0]), float(f[1]))), 0.9)
-		cap_label.text = str(ed.get("caption", ""))
-		var tin := scene.create_tween()
-		tin.tween_property(caption, "modulate:a", 1.0, 0.25 * _k())
-		_apply(scene, level_id, refs, ed, false)
-		_audio(scene, refs, str(ed.get("audio", "")))
-		await _wait(scene, 1.8)
-		var tout := scene.create_tween()
-		tout.tween_property(caption, "modulate:a", 0.0, 0.2 * _k())
-	# back to where the player stands
-	if prev != null:
-		var back := {"pos": prev.global_position, "target": prev.global_position + (-prev.global_transform.basis.z * 10.0)}
-		await _sweep(scene, cam, cam.global_position, cam.global_position + (-cam.global_transform.basis.z * 10.0), back, 0.7)
-		prev.make_current()
-	cam.queue_free()
-	layer.queue_free()
-	skip = false
+## "Try again": the street, sound, rain and the player's camera back as they were before the cutscene.
+static func cleanup(scene: Node, level: Dictionary, refs: Dictionary) -> void:
+	(load(CUTSCENE) as GDScript).cleanup(scene, level, refs)
 
 # ---- the "after" groups ------------------------------------------------------------------------
 static func _sign(parent: Node, pos: Vector3, size: Vector2, text: String, font: int, back: Color, fore: Color, yaw: float, posts: bool = true) -> void:

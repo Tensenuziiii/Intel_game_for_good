@@ -122,7 +122,39 @@ func _initialize() -> void:
 	await _shot("06_wrong")
 	dp._select(right_id)
 	dp.chosen.emit(right_id)
-	await create_timer(1.8).timeout
+	var chain: Dictionary = level["diagnosis"].get("chain_builder", {})
+	if dp.has_chain():
+		_check(chain.has("bottleneck") and chain.has("symptom"), "the level file carries the cause chain")
+		await create_timer(0.3).timeout
+		_check(not scene.diagnosed, "the root cause alone does not finish the chain")
+		_check(dp.picked("cause").get("id", "") == right_id, "the root cause is on the chain")
+		for step in ["bottleneck", "symptom"]:
+			var waited := 0.0
+			while dp.current_step() != step and waited < 3.0:
+				await create_timer(0.1).timeout
+				waited += 0.1
+			_check(dp.current_step() == step, "the chain moves on to the %s" % step)
+			var bad_id := ""
+			var good_id := ""
+			for o in chain[step]["options"]:
+				if o["correct"]:
+					good_id = o["id"]
+				elif bad_id == "":
+					bad_id = o["id"]
+			dp.answer(bad_id)
+			await _wait(2)
+			_check(dp.current_step() == step and dp.picked(step).is_empty(), "a wrong %s link is refused" % step)
+			if step == "bottleneck":
+				await _shot("06b_chain_wrong")
+			dp.answer(good_id)
+			await _wait(2)
+			_check(not dp.picked(step).is_empty(), "the right %s link is kept" % step)
+			if step == "bottleneck":
+				await _shot("06c_chain_bottleneck")
+		_check(dp.picked("symptom").get("clue", "") in level["diagnosis"]["required_clues"], "the last link cites a clue the player found")
+		await create_timer(2.2).timeout
+	else:
+		await create_timer(1.8).timeout
 	_check(scene.diagnosed, "the right cause is accepted")
 	_check(scene.mode == scene.Mode.PLAN, "planning board opens")
 	await _wait(3)
@@ -143,6 +175,28 @@ func _initialize() -> void:
 	_check(board.spent() <= sol["budget"], "budget is never exceeded (spent %d of %d)" % [board.spent(), sol["budget"]])
 	for c in sol["cards"]:
 		board.remove(c["id"])
+	# a citizen pushes back on a decoy and on a right card in the wrong place (written lines; the AI is off)
+	var lr: GDScript = load("res://scripts/logic/local_rules.gd")
+	if decoy_card != "":
+		board.place(decoy_card, sol["zones"][0])
+		_check(board.last_reaction.get("kind", "") == "decoy" and str(board.last_reaction.get("says", "")) != "",
+			"a citizen reacts to the decoy card")
+		await _shot("07b_counter_argument")
+		board.remove(decoy_card)
+		_check(board.last_reaction.is_empty(), "the reaction goes when the card is taken back")
+	var wrong_zone := ""
+	for z in sol["zones"]:
+		if z != reqs[0]["rule"]["zone"]:
+			wrong_zone = z
+			break
+	board.place(reqs[0]["rule"]["card"], wrong_zone)
+	_check(board.last_reaction.get("kind", "") == "wrong_zone", "a citizen reacts to a right card in the wrong place")
+	var said := str(board.last_reaction.get("says", "")).to_lower()
+	for r in reqs:
+		_check(said.find(str(r["rule"]["zone"]).replace("_", " ")) == -1, "the reaction does not name the zone of %s" % r["id"])
+	board.place(reqs[0]["rule"]["card"], reqs[0]["rule"]["zone"])
+	_check(board.last_reaction.is_empty(), "no reaction when a card is in the right place")
+	board.remove(reqs[0]["rule"]["card"])
 	var plan_n := 3 if mode == "perfect" else 2
 	for i in plan_n:
 		var rule: Dictionary = reqs[i]["rule"]
@@ -156,6 +210,23 @@ func _initialize() -> void:
 	_check(scene.mode == scene.Mode.RESULTS, "results screen opens")
 	await create_timer(4.5).timeout
 	await _shot("09_results")
+	var badge: Node = scene._panel.find_child("ZeroWasteBadge", true, false)
+	if mode == "perfect":
+		_check(badge != null, "the Zero-Waste badge shows for three needs and no decoy")
+	else:
+		_check(badge == null, "no Zero-Waste badge for a partial plan with a decoy")
+	# "Try again" puts the street back
+	var refs_now: Dictionary = scene.refs
+	scene._try_again()
+	await _wait(3)
+	_check(scene.mode == scene.Mode.PLAN, "Try again opens the board")
+	_check(scene.player.cam.current, "the player's camera is back after Try again")
+	_check(scene.get_node_or_null("CutsceneExtras") == null, "the cutscene's extra props are gone after Try again")
+	for e in level["world_effects"]:
+		for name in e["show_props"]:
+			var wfx: GDScript = load("res://scripts/world/world_fx.gd")
+			for n in wfx.nodes(refs_now, str(name)):
+				_check(not (n as Node3D).visible, "'%s' is hidden again after Try again" % name)
 	var expected := 0
 	var sc: Dictionary = level["scoring"]
 	if plan_n == 3:

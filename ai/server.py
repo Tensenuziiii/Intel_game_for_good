@@ -94,6 +94,8 @@ class Service:
         level = self.levels.get(body.get("level_id"))
         if level is None:
             return 404, {"error": "unknown level_id"}, None, None
+        if body.get("plan_reaction") is not None:
+            return self._chat_plan_reaction(body, level)
         npc = find_npc(level, body.get("npc_id"))
         if npc is None:
             return 404, {"error": "unknown npc_id"}, None, None
@@ -171,6 +173,48 @@ class Service:
         self._log_chat(body, npc, reply, reveals, "scripted", gen, note)
         return 200, {"reply": reply, "reveals_clues": reveals, "source": "scripted",
                      "presented_matched": True}, gen, note
+
+    def _chat_plan_reaction(self, body, level):
+        """A citizen pushes back on a card the player just placed on the planning board.
+
+        Whether a reaction happens, and which citizen speaks, comes from the level file and
+        rules.counter_argument_kind. The model only rewords one written line. Nothing here
+        reveals a clue or touches points."""
+        pr = body.get("plan_reaction")
+        if not isinstance(pr, dict) or not isinstance(pr.get("card"), str) or not isinstance(pr.get("zone"), str):
+            return 400, {"error": "plan_reaction needs string card and zone"}, None, None
+        kind = rules.counter_argument_kind(level, pr["card"], pr["zone"])
+        entry = npc_mod.find_counter_argument(level, pr["card"], kind) if kind else None
+        if entry is None:
+            return 200, {"reply": "", "reveals_clues": [], "source": "none", "kind": kind}, None, None
+        npc = find_npc(level, entry["npc_id"])
+        if npc is None:
+            return 404, {"error": "unknown npc_id in counter_arguments"}, None, None
+        sol = level["solution"]
+        card_label = next(c["label"] for c in sol["cards"] if c["id"] == pr["card"])
+        zone_label = pr["zone"].replace("_", " ")
+        base = {"reveals_clues": [], "kind": kind, "npc_id": npc["id"], "npc_name": npc["name"]}
+        gen, note = None, None
+        if self.engine.ready:
+            try:
+                messages = npc_mod.build_counter_messages(level, npc, entry, card_label, zone_label)
+                gen = self.engine.generate(messages, self.settings.chat_max_new_tokens,
+                                           self.settings.chat_timeout_s,
+                                           stop_strings={"\nVisitor:", "\nUser:", "\nPlayer:"})
+                if gen is None:
+                    note = "model unavailable, busy or too slow"
+                else:
+                    reply = npc_mod.process_counter_reply(gen.text, npc, level, entry, pr["card"], pr["zone"])
+                    self._log_chat(body, npc, reply, [], "llm", gen, None)
+                    return 200, dict(base, reply=reply, source="llm"), gen, None
+            except npc_mod.Rejected as e:
+                note = f"rejected: {e}"
+                log.info("%s/%s counter-argument rejected (%s): %r", level["id"], npc["id"], e, gen.text if gen else "")
+            except Exception:
+                note = "error in model path"
+                log.exception("counter-argument model path failed; using the written line")
+        self._log_chat(body, npc, entry["says"], [], "scripted", gen, note)
+        return 200, dict(base, reply=entry["says"], source="scripted"), gen, note
 
     def _log_chat(self, body, npc, reply, reveals, source, gen, note):
         self.playlog.write("chat", level_id=body.get("level_id"), npc_id=npc["id"],

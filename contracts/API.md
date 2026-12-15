@@ -52,6 +52,18 @@ Response:
 - `presented_matched` (boolean) is only present when the request had a valid `presented_clue_id`: `true` if the citizen had a reaction to it, `false` if not.
 - An unknown `level_id` or `npc_id` returns HTTP 404 `{"error": "..."}`.
 
+### Plan reaction (planning board counter-argument)
+
+`POST /npc/chat` also accepts `{"level_id": "krm_l1", "plan_reaction": {"card": "widen_road", "zone": "junction"}}`
+(no `npc_id`, `player_text` or `clues_found`). The service decides from the level file whether anyone objects:
+`kind` is `"decoy"` (the card is a decoy), `"wrong_zone"` (a card a requirement needs, in a zone that is not its own),
+or none. The citizen is the one named in `solution.counter_arguments`.
+
+Response: `{"reply": "...", "reveals_clues": [], "source": "llm"|"scripted"|"none", "kind": "decoy"|"wrong_zone"|null,
+"npc_id": "...", "npc_name": "..."}`. `source: "none"` with an empty `reply` means nobody objects. `reveals_clues` is
+always empty and points are untouched. One sentence; a model reply that names a card or place the plan still needs
+is thrown away and the written line is used. A `plan_reaction` that is not `{card: str, zone: str}` is HTTP 400.
+
 ## POST /solution/evaluate
 
 Request:

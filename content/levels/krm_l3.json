@@ -246,7 +246,51 @@
         "label": "There are too many vendors in the market",
         "correct": false
       }
-    ]
+    ],
+    "chain_builder": {
+      "bottleneck": {
+        "prompt": "Because of that cause, what is the bottleneck in how the waste moves?",
+        "options": [
+          {
+            "id": "mixed_no_use",
+            "label": "Mixed waste cannot go to compost or biogas, so all of it waits for a truck",
+            "correct": true,
+            "clue": "clue_mixed_rejected"
+          },
+          {
+            "id": "small_trucks",
+            "label": "The trucks are too small for the waste",
+            "correct": false
+          },
+          {
+            "id": "dump_unknown",
+            "label": "Vendors do not know where the dump yard is",
+            "correct": false
+          }
+        ]
+      },
+      "symptom": {
+        "prompt": "What do people actually see and feel?",
+        "options": [
+          {
+            "id": "heap_spills",
+            "label": "A big heap after the rush that spills onto the road",
+            "correct": true,
+            "clue": "clue_heap_spills"
+          },
+          {
+            "id": "festival_only",
+            "label": "Waste that shows up only on festival days",
+            "correct": false
+          },
+          {
+            "id": "night_smell",
+            "label": "A bad smell that comes only at night",
+            "correct": false
+          }
+        ]
+      }
+    }
   },
   "solution": {
     "budget": 9,
@@ -417,7 +461,51 @@
           "why": "A big heap spills onto the road."
         }
       ]
-    }
+    },
+    "counter_arguments": [
+      {
+        "npc_id": "truck_driver",
+        "kind": "decoy",
+        "card": "more_trucks",
+        "says": "More trucks would only carry more mixed waste to the same far dump."
+      },
+      {
+        "npc_id": "vegetable_vendor",
+        "kind": "decoy",
+        "card": "fine_vendors",
+        "says": "Fines will not help, because we are not careless, we just have no better way."
+      },
+      {
+        "npc_id": "pourakarmika",
+        "kind": "decoy",
+        "card": "burn_waste",
+        "says": "Burning makes bad smoke, and wet waste does not even burn well."
+      },
+      {
+        "npc_id": "flower_trader",
+        "kind": "decoy",
+        "card": "extra_sweepers",
+        "says": "More sweepers will only move the same heap from one place to another."
+      },
+      {
+        "npc_id": "vegetable_vendor",
+        "kind": "wrong_zone",
+        "card": "two_bin_system",
+        "says": "Good idea, but I do not think we would use it over there."
+      },
+      {
+        "npc_id": "pourakarmika",
+        "kind": "wrong_zone",
+        "card": "onsite_wet_processing",
+        "says": "That could work, but it needs the right spot, and I am not sure about that one."
+      },
+      {
+        "npc_id": "truck_driver",
+        "kind": "wrong_zone",
+        "card": "pickup_after_rush",
+        "says": "A later pickup would help, but I do not think it would reach the heap from there."
+      }
+    ]
   },
   "scoring": {
     "x": 100,

@@ -215,3 +215,13 @@ the model words the reaction (it must pass `check_reply`, with the reaction's `s
 fact), otherwise the written `says` is used. The `link_*` clue always comes from the level file, never from the model.
 A clue with no reaction gets one of `NO_REACTION_LINES` and **no model call**. Offline, `local_rules.gd` does the same.
 `rules.py` is untouched, so scores and unlocks stay fully deterministic. Tests: `ai/tests/test_cross_examination.py`.
+
+## Counter-arguments on the planning board (`plan_reaction`)
+
+`POST /npc/chat` also accepts `plan_reaction: {card, zone}` (see `contracts/API.md`). Whether anyone objects is decided by
+`rules.counter_argument_kind` (a decoy, or a needed card in a zone that is not its own); the citizen and the written line
+come from `solution.counter_arguments` in the level file. The model only rewords that one line, in ONE sentence; a reply
+that names a card or place the plan still needs (`npc._forbidden_hit`), touches a `will_not_say` topic, or loses the
+line's meaning is dropped for the written line. `reveals_clues` is always empty and `rules.evaluate` is never called, so
+points stay deterministic. Offline (or `--no-llm`) `local_rules.gd` shows the written line word for word.
+Tests: `ai/tests/test_counter_arguments.py` (including mock-server parity for every card and zone of every level).
