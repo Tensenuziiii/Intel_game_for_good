@@ -17,3 +17,15 @@ Rule: only CC0 assets (Poly Haven, ambientCG). Add one row per asset: name, URL,
 | vehicle_shells.glb | built by `tools/blender/build_vehicle_shells.py` (Blender 4.0.2) | made by this project, no third-party content | `Props.van`, `bus`, `truck`, `water_tanker`, `tempo`, `scooter` |
 | campus.glb | built by `tools/blender/build_campus.py` (Blender 4.0.2) | made by this project, no third-party content | `CmrWorld._palm` (palm trunk and crown), covered court vault roof and ribs |
 | characters/*.glb (male_adventurer, male_punk, male_worker, male_farmer, male_suit, male_casual_2, male_casual_hoodie, female_casual, female_formal, female_suit, female_worker) | Quaternius, Ultimate Modular Men and Ultimate Modular Women packs (https://quaternius.com), via LuanDucate/Ducz.CharacterCreator | CC0 1.0 (public domain); licence text in `game/assets/characters/LICENSE-Quaternius.txt` | `Person._build_rigged`: the player (male_adventurer) and every citizen, used unchanged |
+
+## CMRIT audit pass (Loop 30)
+No new assets. The net texture and the palm crown are generated in code at run time (`Kit.net`, `CmrWorld._crown`). `campus.glb` keeps its `palm_crown` mesh, which the game no longer uses.
+
+## campus_kit.glb (Loop 31)
+Made for this game by `tools/blender/build_campus_kit.py` (window bay, shade tree, royal palm, park bench), with Blender's `bpy` module from PyPI (Blender Foundation, GPL, used only as a tool; its output is ours). No outside models or textures.
+
+## classroom_kit.glb (Loop 32)
+Made for this game by `tools/blender/build_classroom_kit.py` with the `bpy` module (desk, chair, fan, tube light, window, whiteboard). No outside assets.
+
+## Seated students (Loop 33)
+No new assets. `seated_student.gd` poses the existing Quaternius character models in `game/assets/characters/` (CC0, see `LICENSE-Quaternius.txt`), recolours their flat materials and bakes them into static meshes at run time. The recoloured, baked copies are never saved to disk.

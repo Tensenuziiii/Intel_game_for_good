@@ -12,8 +12,10 @@ static func setup(scene: Node, tree: SceneTree) -> void:
 	var settings: Node = tree.root.get_node("Settings")
 	match OS.get_environment("SHOT_UI"):
 		"map_unlocked":
-			gs.unlocked_levels.assign(["krm_l1", "krm_l2", "krm_l3", "spr_l1"])
+			gs.unlocked_levels.assign(["krm_l1", "krm_l2", "krm_l3", "spr_l1", "cmr_l1", "cmr_l2", "cmr_l3"])
 			gs.best_scores = {"krm_l1": 500, "krm_l2": 275}
+			if OS.get_environment("SHOT_SOCIETY") != "":
+				scene.selected_society = OS.get_environment("SHOT_SOCIETY")
 			scene._refresh_all()
 		"options":
 			var o: Node = load("res://scripts/ui/options_panel.gd").new()

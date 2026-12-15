@@ -19,6 +19,7 @@ const REVEALS := {
 	"krm_l1": "There was nowhere for the leftovers to go, so they went into the drains. The drains choked, a drizzle became a flood, the flood became a jam, and the jam kept the customers away.",
 	"krm_l2": "The drains were fixed, but the road kept shrinking. Vans unloading in the lane at rush hour and scooters with nowhere else to park turned two lanes into one.",
 	"krm_l3": "Seventy tonnes a day is mostly vegetables and flowers. Mixed with plastic it's garbage; kept apart it's compost or biogas. The heap was a sorting problem and a timing problem.",
+	"cmr_l3": "The classroom PC was an old office machine. Dust and dried paste kept its heat in, so it slowed itself down. Hardware video decoding was off, and the newer lecture videos were in a form its graphics could not decode in hardware. Cleaning bought a few minutes. A machine whose graphics decode the video in dedicated hardware fixed the cause, and it only made sense because the log, the retry and the quotes all said so.",
 	"spr_l1": "SP Road had nowhere for rainwater to go except the sewer. The sewer overflowed into shops full of electronics. And fixing it means digging up the street those shops live on.",
 }
 

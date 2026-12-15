@@ -18,6 +18,7 @@ const UNLOCK_AFTER: Dictionary = {
 	"krm_l3": "krm_l2",
 	"cmr_l1": "krm_l1",
 	"cmr_l2": "cmr_l1",
+	"cmr_l3": "cmr_l2",
 }
 
 ## Action levels are played, not planned: no clues, no score. They have no JSON file in content/ (the puzzle schema does

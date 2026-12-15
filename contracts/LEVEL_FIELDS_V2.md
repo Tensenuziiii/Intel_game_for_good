@@ -34,3 +34,17 @@ To add a new prop group in the 3D scene, add its name to `contracts/world_props.
 - "Try again" calls `WorldFx.cleanup`: props, traffic, horns, rain, the extra props and the player's camera go back.
 - Headless runs play at 1/50 speed (`WorldFx._k()`); `WorldFx.instant = true` applies the fixes with no camera at all.
 - To add a zone: give it a bookmark in `layouts.gd` (`pos` and `target`, framed like `WorldFx.vantage`).
+
+
+## Fields added for the CMRIT case levels (`cmr_l3`)
+
+All optional. Levels without them behave exactly as before.
+
+| Field | Where | What it does |
+|---|---|---|
+| `diagnosis.required_any_of` | level | A list of clue groups. The player needs at least ONE clue from each group, on top of every clue in `required_clues`. A clue must not be in both lists. The validator checks every clue in a group is revealed by something, and a chain-builder answer may cite a clue from a group. Read by `Hints.missing_clues`, which the notebook gate and the hint button both use. |
+| `events[].room` | event | A room id (`classrooms`, `labs`, ...). The event's timer arms it, but it only plays while the player is inside that room, so they always see it. The hint button says to go there. |
+| `events[].clue_delay` | event | Seconds after the event starts before its clue reaches the notebook (the clue is what the player SEES at the end of the scene). |
+| `stations[].chart` | station | The station opens a line chart: `{title, x_label, states: [{id, label, needs_event?, needs_requirement?, series: [{label, unit, max, color, points}]}]}`. A state with `needs_event` appears once that event has played; with `needs_requirement`, once a plan has met that need. Every number is game data and the chart says so. |
+| `stations[].sheets` | station | The station opens spec sheets side by side: `[{title, kind: "real"|"game", source, rows: [[label, value]], note}]`. A `real` sheet must have its figures in `content/facts/<id>_facts.md`. A footer shows values measured on this laptop only. |
+| `repair_steps` | level | The hands-on repair played after "Check my plan": `[{requirement, label, callout}]`. For each need the plan met, the player holds E at the machine; the step applies that requirement's `world_effects`. Skipped in headless runs. Never touches the score. |

@@ -4,9 +4,27 @@ extends RefCounted
 ## the event clock, the notebook, and the planning board. It never names the cause,
 ## a clue's content, a card or a zone.
 
+## The clues the player still needs: every plain required clue not held, plus, for each `required_any_of` group where
+## nothing is held yet, all members of that group (the player needs just one of them).
+static func missing_clues(level: Dictionary, clues_found: Array) -> Array:
+	var out: Array = []
+	var diag: Dictionary = level.get("diagnosis", {})
+	for c in diag.get("required_clues", []):
+		if not (str(c) in clues_found):
+			out.append(str(c))
+	for group in diag.get("required_any_of", []):
+		var held := false
+		for c2 in group:
+			if str(c2) in clues_found:
+				held = true
+		if not held:
+			for c3 in group:
+				out.append(str(c3))
+	return out
+
 static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array, events: Array,
 		elapsed: float, diagnosed: bool, attempts: int, best: int) -> String:
-	var required: Array = level.get("diagnosis", {}).get("required_clues", [])
+	var required: Array = missing_clues(level, clues_found)   # what is still needed (one clue per either/or group)
 	if not diagnosed:
 		# 1. someone you haven't talked to yet
 		for npc in level.get("npcs", []):
@@ -28,12 +46,13 @@ static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array,
 			var ec := str(ev.get("clue", ""))
 			if not bool(ev.get("fired", false)) and ec != "" and not (ec in clues_found):
 				var secs := maxi(1, int(ceil(float(ev.get("at", 0.0)) - elapsed)))
+				if str(ev.get("room", "")) != "":
+					if secs > 1:
+						return "Something is going to happen indoors, in about %d seconds. Be in the room where the work is being done." % secs
+					return "It is time. Be in the room where the problem shows, and keep watching."
 				return "Keep watching the street. Something will happen in about %d seconds." % secs
 		# 4. ready to name the problem
-		var have_all := true
-		for c in required:
-			if not (str(c) in clues_found):
-				have_all = false
+		var have_all: bool = required.is_empty()
 		if have_all:
 			return "You have all the clues you need. Open your notebook (N) and name the real problem."
 		return "Look around and talk to people again. Not every clue is something someone says."

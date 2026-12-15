@@ -28,6 +28,44 @@ static func mat(c: Color, rough: float = 0.9, emit: float = 0.0, unshaded: bool 
 	_mats[key] = m
 	return m
 
+static var _net_tex: ImageTexture = null
+
+## A see-through net: a flat quad (facing +Z before rotation) with a fine mesh pattern. Used for goals, cricket lanes and the
+## volleyball net. One material per mesh size and colour, so the field keeps only a few.
+static func net(parent: Node, pos: Vector3, w: float, h: float, c: Color, rot_y: float = 0.0, rot_x: float = 0.0, cell: float = 0.14) -> MeshInstance3D:
+	if _net_tex == null:
+		var img := Image.create(16, 16, true, Image.FORMAT_RGBA8)
+		img.fill(Color(1, 1, 1, 0))
+		for i in 16:
+			for t in 3:
+				img.set_pixel(i, t, Color(1, 1, 1, 1))
+				img.set_pixel(t, i, Color(1, 1, 1, 1))
+		img.generate_mipmaps()
+		_net_tex = ImageTexture.create_from_image(img)
+	var key := "net|%s|%.2f|%.2f" % [c.to_html(false), w / cell, h / cell]
+	var m: StandardMaterial3D
+	if _mats.has(key):
+		m = _mats[key]
+	else:
+		m = StandardMaterial3D.new()
+		m.albedo_texture = _net_tex
+		m.albedo_color = Pal.mute(c)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.roughness = 1.0
+		m.uv1_scale = Vector3(w / cell, h / cell, 1.0)
+		_mats[key] = m
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation = Vector3(rot_x, rot_y, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
 static func _inst(parent: Node, mesh: Mesh, pos: Vector3, c: Color, rough: float, emit: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
@@ -38,8 +76,8 @@ static func _inst(parent: Node, mesh: Mesh, pos: Vector3, c: Color, rough: float
 	return mi
 
 ## Any mesh (for example one loaded from a .glb) with a flat colour, so the Batcher can still merge it.
-static func mesh(parent: Node, m: Mesh, pos: Vector3, c: Color, rot_y: float = 0.0, rough: float = 0.9) -> MeshInstance3D:
-	var mi := _inst(parent, m, pos, c, rough, 0.0)
+static func mesh(parent: Node, m: Mesh, pos: Vector3, c: Color, rot_y: float = 0.0, rough: float = 0.9, emit: float = 0.0) -> MeshInstance3D:
+	var mi := _inst(parent, m, pos, c, rough, emit)
 	mi.rotation.y = rot_y
 	return mi
 
@@ -192,3 +230,46 @@ static func blob_shadow(parent: Node, pos: Vector3, radius: float, alpha: float 
 ## Yaw (rotation about Y) that makes a node's forward (-Z) point along (dx, dz).
 static func yaw_to(dx: float, dz: float) -> float:
 	return atan2(-dx, -dz)
+
+
+static var _ao_tex: GradientTexture2D = null
+
+## A soft dark gradient strip along a wall (contact shadow / ambient occlusion fake): opaque at the bottom edge, clear at the top.
+## `flip` puts the dark edge at the top (where a wall meets the ceiling). Faces +Z before rotation; unshaded, no shadow, merged by the Batcher.
+static func ao_strip(parent: Node, pos: Vector3, w: float, h: float, rot_y: float, alpha: float = 0.3, flip: bool = false) -> MeshInstance3D:
+	if _ao_tex == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(0.05, 0.04, 0.03, 1.0), Color(0.05, 0.04, 0.03, 0.0)])
+		g.offsets = PackedFloat32Array([0.0, 1.0])
+		_ao_tex = GradientTexture2D.new()
+		_ao_tex.gradient = g
+		_ao_tex.fill = GradientTexture2D.FILL_LINEAR
+		_ao_tex.fill_from = Vector2(0.0, 1.0)
+		_ao_tex.fill_to = Vector2(0.0, 0.0)
+		_ao_tex.width = 4
+		_ao_tex.height = 64
+	var key := "ao|%.2f|%s" % [alpha, str(flip)]
+	var m: StandardMaterial3D
+	if _mats.has(key):
+		m = _mats[key]
+	else:
+		m = StandardMaterial3D.new()
+		m.albedo_texture = _ao_tex
+		m.albedo_color = Color(1, 1, 1, alpha)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if flip:
+			m.uv1_scale = Vector3(1, -1, 1)
+			m.uv1_offset = Vector3(0, 1, 0)
+		_mats[key] = m
+	var q := QuadMesh.new()
+	q.size = Vector2(w, h)
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.position = pos
+	mi.rotation.y = rot_y
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi

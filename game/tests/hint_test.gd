@@ -92,7 +92,7 @@ func _initialize() -> void:
 	if waiting:
 		h = String(scene.show_hint())
 		print("  hint: ", h)
-		_check(h.begins_with("Keep watching the street"), "then it tells you to watch the street")
+		_check(h.begins_with("Keep watching the street") or h.begins_with("Something is going to happen indoors") or h.begins_with("It is time. Be in the room"), "then it tells you to watch for the event")
 
 	# every required clue: open the notebook
 	for c in level["diagnosis"]["required_clues"]:
