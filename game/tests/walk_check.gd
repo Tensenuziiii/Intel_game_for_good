@@ -102,6 +102,25 @@ func _initialize() -> void:
 	for sid in scene.stations.keys():
 		var sp: Vector3 = scene.stations[sid]["pos"]
 		var sok := false
+		if sp.x > 200.0:
+			# inside a campus room: there must be an entrance door to that room, and standing room beside the station
+			var has_door := false
+			for did in scene.doors.keys():
+				var dd: Dictionary = scene.doors[did]["data"]
+				if str(dd.get("room", "")) != "" and absf((dd["dest"] as Vector3).x - sp.x) < 20.0:
+					has_door = true
+			var standing := false
+			for ang in 8:
+				var a := TAU * float(ang) / 8.0
+				q.transform = Transform3D(Basis(), sp + Vector3(cos(a) * 1.4, 0.16 + 0.85, sin(a) * 1.4))
+				if space.intersect_shape(q, 1).is_empty():
+					standing = true
+			if has_door and standing:
+				print("ok       station ", sid, " is inside a room with a door")
+			else:
+				_problems += 1
+				print("PROBLEM  station ", sid, " in a room: door=", has_door, " standing room=", standing)
+			continue
 		for k in nx * nz:
 			if reach[k] == 1 and Vector2(X0 + (k % nx) * STEP - sp.x, Z0 + (k / nx) * STEP - sp.z).length() < 2.4:
 				sok = true
