@@ -6,7 +6,7 @@ An **action level** on the KR Market map, listed right after level 1 and **open 
 1. **Opening cutscene** (Space skips it): the gunda arrives with two lackeys and talks with you. He was sent by a corrupt official who wants the vendors to pay for stalls that are not his. A vendor pleads, you refuse to leave, and the lackeys lose their tempers. Close-up shots show you putting both down. The angry gunda then says "I'll only fight you." Whoever speaks is always shown from the front.
 2. **VS card**, then **3, 2, 1, FIGHT!**, then controls unlock.
 3. **Fight.** WASD move (forward is always toward him), Shift run, J or left click punch, K or right click kick, **L / Space / middle mouse (hold) block**, Esc pause. HP bars for both at the top.
-4. **Win:** the gunda warns you to be careful of his boss, you answer, a police car arrives with sirens and officers (with caps) walk the gunda and the two lackeys to its door. The car drives off and the vendors come over to thank you. Then "YOU DID IT" and back to the map. Clearing the fight is marked on the map card.
+4. **Win:** the gunda warns you to be careful of his boss, you answer, a police car arrives with sirens and officers (a man and a woman, both with police caps) walk the gunda and the two lackeys to its door. The car drives off and the vendors come over to thank you. Then "YOU DID IT" and back to the map. Clearing the fight is marked on the map card.
 5. **Lose:** you collapse, the screen fades to black, **YOU LOST** with **Try Again** (and a "skip the opening cutscene" tick box) and **Back to the map**.
 
 ## Blocking

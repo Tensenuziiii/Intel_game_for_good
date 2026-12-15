@@ -34,6 +34,7 @@ var _mouth: Node3D          # the face's mouth (opens and closes while the perso
 var _anim: AnimationPlayer
 var _anim_now := ""
 var _wave_left := 0.0
+var _gesture_n := 0
 var action_lock := false     # true while a fight/cutscene is driving the animation (see play_action)
 
 func build(s: Dictionary) -> Node3D:
@@ -516,14 +517,17 @@ func _process_rigged(delta: float) -> void:
 		_anim.speed_scale = clampf(walk_amount, 0.6, 1.4)
 	elif talking:
 		_anim.speed_scale = 1.0
+		# while talking: a hand gesture every few seconds (mostly "Interact", sometimes a wave)
 		_wave_left -= delta
-		if _anim_now != "Wave" and _wave_left <= 0.0:
-			_wave_left = randf_range(6.0, 12.0)
-			_play_rig("Wave")
-		elif _anim_now == "Wave" and not _anim.is_playing():
+		var gesturing: bool = _anim_now == "Wave" or _anim_now == "Interact"
+		if not gesturing and _wave_left <= 0.0:
+			_wave_left = randf_range(2.2, 4.5)
+			_gesture_n += 1
+			_play_rig("Wave" if _gesture_n % 3 == 0 else "Interact")
+		elif gesturing and not _anim.is_playing():
 			_play_rig("Idle_Neutral")
 	else:
 		_anim.speed_scale = 1.0
-		if _anim_now == "Wave" and not _anim.is_playing():
+		if (_anim_now == "Wave" or _anim_now == "Interact") and not _anim.is_playing():
 			_anim_now = ""
 		_play_rig("Idle_Neutral")

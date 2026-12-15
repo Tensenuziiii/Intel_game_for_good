@@ -42,6 +42,7 @@ var officers: Array[Node3D] = []
 var car                      # PoliceCar
 
 var _skip: bool = false
+var _gesturing: Dictionary = {}
 var _tweens: Array[Tween] = []
 var _ending: bool = false
 
@@ -126,7 +127,7 @@ func _build_actors() -> void:
 	for v in vend:
 		vendors.append(_make_extra(str(v[0]), v[1] as Vector3, Vector3(9.0, 0.0, 0.0)))
 	officers.append(_make_extra("male_suit", Vector3(-16.0, 0.0, 1.0), Vector3(5.0, 0.0, 0.0)))
-	officers.append(_make_extra("male_worker", Vector3(-16.0, 0.0, -1.0), Vector3(5.0, 0.0, 0.0)))
+	officers.append(_make_extra("female_suit", Vector3(-16.0, 0.0, -1.0), Vector3(5.0, 0.0, 0.0)))
 	for o in officers:
 		FaceRig.police_cap((o as Person)._skel)          # a cap, so they read as police and not as more citizens
 		o.visible = false
@@ -221,10 +222,28 @@ func _turn_to(n, p: Vector3) -> void:
 		n.rotation.y = atan2(-dx, -dz)
 
 ## One line of dialogue: the speaker's front shot, the caption, and a pause long enough to read it.
-func _line(speaker, who: String, key: String, secs: float, dist: float = 2.6, side: float = 0.5) -> void:
+func _line(speaker, who: String, key: String, secs: float, dist: float = 2.6, side: float = 0.5,
+		gest: Array = ["Interact"]) -> void:
 	_front_shot(speaker, dist, 1.55, side)
 	_say(who, key, secs)
+	var id: int = speaker.get_instance_id()
+	_gesturing[id] = true
+	_gesture_loop(speaker, id, gest)
 	await _wait(secs + 0.15)
+	_gesturing.erase(id)
+	_anim(speaker, "Idle_Neutral")
+
+## Hand movements while someone talks: a gesture, a short rest, the next one, until the line ends.
+func _gesture_loop(n, id: int, gest: Array) -> void:
+	var i: int = 0
+	while _gesturing.has(id) and not _skip:
+		var secs: float = 1.2
+		if n is Person:
+			secs = (n as Person).play_action(str(gest[i % gest.size()]), 1.0, false, 0.15)
+		else:
+			secs = n.cs_play(str(gest[i % gest.size()]), 1.0, false)
+		i += 1
+		await _wait(maxf(secs, 0.8) + 0.5)
 
 func _intro() -> void:
 	# 1. the market in the morning
@@ -474,9 +493,9 @@ func _thanks() -> void:
 		_anim(vendors[i], "Idle_Neutral")
 		_turn_to(vendors[i], pp)
 	_turn_to(player, vendors[0].global_position)
-	await _line(vendors[0], "Vendor", "vendor_2", 3.4, 2.3, 0.9)
+	await _line(vendors[0], "Vendor", "vendor_2", 3.4, 2.3, 0.9, ["Wave", "Interact"])
 	if _skip: return
-	await _line(vendors[1], "Vendor", "vendor_3", 3.0, 2.3, 0.9)
+	await _line(vendors[1], "Vendor", "vendor_3", 3.0, 2.3, 0.9, ["Interact", "Wave"])
 	if _skip: return
 	_turn_to(player, vendors[2].global_position)
 	await _line(vendors[2], "Vendor", "vendor_4", 3.0, 2.3, -0.9)
