@@ -76,3 +76,22 @@ static func _part(parent: Node3D, to_bone: Transform3D, mesh: Mesh, mat: Materia
 	parent.add_child(mi)
 	mi.transform = to_bone * Transform3D(Basis.from_scale(scl), pos)
 	return mi
+
+## A police cap (dark blue crown, brim, gold badge) on the Head bone, so officers are not mistaken for citizens.
+static func police_cap(skel: Skeleton3D) -> void:
+	var bone: int = skel.find_bone("Head")
+	if bone < 0:
+		return
+	var ba := BoneAttachment3D.new()
+	ba.bone_name = "Head"
+	skel.add_child(ba)
+	var to_bone: Transform3D = skel.get_bone_global_rest(bone).affine_inverse()
+	var navy := Color("1b2a4a")
+	var crown := CylinderMesh.new()
+	crown.top_radius = 0.118
+	crown.bottom_radius = 0.126
+	crown.height = 0.07
+	crown.radial_segments = 12
+	_part(ba, to_bone, crown, _mat(navy), Vector3(0.0, 1.835, 0.03), Vector3.ONE)
+	_part(ba, to_bone, _box(Vector3(0.2, 0.012, 0.09)), _mat(Color("101a30")), Vector3(0.0, 1.80, 0.15), Vector3.ONE)
+	_part(ba, to_bone, _sphere(0.014), _mat(Color("e0b030")), Vector3(0.0, 1.835, 0.158), Vector3(1.0, 1.0, 0.4))

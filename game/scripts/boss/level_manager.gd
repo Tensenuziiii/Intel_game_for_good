@@ -15,6 +15,7 @@ const BossAI := preload("res://scripts/boss/boss_ai.gd")
 const FightCamera := preload("res://scripts/boss/fight_camera.gd")
 const BossHud := preload("res://scripts/boss/boss_hud.gd")
 const PoliceCar := preload("res://scripts/boss/police_car.gd")
+const FaceRig := preload("res://scripts/world/face_rig.gd")
 const Lines := preload("res://scripts/boss/boss_lines.gd")
 
 const MAP_SCENE := "res://scenes/map_screen.tscn"
@@ -120,13 +121,14 @@ func _build_actors() -> void:
 	boss.cutscene = true
 	boss.clamp_arena = false
 	lackeys.append(_make_extra("male_casual_hoodie", Vector3(-7.5, 0.0, -1.1), Vector3(7.0, 0.0, 0.0)))
-	lackeys.append(_make_extra("male_worker", Vector3(-7.5, 0.0, 1.2), Vector3(7.0, 0.0, 0.0)))
+	lackeys.append(_make_extra("male_casual_2", Vector3(-7.5, 0.0, 1.2), Vector3(7.0, 0.0, 0.0)))
 	var vend: Array = [["male_farmer", Vector3(11.0, 0.0, -2.9)], ["female_casual", Vector3(14.5, 0.0, 2.9)], ["female_worker", Vector3(5.0, 0.0, 2.9)]]
 	for v in vend:
 		vendors.append(_make_extra(str(v[0]), v[1] as Vector3, Vector3(9.0, 0.0, 0.0)))
 	officers.append(_make_extra("male_suit", Vector3(-16.0, 0.0, 1.0), Vector3(5.0, 0.0, 0.0)))
 	officers.append(_make_extra("male_worker", Vector3(-16.0, 0.0, -1.0), Vector3(5.0, 0.0, 0.0)))
 	for o in officers:
+		FaceRig.police_cap((o as Person)._skel)          # a cap, so they read as police and not as more citizens
 		o.visible = false
 	car = PoliceCar.new()
 	add_child(car)
@@ -341,8 +343,17 @@ func _victory_cutscene() -> void:
 	hud.letterbox(true)
 	cam.follow = false
 	var bp: Vector3 = boss.global_position
+	# the car drives along the north side of the lane: step the player to the south side, out of its way
+	var out_of_way := Vector3(clampf(player.global_position.x, 4.0, 14.0), 0.0, 2.0)
+	player.clamp_arena = false
+	player.cs_face(out_of_way)
+	player.cs_play("Walk", 1.0, true)
+	_move_to(player, out_of_way, 1.0)
 	cam.cut_to(Vector3(bp.x - 3.0, 2.2, 3.4), bp + Vector3(0, 0.6, 0), 55.0)
-	await _wait(0.8)
+	await _wait(1.0)
+	if is_instance_valid(player):
+		player.cs_face(Vector3(0.0, 0.0, CAR_Z))
+		player.cs_play("Idle_Neutral")
 	if not _skip:
 		# the police arrive, sirens on
 		car.visible = true
