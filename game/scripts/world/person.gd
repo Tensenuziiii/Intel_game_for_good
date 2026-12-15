@@ -27,10 +27,17 @@ var _leg_l: Node3D
 var _leg_r: Node3D
 var _body_root: Node3D
 var _base_y := 0.0
+var _rigged := false         # true when this person is a Quaternius rigged model (see _build_rigged)
+var _skel: Skeleton3D
+var _anim: AnimationPlayer
+var _anim_now := ""
+var _wave_left := 0.0
 
 func build(s: Dictionary) -> Node3D:
 	spec = s
 	_phase = randf() * TAU
+	if bool(s.get("rig", true)) and _build_rigged(s):
+		return self
 	var skin: Color = s.get("skin", Color("b07850"))
 	var hair: Color = s.get("hair", Color("1e1612"))
 	var top: Color = Pal.soften(s.get("top", Color("4f7fb8")))        # worn cotton: a little more muted than the paint on the walls
@@ -177,6 +184,13 @@ func build(s: Dictionary) -> Node3D:
 ## person into one or two meshes and stop animating. Cuts ~7 draw calls per person. Not for citizens
 ## you talk to, who keep their gestures.
 func freeze() -> void:
+	if _hidden_extra:
+		return
+	if _rigged:
+		set_process(false)
+		if _anim != null:
+			_anim.pause()
+		return
 	set_process(false)
 	walk_amount = 0.0
 	talking = false
@@ -315,6 +329,9 @@ func _accessory(a: String, top: Color, bottom: Color, skin: Color, hair: Color, 
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _rigged:
+		_process_rigged(delta)
+		return
 	var swing := sin(_t * 9.0 + _phase) * 0.7 * walk_amount
 	if _leg_l:
 		_leg_l.rotation.x = swing
@@ -360,3 +377,112 @@ func _process(delta: float) -> void:
 		_head.rotation.y = lerpf(_head.rotation.y, yaw, 0.12)
 	elif _head:
 		_head.rotation.y = lerpf(_head.rotation.y, 0.0, 0.08)
+
+
+# ---------------------------------------------------------------------------------------------
+# Rigged people: the Quaternius "Ultimate Modular Men / Women" models (CC0), used exactly as made:
+# no recolouring and no extra accessories. The player is the Male Adventurer; everyone else is one of
+# the modern outfits below. A spec can force one with "model", or turn this off with "rig": false.
+# ---------------------------------------------------------------------------------------------
+const RIG_DIR := "res://assets/characters/"
+const RIG_HEIGHT := 1.74            # the models are about 1.85 m; the street is built for people about this tall
+const RIG_FAR := 42.0               # models fade out beyond this distance (keeps the Intel UHD happy)
+const RIG_MALE: Array[String] = ["male_casual_2", "male_casual_hoodie", "male_farmer", "male_suit", "male_casual_2", "male_casual_hoodie", "male_punk"]
+const RIG_FEMALE: Array[String] = ["female_casual", "female_formal", "female_casual", "female_suit", "female_formal"]
+
+func _rig_name(s: Dictionary) -> String:
+	if s.has("model"):
+		return str(s["model"])
+	var acc: Array = s.get("accessories", [])
+	var female: bool = bool(s.get("female", false))
+	if "hivis" in acc:
+		return "female_worker" if female else "male_worker"
+	# the same person always gets the same model
+	var key := hash(str(s.get("skin", "")) + str(s.get("top", "")) + str(s.get("hair_style", "")) + str(s.get("outfit", "")))
+	var list: Array[String] = RIG_FEMALE if female else RIG_MALE
+	return list[absi(key) % list.size()]
+
+## Extra background people are limited per level (Low / Medium / High), so the street stays light on an Intel UHD.
+## The player and the named citizens ("priority") always get a model. Reset at the start of every level.
+static var _rig_count := 0
+const RIG_EXTRA_BUDGET: Array[int] = [4, 8, 12]
+var _hidden_extra := false
+
+static func reset_rig_budget() -> void:
+	_rig_count = 0
+
+func _build_rigged(s: Dictionary) -> bool:
+	if not bool(s.get("priority", false)):
+		if _rig_count >= RIG_EXTRA_BUDGET[clampi(Settings.quality, 0, 2)]:
+			_hidden_extra = true      # no more room: this background person is simply not drawn
+			visible = false
+			set_process(false)
+			return true
+		_rig_count += 1
+	var path := RIG_DIR + _rig_name(s) + ".glb"
+	if not ResourceLoader.exists(path):
+		return false
+	var ps: PackedScene = load(path)
+	if ps == null:
+		return false
+	var model: Node3D = ps.instantiate()
+	_skel = _find_node(model, "Skeleton3D") as Skeleton3D
+	_anim = _find_node(model, "AnimationPlayer") as AnimationPlayer
+	if _skel == null or _anim == null:
+		model.free()
+		return false
+	_body_root = Node3D.new()
+	var k := RIG_HEIGHT / 1.85 * float(s.get("height", 1.0))
+	_body_root.scale = Vector3(k, k, k)
+	_body_root.rotation.y = PI           # the model faces +Z; our front is -Z
+	add_child(_body_root)
+	_body_root.add_child(model)
+	Kit.blob_shadow(self, Vector3.ZERO, 0.55, 0.5)
+	_rigged = true
+	for c in _skel.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visibility_range_end = RIG_FAR
+			(c as MeshInstance3D).visibility_range_end_margin = 4.0
+			(c as MeshInstance3D).visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for a in ["Idle_Neutral", "Idle", "Walk"]:
+		if _anim.has_animation(a):
+			_anim.get_animation(a).loop_mode = Animation.LOOP_LINEAR
+	_play_rig("Idle_Neutral", 0.0)
+	_anim.seek(randf() * 2.0, true)
+	return true
+
+func _find_node(n: Node, cls: String) -> Node:
+	if n.get_class() == cls:
+		return n
+	for c in n.get_children():
+		var r := _find_node(c, cls)
+		if r != null:
+			return r
+	return null
+
+func _play_rig(name: String, blend: float = 0.2) -> void:
+	if _anim == null or not _anim.has_animation(name) or _anim_now == name:
+		return
+	_anim_now = name
+	_anim.play(name, blend)
+
+func _process_rigged(delta: float) -> void:
+	if _anim == null:
+		return
+	if walk_amount > 0.1:
+		_play_rig("Walk")
+		_anim.speed_scale = clampf(walk_amount, 0.6, 1.4)
+	elif talking:
+		_anim.speed_scale = 1.0
+		_wave_left -= delta
+		if _anim_now != "Wave" and _wave_left <= 0.0:
+			_wave_left = randf_range(6.0, 12.0)
+			_play_rig("Wave")
+		elif _anim_now == "Wave" and not _anim.is_playing():
+			_play_rig("Idle_Neutral")
+	else:
+		_anim.speed_scale = 1.0
+		if _anim_now == "Wave" and not _anim.is_playing():
+			_anim_now = ""
+		_play_rig("Idle_Neutral")

@@ -107,6 +107,7 @@ func _ready() -> void:
 	_show_intro()
 
 func _build_world() -> void:
+	Person.reset_rig_budget()
 	var world := Node3D.new()
 	world.name = "World"
 	add_child(world)
@@ -124,6 +125,12 @@ func _build_world() -> void:
 	WorldFx.build_after(level_id, world, refs)
 	WorldFx.seal(level, refs)
 	Batcher.merge_static(world, refs)
+	# Nobody walks through a vehicle or a prop: the walkers keep to the free part of their lane, and the crowd and the
+	# events' people (weather.gd) use the same boxes. The vans and tankers events bring are not built yet, so their spots are reserved.
+	var event_effects: Array = []
+	for ev in level.get("events", []):
+		event_effects.append(str((ev as Dictionary).get("effect", "")))
+	Layouts.keep_walkers_clear(world, refs, Weather.reserved(event_effects, refs))
 	# The blank, faceless background crowd is left out of the two campuses: only real characters
 	# (named citizens, students, vendors) stand there. Crowd.update() does nothing when it is not built.
 	if not (level_id.begins_with("krm_") or level_id.begins_with("cmr_")):
@@ -240,7 +247,9 @@ func _spawn_npc(world: Node3D, npc: Dictionary, spot: Dictionary) -> void:
 	var id := str(npc["id"])
 	var p := Person.new()
 	world.add_child(p)
-	p.build(Layouts.look_for(id))
+	var look: Dictionary = Layouts.look_for(id).duplicate()
+	look["priority"] = true      # named citizens always get the full model
+	p.build(look)
 	var pos: Vector3 = spot["pos"]
 	var face: Vector3 = spot["face"]
 	p.position = pos

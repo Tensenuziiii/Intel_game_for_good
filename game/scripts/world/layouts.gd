@@ -11,6 +11,7 @@ const WorldFx := preload("res://scripts/world/world_fx.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const Scatter := preload("res://scripts/world/scatter.gd")
 const KrmBlock := preload("res://scripts/world/krm_block.gd")
+const WalkClear := preload("res://scripts/world/walk_clear.gd")
 
 ## How each citizen looks. Names and what they say come from the level files, never from here.
 const LOOKS: Dictionary = {
@@ -38,7 +39,7 @@ const LOOKS: Dictionary = {
 	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
 }
 
-const PLAYER_LOOK := {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("1f8f94"), "bottom": Color("2d3a5a"), "outfit": "kurta", "accessories": ["jhola", "glasses", "notebook"]}   # a field researcher: teal cotton kurta shirt, jeans, a cloth shoulder bag, round glasses, a notebook
+const PLAYER_LOOK := {"model": "male_adventurer", "priority": true, "skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("1f8f94"), "bottom": Color("2d3a5a"), "outfit": "kurta", "accessories": ["jhola", "glasses", "notebook"]}   # a field researcher: teal cotton kurta shirt, jeans, a cloth shoulder bag, round glasses, a notebook
 
 const BG_LOOKS: Array = [
 	{"skin": Color("b07850"), "hair": Color("15110e"), "hair_style": "short", "top": Color("5a7ab0"), "bottom": Color("2a2d3a"), "outfit": "shirt"},
@@ -174,6 +175,8 @@ static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) ->
 			p.pose = "headload"
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := side * rng.randf_range(5.3, 6.0)
+		var z0 := minf(side * 5.3, side * 6.0)
+		var z1 := maxf(side * 5.3, side * 6.0)
 		var px := rng.randf_range(-22.0, 22.0)
 		var x0 := -23.0
 		var x1 := 23.0
@@ -183,22 +186,79 @@ static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) ->
 			var ln: Dictionary = lanes[i % lanes.size()]
 			x0 = float(ln["x0"])
 			x1 = float(ln["x1"])
-			z = rng.randf_range(float(ln["z0"]), float(ln["z1"]))
+			z0 = float(ln["z0"])
+			z1 = float(ln["z1"])
+			z = rng.randf_range(z0, z1)
 			px = rng.randf_range(x0, x1)
 			y = 0.0
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0
 		p.position = Vector3(px, y, z)
 		p.walk_amount = 1.0
-		list.append({"node": p, "speed": rng.randf_range(0.9, 1.4) * dir, "z": z, "x0": x0, "x1": x1})
+		list.append({"node": p, "speed": rng.randf_range(0.9, 1.4) * dir, "z": z, "x0": x0, "x1": x1, "z0": z0, "z1": z1})
 	refs["walkers"] = list
+
+## After the whole level is built: nobody walks through a vehicle, a stall or any other solid prop. Each walker keeps to the
+## free part of its lane (it turns round at a box instead of wrapping, so nobody pops out of thin air next to a vehicle),
+## a walker with no free line takes another lane, and one with none at all is dropped. Also leaves the boxes in
+## refs["blockers"] for the crowd. `reserved` is where the vehicles of the level's events will stand (Weather.reserved).
+static func keep_walkers_clear(root: Node3D, refs: Dictionary, reserved: Array) -> void:
+	var boxes: Array = WalkClear.collect(root, refs, reserved)
+	refs["blockers"] = boxes
+	var lanes: Array = refs.get("lanes", [])
+	if lanes.is_empty():
+		lanes = [{"x0": -23.0, "x1": 23.0, "z0": 5.3, "z1": 6.0}, {"x0": -23.0, "x1": 23.0, "z0": -6.0, "z1": -5.3}]
+	var kept: Array = []
+	var idx := 0
+	for w in refs.get("walkers", []):
+		var n: Node3D = w["node"]
+		var x0 := float(w["x0"])
+		var x1 := float(w["x1"])
+		var zr := float(w["z"])
+		var pick := WalkClear.pick_lane(boxes, x0, x1, float(w.get("z0", zr)), float(w.get("z1", zr)), n.position.x, zr, 3.0)
+		if pick.is_empty() and w.has("z0"):   # a street walker whose own lane is blocked everywhere: try the other lanes
+			for k in lanes.size():
+				var ln: Dictionary = lanes[(idx + k) % lanes.size()]
+				pick = WalkClear.pick_lane(boxes, float(ln["x0"]), float(ln["x1"]), float(ln["z0"]), float(ln["z1"]), n.position.x, 0.5 * (float(ln["z0"]) + float(ln["z1"])), 6.0)
+				if not pick.is_empty():
+					break
+		idx += 1
+		if pick.is_empty():
+			n.queue_free()
+			continue
+		var lo := float(pick["lo"])
+		var hi := float(pick["hi"])
+		w["z"] = float(pick["z"])
+		w["x0"] = lo
+		w["x1"] = hi
+		w["bounce"] = not bool(pick["full"])
+		if n.position.x < lo or n.position.x > hi:
+			n.position.x = lerpf(lo, hi, fposmod(float(idx) * 0.37, 1.0))
+		n.position.z = float(pick["z"])
+		kept.append(w)
+	refs["walkers"] = kept
 
 static func update_walkers(refs: Dictionary, delta: float) -> void:
 	for w in refs.get("walkers", []):
 		var n: Node3D = w["node"]
+		var wait := float(w.get("wait", 0.0))
+		if wait > 0.0:   # stopped at a vehicle: stands a moment, then turns and walks back
+			wait -= delta
+			w["wait"] = wait
+			if wait <= 0.0:
+				n.walk_amount = 1.0
+				n.rotation.y = Kit.yaw_to(signf(float(w["speed"])), 0.0)
+			continue
 		n.position.x += float(w["speed"]) * delta
 		var lo := float(w.get("x0", -23.0))
 		var hi := float(w.get("x1", 23.0))
-		if n.position.x > hi:
+		if bool(w.get("bounce", false)):
+			if n.position.x > hi or n.position.x < lo:
+				n.position.x = clampf(n.position.x, lo, hi)
+				w["speed"] = -float(w["speed"])
+				w["wait"] = 0.7
+				n.walk_amount = 0.0
+				continue
+		elif n.position.x > hi:
 			n.position.x = lo
 		elif n.position.x < lo:
 			n.position.x = hi
@@ -379,7 +439,7 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	lane_label.rotation_degrees = Vector3(-90, 0, 0)
 	lane_label.double_sided = true
 	Props.tempo(WorldFx.group(root, refs, "tempo_in_lane"), Vector3(17.5, 0.0, -2.4), PI / 2.0)   # Manjunath's tempo in the service lane
-	spots["tempo_driver"] = _spot(Vector3(20.5, 0.0, -2.0), Vector3(17.5, 0.0, -2.4))
+	spots["tempo_driver"] = _spot(Vector3(20.5, 0.0, -2.7), Vector3(17.5, 0.0, -2.4))   # beside the tempo, clear of the queue that drives in along the lane
 	extra.append(Vector2(17.5, -2.4))
 	Props.bus_stop(root, Vector3(0.5, 0.0, 6.9), 0.0)                                    # Kavya at the bus stop
 	spots["student_shopper"] = _spot(Vector3(0.5, 0.0, 5.6), Vector3(0.5, 0.0, 0.0))

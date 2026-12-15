@@ -52,15 +52,16 @@ func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id:
 	UI.fill(backdrop)
 	add_child(backdrop)
 
-	# 2. the citizen, standing behind the card
-	var por_size := Vector2(529.0, 713.0)
+	# 2. the citizen (the 3D model from the street, see npc_portrait.gd), standing behind the card: the view ends a little
+	# below the card's top edge, so the body is cut off by the card like in a visual novel
+	var por_size := Vector2(440.0, 430.0)
 	_portrait = Portrait.new()
 	_portrait.look = look
 	_portrait.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_portrait.offset_left = -por_size.x * 0.5 + 40.0
 	_portrait.offset_right = por_size.x * 0.5 + 40.0
-	_portrait.offset_bottom = 40.0
-	_portrait.offset_top = 40.0 - por_size.y
+	_portrait.offset_bottom = -float(CARD_HEIGHT + 16) + 36.0
+	_portrait.offset_top = _portrait.offset_bottom - por_size.y
 	add_child(_portrait)
 
 	# 3. the conversation card

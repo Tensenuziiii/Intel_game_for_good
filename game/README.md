@@ -48,6 +48,10 @@ Use `xvfb-run -a` on a machine without a display. `flow_test.gd` prints PASS/FAI
 godot --path game --rendering-method gl_compatibility -s res://tests/walk_check.gd -- krm_l1 [map.png]
 # the 3-second thinking pause and the Hint button
 godot --path game --rendering-method gl_compatibility -s res://tests/hint_test.gd -- krm_l1
+# nobody walks through a vehicle, a stall or a prop (the street's walkers, the crowd, and the people the level's events bring)
+godot --path game --rendering-method gl_compatibility -s res://tests/vehicle_test.gd -- cmr_l2
+# the conversation screen shows the same 3D character as the street, and the player is the Male Adventurer
+godot --path game --rendering-method gl_compatibility -s res://tests/portrait_test.gd -- krm_l1
 ```
 
 ## Performance notes
