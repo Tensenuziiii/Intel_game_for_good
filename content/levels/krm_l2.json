@@ -50,6 +50,10 @@
         "Hello, saar! Auto? No? Okay, okay, we can just talk. What do you want to ask?",
         "Namaskara. I am only waiting for passengers, so ask me anything."
       ],
+      "barks": [
+        "Auto, auto! Come, come, auto!",
+        "Water goes quick now, but the jam is the same."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_no_loading_bay",
@@ -100,6 +104,10 @@
         "Hello, saar. Give me a minute, my tempo is waiting. What do you want to know?",
         "Namaskara. Ask quickly, I have deliveries to make."
       ],
+      "barks": [
+        "Make way, make way, load coming!",
+        "Where to stop? There is no place for vehicles like mine."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_parking_closed",
@@ -149,6 +157,10 @@
         "Hi! Sorry, I'm in a bit of a hurry. What do you want to ask?",
         "Hello! I come here every week for cheap things. Ask me anything."
       ],
+      "barks": [
+        "Bhaiya, last price? Okay, two for ten!",
+        "The parking is closed, so everybody stops on the road."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_unload_at_peak",
@@ -191,6 +203,10 @@
       "greetings": [
         "Namaskara, saar! Come, come. Take a little jasmine for your house?",
         "Hello, hello, amma. Ask me anything, I am here all day with my flowers."
+      ],
+      "barks": [
+        "Mallige, mallige! Two for ten, two for ten!",
+        "Morning lorry comes at four, by six everything is gone."
       ],
       "clue_reactions": [
         {

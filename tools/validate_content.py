@@ -90,7 +90,7 @@ def check_level(path):
                     if textcheck.mentions_topic(s["text"], topic):
                         warnings.append(f"npc '{npc['id']}': shard '{s['id']}' touches its own will_not_say "
                                         f"topic '{topic}'")
-                for line in npc["scripted_lines"] + npc.get("greetings", []):
+                for line in npc["scripted_lines"] + npc.get("greetings", []) + npc.get("barks", []):
                     if textcheck.mentions_topic(line, topic):
                         warnings.append(f"npc '{npc['id']}': scripted line touches its own will_not_say "
                                         f"topic '{topic}': \"{line}\"")

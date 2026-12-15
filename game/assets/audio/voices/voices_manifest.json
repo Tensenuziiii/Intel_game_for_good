@@ -1,0 +1,1442 @@
+{
+ "37f46ffef4": {
+  "text": "Please walk, please walk, no running in the corridor.",
+  "npc": "faculty_advisor",
+  "kind": "bark"
+ },
+ "ac3a071671": {
+  "text": "Period three ends at ten fifty, same bell for every block.",
+  "npc": "faculty_advisor",
+  "kind": "bark"
+ },
+ "e1775c8222": {
+  "text": "Good day. Please, ask me whatever you wish.",
+  "npc": "faculty_advisor",
+  "kind": "greeting"
+ },
+ "f5efe02cb5": {
+  "text": "Namaskara. I have a few minutes before my next class, ask.",
+  "npc": "faculty_advisor",
+  "kind": "greeting"
+ },
+ "84b6fc7573": {
+  "text": "Hello. Mind the stairs. The notice board is worth a look.",
+  "npc": "faculty_advisor",
+  "kind": "line"
+ },
+ "29a5aa46de": {
+  "text": "Please walk, don't run. The bell is about to ring.",
+  "npc": "faculty_advisor",
+  "kind": "line"
+ },
+ "fb0f18e8dc": {
+  "text": "Morning. Period change is when you see this corridor properly.",
+  "npc": "faculty_advisor",
+  "kind": "line"
+ },
+ "7d5999448b": {
+  "text": "Ask me after the bell, if you can find me.",
+  "npc": "faculty_advisor",
+  "kind": "line"
+ },
+ "88c809d38c": {
+  "text": "Every class thinks it is the one that matters.",
+  "npc": "faculty_advisor",
+  "kind": "line"
+ },
+ "3487c51613": {
+  "text": "Slow right when the bell rings? That is the same minute all my blocks empty out. One bell, everything at once.",
+  "npc": "faculty_advisor",
+  "kind": "reaction"
+ },
+ "9f4dd4d143": {
+  "text": "One counter for the whole break, and the bell sends everyone there together. I never saw those as one problem.",
+  "npc": "faculty_advisor",
+  "kind": "reaction"
+ },
+ "e6853174f0": {
+  "text": "Every block rings the same bell. Period three ends at ten fifty for everyone, and then all of them come out at once.",
+  "npc": "faculty_advisor",
+  "kind": "clue"
+ },
+ "e519a97c0a": {
+  "text": "The timetable was made years ago when we had far fewer classes. We only add rooms to it, we never move the timings.",
+  "npc": "faculty_advisor",
+  "kind": "colour"
+ },
+ "746c111a10": {
+  "text": "Check the notice board by the stairs if you want to see what the students see every day.",
+  "npc": "faculty_advisor",
+  "kind": "colour"
+ },
+ "26ff453649": {
+  "text": "Silence, please! Phones on silent.",
+  "npc": "librarian",
+  "kind": "bark"
+ },
+ "f7e9715dd5": {
+  "text": "Then the bell rings and everyone logs in at once.",
+  "npc": "librarian",
+  "kind": "bark"
+ },
+ "3ff4ad48c9": {
+  "text": "Good morning. Please keep your voice low, but ask me anything.",
+  "npc": "librarian",
+  "kind": "greeting"
+ },
+ "d3fd57f833": {
+  "text": "Hello, dear. What can I help you with?",
+  "npc": "librarian",
+  "kind": "greeting"
+ },
+ "fb95d6ade1": {
+  "text": "Hello. Quietly, please. The terminal near the shelves has a log you might find interesting.",
+  "npc": "librarian",
+  "kind": "line"
+ },
+ "2d365483ad": {
+  "text": "Shh. Good morning.",
+  "npc": "librarian",
+  "kind": "line"
+ },
+ "69ca48d36c": {
+  "text": "Welcome to the library. Please do not leave bags on the tables.",
+  "npc": "librarian",
+  "kind": "line"
+ },
+ "9aec853709": {
+  "text": "It is quiet now. Wait for the bell.",
+  "npc": "librarian",
+  "kind": "line"
+ },
+ "e186f83b7e": {
+  "text": "The study hall is full only at certain times.",
+  "npc": "librarian",
+  "kind": "line"
+ },
+ "694ea305b1": {
+  "text": "The same crowd that fills the stairs fills my library in the next minute. It is one crowd, just moving.",
+  "npc": "librarian",
+  "kind": "reaction"
+ },
+ "60fc9a08ad": {
+  "text": "One bell for every block? Then of course my silent hour turns into a packed hour.",
+  "npc": "librarian",
+  "kind": "reaction"
+ },
+ "79fe22890e": {
+  "text": "For most of the hour the library is silent. Then the bell goes, and everyone logs in on the terminals and their phones at the same time.",
+  "npc": "librarian",
+  "kind": "clue"
+ },
+ "14b87dc1e5": {
+  "text": "The reading tables are never the problem. It is the network that falls over when the bell rings.",
+  "npc": "librarian",
+  "kind": "colour"
+ },
+ "39428601dc": {
+  "text": "The digital library terminal near the shelves keeps a log of logins, if you want to look.",
+  "npc": "librarian",
+  "kind": "colour"
+ },
+ "ee821822c9": {
+  "text": "Careful with the cables, please.",
+  "npc": "lab_assistant",
+  "kind": "bark"
+ },
+ "68b964a71c": {
+  "text": "Do not touch the equipment without permission.",
+  "npc": "lab_assistant",
+  "kind": "bark"
+ },
+ "01a6c07a27": {
+  "text": "Hey! The lab is quiet right now, ask away.",
+  "npc": "lab_assistant",
+  "kind": "greeting"
+ },
+ "5d160ca750": {
+  "text": "Hello, sir. Tell me what you need to know.",
+  "npc": "lab_assistant",
+  "kind": "greeting"
+ },
+ "4a76eea35f": {
+  "text": "Hi! Careful with the benches. The strips behind them get warm, you can have a look.",
+  "npc": "lab_assistant",
+  "kind": "line"
+ },
+ "d8f9067381": {
+  "text": "Hello. Submissions open soon, so it is calm now.",
+  "npc": "lab_assistant",
+  "kind": "line"
+ },
+ "87c7ac1640": {
+  "text": "Watch your step. Cables everywhere.",
+  "npc": "lab_assistant",
+  "kind": "line"
+ },
+ "db3009f851": {
+  "text": "Project deadlines make everything busy at once.",
+  "npc": "lab_assistant",
+  "kind": "line"
+ },
+ "629c45cb2d": {
+  "text": "Don't touch the 3D printer, please.",
+  "npc": "lab_assistant",
+  "kind": "line"
+ },
+ "f3a826c5dc": {
+  "text": "If every class ends together, every bench submits together. That is why the strips get hot.",
+  "npc": "lab_assistant",
+  "kind": "reaction"
+ },
+ "c666d3287f": {
+  "text": "Submissions and lunch in the same short window? Then it is the same ten minutes for everything.",
+  "npc": "lab_assistant",
+  "kind": "reaction"
+ },
+ "cc948ec70a": {
+  "text": "When project submissions open, every bench plugs in at the same time. The extension strips behind the benches get really hot.",
+  "npc": "lab_assistant",
+  "kind": "colour"
+ },
+ "5d793eb07b": {
+  "text": "Everyone uploads their files in the same ten minutes, and then the portal crawls.",
+  "npc": "lab_assistant",
+  "kind": "colour"
+ },
+ "13f339b53b": {
+  "text": "We have a lot of old strips in the e-waste bin. People keep swapping them around.",
+  "npc": "lab_assistant",
+  "kind": "colour"
+ },
+ "04b4d00039": {
+  "text": "Queue here, queue here! Lunch is only twenty minutes!",
+  "npc": "student_coordinator",
+  "kind": "bark"
+ },
+ "8a7fb81380": {
+  "text": "Three counters, and only one is open. Why?",
+  "npc": "student_coordinator",
+  "kind": "bark"
+ },
+ "320752f174": {
+  "text": "Hi! I'm coordinating a few things, but ask me anything.",
+  "npc": "student_coordinator",
+  "kind": "greeting"
+ },
+ "c0f3e36051": {
+  "text": "Hello! Happy to help. What do you want to know?",
+  "npc": "student_coordinator",
+  "kind": "greeting"
+ },
+ "f924548f44": {
+  "text": "Hey! If you want to see lunch, come back in a couple of minutes.",
+  "npc": "student_coordinator",
+  "kind": "line"
+ },
+ "50315634ce": {
+  "text": "Hi. The cafeteria is calm now. It won't be.",
+  "npc": "student_coordinator",
+  "kind": "line"
+ },
+ "beff3e9ef4": {
+  "text": "Hello! Please don't leave your tray on the steps.",
+  "npc": "student_coordinator",
+  "kind": "line"
+ },
+ "f7f43f29b4": {
+  "text": "Lunch is the loudest part of my day.",
+  "npc": "student_coordinator",
+  "kind": "line"
+ },
+ "afb6fcc465": {
+  "text": "The queue board is the best place to see how it goes.",
+  "npc": "student_coordinator",
+  "kind": "line"
+ },
+ "50a353bdf9": {
+  "text": "Then that is why the queue is already long when I get there. Those students walk straight to the counter.",
+  "npc": "student_coordinator",
+  "kind": "reaction"
+ },
+ "6a2a080e1c": {
+  "text": "That pulse is the same crowd that fills my queue ten minutes later.",
+  "npc": "student_coordinator",
+  "kind": "reaction"
+ },
+ "cb60651d45": {
+  "text": "Lunch is twenty minutes for everyone. We have three counters, but only one is open, so the queue goes round the courtyard.",
+  "npc": "student_coordinator",
+  "kind": "clue"
+ },
+ "47b9651b73": {
+  "text": "The bins fill up within minutes of the break, and by the afternoon the whole courtyard smells.",
+  "npc": "student_coordinator",
+  "kind": "colour"
+ },
+ "fba8d7c88e": {
+  "text": "The seating fills in the first five minutes. After that people eat standing.",
+  "npc": "student_coordinator",
+  "kind": "colour"
+ },
+ "561c7d4a10": {
+  "text": "Lunch ready, lunch ready! Come, take plates!",
+  "npc": "canteen_cook",
+  "kind": "bark"
+ },
+ "8b7715af30": {
+  "text": "Tanker is coming again tomorrow, I hope the tank lasts.",
+  "npc": "canteen_cook",
+  "kind": "bark"
+ },
+ "b43a2ccf6f": {
+  "text": "Namaskara, saar. Come, come. Lunch is almost ready, ask me anything.",
+  "npc": "canteen_cook",
+  "kind": "greeting"
+ },
+ "a17e886743": {
+  "text": "Hello. I am busy in the kitchen, but I can talk.",
+  "npc": "canteen_cook",
+  "kind": "greeting"
+ },
+ "b9ecb7b6ce": {
+  "text": "Please wait, the rice is almost ready.",
+  "npc": "canteen_cook",
+  "kind": "line"
+ },
+ "b1b21d20d1": {
+  "text": "Have you eaten? The curd rice is good today.",
+  "npc": "canteen_cook",
+  "kind": "line"
+ },
+ "6e9b76de3f": {
+  "text": "I have to feed everyone before the lunch bell.",
+  "npc": "canteen_cook",
+  "kind": "line"
+ },
+ "d81ae1511b": {
+  "text": "Students are good children. They just get hungry.",
+  "npc": "canteen_cook",
+  "kind": "line"
+ },
+ "fcd288f4f8": {
+  "text": "Mind the wet floor, it is slippery near the sink.",
+  "npc": "canteen_cook",
+  "kind": "line"
+ },
+ "38acd621c4": {
+  "text": "So the pump dries up and then only the tanker is left? That is why I cook with cans on the second day.",
+  "npc": "canteen_cook",
+  "kind": "reaction"
+ },
+ "b5613ee2f5": {
+  "text": "All that rain going out of the gate, and I wash vessels with tanker water. Strange, no?",
+  "npc": "canteen_cook",
+  "kind": "reaction"
+ },
+ "b41a11c8c0": {
+  "text": "The tanker comes every other morning. By the second day the tank is almost empty, and I am cooking with cans of water. Three hundred plates, amma.",
+  "npc": "canteen_cook",
+  "kind": "clue"
+ },
+ "e71c7590a3": {
+  "text": "All the washing water, plates and vessels and rice, goes straight into the drain behind the kitchen. Hundreds of litres a day. I have never thought about it.",
+  "npc": "canteen_cook",
+  "kind": "clue"
+ },
+ "52c8deb1d3": {
+  "text": "Lunch is the worst time. Everyone is hungry and every tap is running at once.",
+  "npc": "canteen_cook",
+  "kind": "colour"
+ },
+ "481022b4f0": {
+  "text": "Check the pump, check the tank!",
+  "npc": "maintenance_supervisor",
+  "kind": "bark"
+ },
+ "9cda95d74b": {
+  "text": "The pump sucks air after twenty minutes now.",
+  "npc": "maintenance_supervisor",
+  "kind": "bark"
+ },
+ "914a73b128": {
+  "text": "Hello, sir. Maintenance office. How can I help?",
+  "npc": "maintenance_supervisor",
+  "kind": "greeting"
+ },
+ "15ed748b06": {
+  "text": "Namaskara. Ask me what you want, I am walking around anyway.",
+  "npc": "maintenance_supervisor",
+  "kind": "greeting"
+ },
+ "4e49892407": {
+  "text": "Excuse me, I need to check the pump.",
+  "npc": "maintenance_supervisor",
+  "kind": "line"
+ },
+ "6f2d32c27a": {
+  "text": "Everything is under control. Mostly.",
+  "npc": "maintenance_supervisor",
+  "kind": "line"
+ },
+ "507060eac1": {
+  "text": "If you see water on the ground, tell me, please.",
+  "npc": "maintenance_supervisor",
+  "kind": "line"
+ },
+ "7fdd76dc96": {
+  "text": "Summer is the hard season for my work.",
+  "npc": "maintenance_supervisor",
+  "kind": "line"
+ },
+ "cc51e51bb2": {
+  "text": "Pipes, pumps and valves. That is my day.",
+  "npc": "maintenance_supervisor",
+  "kind": "line"
+ },
+ "7ecc3a4a64": {
+  "text": "All that water down the drain every day, and I worry about my pump. It adds up.",
+  "npc": "maintenance_supervisor",
+  "kind": "reaction"
+ },
+ "35b85bccf8": {
+  "text": "If the rain all leaves by the gate, nothing goes back into the ground for my borewell. I never looked at where the water goes after it rains.",
+  "npc": "maintenance_supervisor",
+  "kind": "reaction"
+ },
+ "3cdcb57a04": {
+  "text": "Our borewell used to run two hours without a break. Now the pump sucks air after twenty minutes. We deepened it twice before. It gave water for a while and then went dry again.",
+  "npc": "maintenance_supervisor",
+  "kind": "clue"
+ },
+ "b74c8c6e37": {
+  "text": "Every morning when we fill the hostel tank it overflows for ten minutes. A tap that drips all night and a float valve that does not shut. Nobody has had time to fix it.",
+  "npc": "maintenance_supervisor",
+  "kind": "clue"
+ },
+ "138ef1e56c": {
+  "text": "I sleep with my phone next to me. If the pump trips at night, the hostel has no water by morning.",
+  "npc": "maintenance_supervisor",
+  "kind": "colour"
+ },
+ "d6df3b7e20": {
+  "text": "Anyone seen my ID card?",
+  "npc": "hostel_student",
+  "kind": "bark"
+ },
+ "6f988d2456": {
+  "text": "When it rains, the courtyard becomes a river.",
+  "npc": "hostel_student",
+  "kind": "bark"
+ },
+ "e62eb5a609": {
+  "text": "Hey! What's up? Ask away, I have time.",
+  "npc": "hostel_student",
+  "kind": "greeting"
+ },
+ "27da9d8fd6": {
+  "text": "Hi. Hostel life is boring, so talk to me.",
+  "npc": "hostel_student",
+  "kind": "greeting"
+ },
+ "0bf1a43864": {
+  "text": "Bro, do you have water? I am out.",
+  "npc": "hostel_student",
+  "kind": "line"
+ },
+ "b8eab45f85": {
+  "text": "I am just going to the canteen. Lunch time!",
+  "npc": "hostel_student",
+  "kind": "line"
+ },
+ "8ccae78c22": {
+  "text": "Did you do the assignment? No? Same.",
+  "npc": "hostel_student",
+  "kind": "line"
+ },
+ "a1bac05f4d": {
+  "text": "Hostel life is fun, until the taps run dry.",
+  "npc": "hostel_student",
+  "kind": "line"
+ },
+ "8aadadf9bc": {
+  "text": "Are you new? Make sure you try the filter coffee.",
+  "npc": "hostel_student",
+  "kind": "line"
+ },
+ "4b706bd2ef": {
+  "text": "The tank overflows every morning and our taps are dry by afternoon? Then water goes out of the top before we use it.",
+  "npc": "hostel_student",
+  "kind": "reaction"
+ },
+ "db7373bddc": {
+  "text": "That is the water we queue for in the afternoon, running down to the drain.",
+  "npc": "hostel_student",
+  "kind": "reaction"
+ },
+ "dbd20932c3": {
+  "text": "When it rains, the whole courtyard turns into a river and the water just runs out through the drain at the gate. Not a drop goes into the ground. Last week I watched it for an hour.",
+  "npc": "hostel_student",
+  "kind": "clue"
+ },
+ "8acfc91742": {
+  "text": "In summer our hostel taps run dry by afternoon. We queue with buckets and cans, like at a village well.",
+  "npc": "hostel_student",
+  "kind": "colour"
+ },
+ "f96099fd25": {
+  "text": "My friends in other colleges say it is the same there. Everyone is buying water now.",
+  "npc": "hostel_student",
+  "kind": "colour"
+ },
+ "3a344ed17b": {
+  "text": "Mallige, mallige! Fresh jasmine, two for ten, two for ten!",
+  "npc": "flower_seller",
+  "kind": "bark"
+ },
+ "e27602bb0c": {
+  "text": "After the rain, no customers. Flowers don't wait.",
+  "npc": "flower_seller",
+  "kind": "bark"
+ },
+ "5cbd43f848": {
+  "text": "Namaskara, saar! Come, come. Take a little jasmine for your house?",
+  "npc": "flower_seller",
+  "kind": "greeting"
+ },
+ "b249654db3": {
+  "text": "Hello, hello, amma. Ask me anything, I am here all day with my flowers.",
+  "npc": "flower_seller",
+  "kind": "greeting"
+ },
+ "8336810dd4": {
+  "text": "Mallige, saar? Fresh jasmine, take one maaru for the house.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "13e1163b06": {
+  "text": "Business is slow. Very slow. Since the rains started.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "eeceeafaf2": {
+  "text": "I only know flowers, saar. Ask the auto people about the road.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "197c6fc989": {
+  "text": "If it rains today also, all this will go in the dustbin.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "a61673a5a1": {
+  "text": "Please stand to the side, let the customers come.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "7197fef59e": {
+  "text": "Same drain that fills up near my stall? Then it is not only the sky. The water is stuck behind all that muck.",
+  "npc": "flower_seller",
+  "kind": "reaction"
+ },
+ "5e5fc67ca7": {
+  "text": "So the customers are not staying away from me. They are stuck at the corner, and the road is full of water before they reach me.",
+  "npc": "flower_seller",
+  "kind": "reaction"
+ },
+ "a70c243826": {
+  "text": "Yesterday I threw away two baskets of jasmine. After the rain, customers just stopped coming. Flowers don't wait, saar.",
+  "npc": "flower_seller",
+  "kind": "clue"
+ },
+ "302e9c76f9": {
+  "text": "On dry days the evening is my best time. Only on rainy days it goes dead.",
+  "npc": "flower_seller",
+  "kind": "colour"
+ },
+ "72860593e5": {
+  "text": "People say they cannot reach the market. They phone and say 'the road is closed, amma'. I don't go and see, I have to sit here.",
+  "npc": "flower_seller",
+  "kind": "colour"
+ },
+ "d97880e36c": {
+  "text": "Auto, auto! Shivajinagar, Majestic, auto!",
+  "npc": "auto_driver",
+  "kind": "bark"
+ },
+ "112e0b5ca5": {
+  "text": "Same corner, every evening, one hour gone.",
+  "npc": "auto_driver",
+  "kind": "bark"
+ },
+ "15e03baf0e": {
+  "text": "Hello, saar! Auto? No? Okay, okay, we can just talk. What do you want to ask?",
+  "npc": "auto_driver",
+  "kind": "greeting"
+ },
+ "18198c444c": {
+  "text": "Namaskara. I am only waiting for passengers, so ask me anything.",
+  "npc": "auto_driver",
+  "kind": "greeting"
+ },
+ "38abf1b451": {
+  "text": "Auto? Where? Quick, quick, the jam is starting.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "509c214e0d": {
+  "text": "No time, boss. Ask the market people.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "2e43d40375": {
+  "text": "This corner. Every evening. Same drama.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "8ce698a99c": {
+  "text": "Meter? Meter plus twenty, rain time.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "7552830da8": {
+  "text": "You want to go around? There is no around.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "763ca3e0a5": {
+  "text": "Leftovers at the drain, na? After a drizzle I see that same muck floating at my corner. The water cannot go down, so it comes to my wheels.",
+  "npc": "auto_driver",
+  "kind": "reaction"
+ },
+ "4efc770905": {
+  "text": "That is exactly where I get stuck. The water backs up there and the whole line stops behind it.",
+  "npc": "auto_driver",
+  "kind": "reaction"
+ },
+ "2efc101a1d": {
+  "text": "Same corner. Every evening. One hour gone, just sitting.",
+  "npc": "auto_driver",
+  "kind": "clue"
+ },
+ "9a01ab7ed4": {
+  "text": "Dry day, it's bad. Rainy day, forget it. Nobody moves.",
+  "npc": "auto_driver",
+  "kind": "colour"
+ },
+ "42a3b6f41c": {
+  "text": "My passengers get down and walk the last bit. Then they don't come back next time.",
+  "npc": "auto_driver",
+  "kind": "colour"
+ },
+ "16441ba09d": {
+  "text": "Tomato, beans, carrot! Fresh-fresh, come, come!",
+  "npc": "vegetable_vendor",
+  "kind": "bark"
+ },
+ "824f797888": {
+  "text": "The rotten ones, where to throw? There is no bin here.",
+  "npc": "vegetable_vendor",
+  "kind": "bark"
+ },
+ "0113dd9985": {
+  "text": "Namaskara, saar! Tomato, beans, fresh-fresh. Or you want to just talk?",
+  "npc": "vegetable_vendor",
+  "kind": "greeting"
+ },
+ "d7ad73cdb8": {
+  "text": "Hello, hello. Ask whatever you like, saar. Business is slow anyway.",
+  "npc": "vegetable_vendor",
+  "kind": "greeting"
+ },
+ "f53447c866": {
+  "text": "Tomato, beans, fresh-fresh. Good price for you.",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "dd32a976dc": {
+  "text": "I am just doing my work. Why are you looking at me like that?",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "26f75528cf": {
+  "text": "There is no bin here. What can we do?",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "109df35d6d": {
+  "text": "You are from the corporation? No? Then okay.",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "728efcb41a": {
+  "text": "Evening time everything has to go, or it rots by morning.",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "34fbacc1db": {
+  "text": "A few minutes of drizzle and the road is a river? The drain by my cart is full of our own leftovers. Maybe the water has no way out.",
+  "npc": "vegetable_vendor",
+  "kind": "reaction"
+ },
+ "6021521dce": {
+  "text": "If people cannot walk through the water, my sales go down too. I never thought my leftovers had anything to do with it.",
+  "npc": "vegetable_vendor",
+  "kind": "reaction"
+ },
+ "b1b9043350": {
+  "text": "End of the day, what do I do with the rotten tomatoes and leaves? There is no bin here. We all push it to the side, near the drain by the wall.",
+  "npc": "vegetable_vendor",
+  "kind": "clue"
+ },
+ "018b27d530": {
+  "text": "The pickup truck comes at the main gate. My cart is at the back. Who will carry a sack all that way at nine in the night?",
+  "npc": "vegetable_vendor",
+  "kind": "colour"
+ },
+ "e1bac4bfcb": {
+  "text": "I keep my own spot clean. Look, clean. The rest is not my problem.",
+  "npc": "vegetable_vendor",
+  "kind": "colour"
+ },
+ "847481e462": {
+  "text": "Auto, auto! Come, come, auto!",
+  "npc": "auto_driver",
+  "kind": "bark"
+ },
+ "8c95076d28": {
+  "text": "Water goes quick now, but the jam is the same.",
+  "npc": "auto_driver",
+  "kind": "bark"
+ },
+ "6bbcf4feda": {
+  "text": "You again! Drains are good now. Traffic, not good.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "d1944f418d": {
+  "text": "Six o'clock. You wait and see.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "1bc687e873": {
+  "text": "No rain today and still I'm stuck. Explain that.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "07cbe37f6c": {
+  "text": "I take the long way now. Costs me petrol.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "920d559a2c": {
+  "text": "Get in or move, boss, people are honking.",
+  "npc": "auto_driver",
+  "kind": "line"
+ },
+ "90871766da": {
+  "text": "Twenty minutes in the lane? Then that is the big vehicle I keep sitting behind. It is not the rain any more.",
+  "npc": "auto_driver",
+  "kind": "reaction"
+ },
+ "1845e9c34b": {
+  "text": "Closed parking means scooters on the road edge, na. That is why even without a van only one lane is left.",
+  "npc": "auto_driver",
+  "kind": "reaction"
+ },
+ "5a871a84b5": {
+  "text": "Water goes in ten minutes now. Super. But the jam? Same. Even on dry days. Today no rain, still one hour.",
+  "npc": "auto_driver",
+  "kind": "clue"
+ },
+ "12578ff7cf": {
+  "text": "Morning it's okay. Afternoon okay. Six o'clock, boom.",
+  "npc": "auto_driver",
+  "kind": "colour"
+ },
+ "e1d0a521ab": {
+  "text": "Always I'm stuck behind some big vehicle. Can't see what's in front.",
+  "npc": "auto_driver",
+  "kind": "colour"
+ },
+ "eb9b8142b0": {
+  "text": "Make way, make way, load coming!",
+  "npc": "tempo_driver",
+  "kind": "bark"
+ },
+ "2ab64c45dd": {
+  "text": "Where to stop? There is no place for vehicles like mine.",
+  "npc": "tempo_driver",
+  "kind": "bark"
+ },
+ "3dbbb0442e": {
+  "text": "Hello, saar. Give me a minute, my tempo is waiting. What do you want to know?",
+  "npc": "tempo_driver",
+  "kind": "greeting"
+ },
+ "aee2276eb9": {
+  "text": "Namaskara. Ask quickly, I have deliveries to make.",
+  "npc": "tempo_driver",
+  "kind": "greeting"
+ },
+ "4b1f643ba6": {
+  "text": "Two minutes, two minutes, just unloading!",
+  "npc": "tempo_driver",
+  "kind": "line"
+ },
+ "59b8f8ac38": {
+  "text": "Kolar tomatoes, first quality. You want a crate?",
+  "npc": "tempo_driver",
+  "kind": "line"
+ },
+ "14f2224d66": {
+  "text": "I also don't like the jam. I'm stuck in it too.",
+  "npc": "tempo_driver",
+  "kind": "line"
+ },
+ "839e8caf82": {
+  "text": "Police say move. Shop says wait. What to do?",
+  "npc": "tempo_driver",
+  "kind": "line"
+ },
+ "403d57a41b": {
+  "text": "I have three more drops after this.",
+  "npc": "tempo_driver",
+  "kind": "line"
+ },
+ "c27bf371fc": {
+  "text": "So there is no room on the road for me and no room off the road for her. We are both fighting for one lane.",
+  "npc": "tempo_driver",
+  "kind": "reaction"
+ },
+ "a3e99a9612": {
+  "text": "Jam on a dry day also? Then it is not only the weather. When I stop to unload at six, the whole line behind me stops.",
+  "npc": "tempo_driver",
+  "kind": "reaction"
+ },
+ "f3cd5ce6a7": {
+  "text": "Where should I stop? There is no place for vehicles like mine. I stop on the road, the boys unload, twenty minutes, then I go.",
+  "npc": "tempo_driver",
+  "kind": "clue"
+ },
+ "ff288849bb": {
+  "text": "The load is ready at the farm only by afternoon. By the time I reach here it is evening. Everyone like me comes at the same time.",
+  "npc": "tempo_driver",
+  "kind": "clue"
+ },
+ "de993b2e04": {
+  "text": "If I come late, the shop closes and my tomatoes sit in the van all night. That's money gone.",
+  "npc": "tempo_driver",
+  "kind": "colour"
+ },
+ "6647460cc7": {
+  "text": "Bhaiya, last price? Okay, two for ten!",
+  "npc": "student_shopper",
+  "kind": "bark"
+ },
+ "d9b0c10d58": {
+  "text": "The parking is closed, so everybody stops on the road.",
+  "npc": "student_shopper",
+  "kind": "bark"
+ },
+ "cd3b395002": {
+  "text": "Hi! Sorry, I'm in a bit of a hurry. What do you want to ask?",
+  "npc": "student_shopper",
+  "kind": "greeting"
+ },
+ "0a5e2221ce": {
+  "text": "Hello! I come here every week for cheap things. Ask me anything.",
+  "npc": "student_shopper",
+  "kind": "greeting"
+ },
+ "ad04f0ef8e": {
+  "text": "Sorry, sorry, I'm just parking for five minutes.",
+  "npc": "student_shopper",
+  "kind": "line"
+ },
+ "a4cfbd1ed0": {
+  "text": "Where else will I park? You tell me.",
+  "npc": "student_shopper",
+  "kind": "line"
+ },
+ "0308c169c1": {
+  "text": "I need marigold and mango leaves, quick, before the rush.",
+  "npc": "student_shopper",
+  "kind": "line"
+ },
+ "149793e516": {
+  "text": "Every evening this place is a video game.",
+  "npc": "student_shopper",
+  "kind": "line"
+ },
+ "0e00a22a9d": {
+  "text": "My scooter is the small one. The trucks are the problem. Joking. Maybe.",
+  "npc": "student_shopper",
+  "kind": "line"
+ },
+ "108714d92d": {
+  "text": "Vans at the same time I finish class? No wonder I cannot cross the road at five-thirty.",
+  "npc": "student_shopper",
+  "kind": "reaction"
+ },
+ "57f409e6db": {
+  "text": "Yes, that is my bus stop. The van stops, my scooter and the others squeeze past, and the road becomes one lane.",
+  "npc": "student_shopper",
+  "kind": "reaction"
+ },
+ "d822e76d15": {
+  "text": "The parking? Closed for repairs, na. So everyone just parks on the road. Including me, sorry.",
+  "npc": "student_shopper",
+  "kind": "clue"
+ },
+ "97b0915be6": {
+  "text": "And when it opens they say the rates will go up a lot. So people will still park outside, I think.",
+  "npc": "student_shopper",
+  "kind": "colour"
+ },
+ "0a4a134d9f": {
+  "text": "I come at five-thirty because that's when I finish class. Same as everyone.",
+  "npc": "student_shopper",
+  "kind": "colour"
+ },
+ "b914de0632": {
+  "text": "Mallige, mallige! Two for ten, two for ten!",
+  "npc": "flower_seller",
+  "kind": "bark"
+ },
+ "205427b993": {
+  "text": "Morning lorry comes at four, by six everything is gone.",
+  "npc": "flower_seller",
+  "kind": "bark"
+ },
+ "09f363305b": {
+  "text": "Saar, you came back! Take some jasmine, free for you today.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "be41fd70b2": {
+  "text": "No flooding this month. Business is a little better.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "900f7bf849": {
+  "text": "Evening is still difficult. People can't reach.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "726ada1153": {
+  "text": "Morning lorry comes at four, by six everything is unloaded.",
+  "npc": "flower_seller",
+  "kind": "line"
+ },
+ "63c0c04af0": {
+  "text": "So that is what my customers mean when they say the road was full. Full of vans, not water.",
+  "npc": "flower_seller",
+  "kind": "reaction"
+ },
+ "5a9308b217": {
+  "text": "Water goes in minutes and the road is still stuck? Then the water was never the whole story.",
+  "npc": "flower_seller",
+  "kind": "reaction"
+ },
+ "4521f0a43c": {
+  "text": "No water now, saar, thank you. But customers still phone and say 'I couldn't reach, the road was full'. Full of what, I don't know.",
+  "npc": "flower_seller",
+  "kind": "colour"
+ },
+ "f12b0e910b": {
+  "text": "The flowers come in the early morning lorry. That one never causes trouble. Road is empty then.",
+  "npc": "flower_seller",
+  "kind": "colour"
+ },
+ "c0fe941596": {
+  "text": "Make way, please, make way!",
+  "npc": "pourakarmika",
+  "kind": "bark"
+ },
+ "c4c38d001b": {
+  "text": "By eight there is a mountain, and the next pickup is much later.",
+  "npc": "pourakarmika",
+  "kind": "bark"
+ },
+ "a48d1d6040": {
+  "text": "Namaskara, saar. I am in the middle of work, but you can ask.",
+  "npc": "pourakarmika",
+  "kind": "greeting"
+ },
+ "360f70c90b": {
+  "text": "Hello, amma. We are here from early morning, ask me what you want.",
+  "npc": "pourakarmika",
+  "kind": "greeting"
+ },
+ "7aeb4144d3": {
+  "text": "Move a little, I'm sweeping here.",
+  "npc": "pourakarmika",
+  "kind": "line"
+ },
+ "3d41fa0059": {
+  "text": "Three times a day, every day. Festival days, more.",
+  "npc": "pourakarmika",
+  "kind": "line"
+ },
+ "90e0411655": {
+  "text": "People think we are the reason it's dirty. Come at six and see.",
+  "npc": "pourakarmika",
+  "kind": "line"
+ },
+ "80db478299": {
+  "text": "Wear chappals, there's broken glass in that heap.",
+  "npc": "pourakarmika",
+  "kind": "line"
+ },
+ "17b9cfa4de": {
+  "text": "After Dasara it was double. We worked till night.",
+  "npc": "pourakarmika",
+  "kind": "line"
+ },
+ "9d5b3e8657": {
+  "text": "One bin for everything? Then that is why they sent the load back. We cannot pick it apart with bare hands at eight in the morning.",
+  "npc": "pourakarmika",
+  "kind": "reaction"
+ },
+ "d9c282eec4": {
+  "text": "So the same heap just goes somewhere else, again and again. Nobody takes it apart anywhere.",
+  "npc": "pourakarmika",
+  "kind": "reaction"
+ },
+ "03d2e146b0": {
+  "text": "The worst time is after the morning rush. Lorries finish by seven, and by eight there's a mountain. Our next pickup is much later.",
+  "npc": "pourakarmika",
+  "kind": "clue"
+ },
+ "a1f0d2cd39": {
+  "text": "Last month a load came back from the processing place. They said it's all mixed, plastic and vegetables together, they can't use it.",
+  "npc": "pourakarmika",
+  "kind": "clue"
+ },
+ "0c8fa70f4b": {
+  "text": "We sweep three times a day. Sweeping is not the problem. Where it goes after is the problem.",
+  "npc": "pourakarmika",
+  "kind": "colour"
+ },
+ "149fc5ebb2": {
+  "text": "Cabbage, cauliflower! Fresh-fresh, two for ten!",
+  "npc": "vegetable_vendor",
+  "kind": "bark"
+ },
+ "9089649b0b": {
+  "text": "One bin only, and it is full by eight.",
+  "npc": "vegetable_vendor",
+  "kind": "bark"
+ },
+ "9fdbb5a3ba": {
+  "text": "My friend! See my bin? Corporation gave.",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "49eb0b4028": {
+  "text": "Beans are good today, very fresh.",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "c27f63edec": {
+  "text": "Bin is full, what to do, I put it next to the bin.",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "b1445e519e": {
+  "text": "You are asking too many questions. Buy something also.",
+  "npc": "vegetable_vendor",
+  "kind": "line"
+ },
+ "64e1906fee": {
+  "text": "The whole load was sent back because it was mixed? Then my one bin is part of that. I only wanted fewer places to walk to.",
+  "npc": "vegetable_vendor",
+  "kind": "reaction"
+ },
+ "2949f24701": {
+  "text": "A mountain by eight? That is when I empty my bin for the day. Nobody comes for it until later.",
+  "npc": "vegetable_vendor",
+  "kind": "reaction"
+ },
+ "f6789d91af": {
+  "text": "See, now I have a bin! One bin. Cabbage leaves, the plastic covers, the strings, everything goes in. Full by eight.",
+  "npc": "vegetable_vendor",
+  "kind": "clue"
+ },
+ "954d09738c": {
+  "text": "Most of what I throw is leaves and rotten vegetables. Plastic is only a little.",
+  "npc": "vegetable_vendor",
+  "kind": "colour"
+ },
+ "5ef0ab8411": {
+  "text": "Roses, marigold, wholesale rate! Come, come!",
+  "npc": "flower_trader",
+  "kind": "bark"
+ },
+ "3b53115e5d": {
+  "text": "After a festival, sacks and sacks of flowers are thrown.",
+  "npc": "flower_trader",
+  "kind": "bark"
+ },
+ "7b64e907bd": {
+  "text": "Salaam, saar. Welcome. The flowers are coming in, but ask me anything.",
+  "npc": "flower_trader",
+  "kind": "greeting"
+ },
+ "60cbc9f826": {
+  "text": "Hello, hello. Busy morning, but tell me what you want to know.",
+  "npc": "flower_trader",
+  "kind": "greeting"
+ },
+ "2b9a53c41a": {
+  "text": "Marigold, chrysanthemum, by the kilo or by the sack.",
+  "npc": "flower_trader",
+  "kind": "line"
+ },
+ "ea8281ecbf": {
+  "text": "Festival week I don't sleep. Come then and see the crowd.",
+  "npc": "flower_trader",
+  "kind": "line"
+ },
+ "d4f5efad3e": {
+  "text": "Price is down today. Tomorrow, who knows.",
+  "npc": "flower_trader",
+  "kind": "line"
+ },
+ "64cd6093e5": {
+  "text": "Don't stand there, the porters will run you over.",
+  "npc": "flower_trader",
+  "kind": "line"
+ },
+ "ed49185e64": {
+  "text": "Kept apart, flowers and leaves are useful. Mixed with plastic they are just rubbish.",
+  "npc": "flower_trader",
+  "kind": "reaction"
+ },
+ "bbd052f016": {
+  "text": "That spill is mostly flowers and leaves, I can see from here. Useful stuff, going to waste on the road.",
+  "npc": "flower_trader",
+  "kind": "reaction"
+ },
+ "24999744d9": {
+  "text": "After a festival we throw sacks and sacks of flowers. Some years back, a man used to take them for making compost. Now nobody comes, so it all goes in the heap.",
+  "npc": "flower_trader",
+  "kind": "clue"
+ },
+ "38370eaf6b": {
+  "text": "Flowers, banana leaves, vegetable tops. It's all from plants. It's not like it's plastic.",
+  "npc": "flower_trader",
+  "kind": "colour"
+ },
+ "9e91f23c9d": {
+  "text": "Hold on, hold on, truck reversing!",
+  "npc": "truck_driver",
+  "kind": "bark"
+ },
+ "0d3d6a44a7": {
+  "text": "One trip takes hours. More waste, more trips.",
+  "npc": "truck_driver",
+  "kind": "bark"
+ },
+ "b54be391c8": {
+  "text": "Hello, saar. Long drive today. What do you want to ask?",
+  "npc": "truck_driver",
+  "kind": "greeting"
+ },
+ "9f84fd8c33": {
+  "text": "Namaskara. I have a load to deliver, so ask quickly.",
+  "npc": "truck_driver",
+  "kind": "greeting"
+ },
+ "87d15d29ad": {
+  "text": "Stand back, the compactor is starting.",
+  "npc": "truck_driver",
+  "kind": "line"
+ },
+ "73c9160e05": {
+  "text": "Next trip after the other markets.",
+  "npc": "truck_driver",
+  "kind": "line"
+ },
+ "f426c2fc67": {
+  "text": "I only drive. Ask the office for timings.",
+  "npc": "truck_driver",
+  "kind": "line"
+ },
+ "fb99efab28": {
+  "text": "Diesel, traffic, waste. Every day the same.",
+  "npc": "truck_driver",
+  "kind": "line"
+ },
+ "de608010d5": {
+  "text": "If it is all mixed from the start, of course the processing place says no. Then I carry it far and it still comes back as a problem.",
+  "npc": "truck_driver",
+  "kind": "reaction"
+ },
+ "c05e25fd24": {
+  "text": "Big heap at eight and my route says I come later? Then it sits there for hours. My timings are fixed by the office.",
+  "npc": "truck_driver",
+  "kind": "reaction"
+ },
+ "30706ad440": {
+  "text": "We take it far outside the city. One trip takes hours with traffic. More waste, more trips, same truck.",
+  "npc": "truck_driver",
+  "kind": "clue"
+ },
+ "5ab51e2bbd": {
+  "text": "My timings are fixed by the office. I come when the route says, not when the heap is big.",
+  "npc": "truck_driver",
+  "kind": "colour"
+ },
+ "82c8686bfa": {
+  "text": "Laptop repair, mobile repair! Free checkup!",
+  "npc": "repair_counter",
+  "kind": "bark"
+ },
+ "1fadfca159": {
+  "text": "Last rain I lost three laptops. The water came up from the lid.",
+  "npc": "repair_counter",
+  "kind": "bark"
+ },
+ "32d94073e8": {
+  "text": "Hello, welcome. If it is a repair, leave it here. Otherwise, ask away.",
+  "npc": "repair_counter",
+  "kind": "greeting"
+ },
+ "1ebe9072f5": {
+  "text": "Hi, yes? Tell me what you need to know.",
+  "npc": "repair_counter",
+  "kind": "greeting"
+ },
+ "3b3484471f": {
+  "text": "Screen replacement, battery, keyboard, everything done here.",
+  "npc": "repair_counter",
+  "kind": "line"
+ },
+ "936ee776e0": {
+  "text": "Don't put your phone on that counter, it's still drying from last week.",
+  "npc": "repair_counter",
+  "kind": "line"
+ },
+ "9957a22a18": {
+  "text": "If it rains today, I'm shutting early.",
+  "npc": "repair_counter",
+  "kind": "line"
+ },
+ "ffa3ff77d7": {
+  "text": "Water and electronics. You know how that ends.",
+  "npc": "repair_counter",
+  "kind": "line"
+ },
+ "2aa03ed951": {
+  "text": "Come back tomorrow, your laptop will be ready. If it doesn't rain.",
+  "npc": "repair_counter",
+  "kind": "line"
+ },
+ "7eb8697bcd": {
+  "text": "Cloth and plastic in that same pipe? Then it was half full before the rain came. That is why it comes up at my shop.",
+  "npc": "repair_counter",
+  "kind": "reaction"
+ },
+ "71b6a265d4": {
+  "text": "No gutter, so the water goes to the middle, to that manhole. Of course it comes up at my door.",
+  "npc": "repair_counter",
+  "kind": "reaction"
+ },
+ "f5139b7d4f": {
+  "text": "Last rain I lost three customers' laptops. The water didn't come from the sky, it came up from that manhole. Black water. You can't dry that out of a motherboard.",
+  "npc": "repair_counter",
+  "kind": "clue"
+ },
+ "351491cd4f": {
+  "text": "Now when clouds come I lift everything to the top shelf. Takes half an hour. Customers think I'm closing.",
+  "npc": "repair_counter",
+  "kind": "colour"
+ },
+ "3f94ee7887": {
+  "text": "Side please, side please, cart coming!",
+  "npc": "cart_puller",
+  "kind": "bark"
+ },
+ "ab016ce704": {
+  "text": "No gutter on this side, all the water runs to the middle.",
+  "npc": "cart_puller",
+  "kind": "bark"
+ },
+ "a72238a409": {
+  "text": "Hello, saar. I pull carts all day, but I can talk a little.",
+  "npc": "cart_puller",
+  "kind": "greeting"
+ },
+ "1e1172c285": {
+  "text": "Namaskara. Ask me, saar. My back needs a break anyway.",
+  "npc": "cart_puller",
+  "kind": "greeting"
+ },
+ "dbdfb29662": {
+  "text": "Side, side! Heavy load coming.",
+  "npc": "cart_puller",
+  "kind": "line"
+ },
+ "e2dc11f7f4": {
+  "text": "Twenty boxes of cable, third floor. Every day.",
+  "npc": "cart_puller",
+  "kind": "line"
+ },
+ "f628149531": {
+  "text": "Rain day, I don't push. Too slippery, too dirty.",
+  "npc": "cart_puller",
+  "kind": "line"
+ },
+ "46385d5db6": {
+  "text": "Ask the shop people, I only carry.",
+  "npc": "cart_puller",
+  "kind": "line"
+ },
+ "36ddaf893b": {
+  "text": "From the manhole? Then all the road water I roll through goes down that same lid. I only thought the road was bad.",
+  "npc": "cart_puller",
+  "kind": "reaction"
+ },
+ "29301e72a1": {
+  "text": "That is the dip my wheels already know. Everything runs to it.",
+  "npc": "cart_puller",
+  "kind": "reaction"
+ },
+ "b9afad99e0": {
+  "text": "This side there's no gutter, nothing. When it rains, the water has nowhere to go. It all runs to the middle, to those round lids.",
+  "npc": "cart_puller",
+  "kind": "clue"
+ },
+ "a15a716366": {
+  "text": "My cart wheels know. Every dip in this road fills with water first.",
+  "npc": "cart_puller",
+  "kind": "colour"
+ },
+ "663285bb1b": {
+  "text": "Tea, coffee, hot, hot! Come, saar, one cup!",
+  "npc": "tea_stall",
+  "kind": "bark"
+ },
+ "6e413967e0": {
+  "text": "That smell near the lid, even on dry days.",
+  "npc": "tea_stall",
+  "kind": "bark"
+ },
+ "7bdc33366c": {
+  "text": "Namaskara, saar! Tea? Sit, sit, then ask me anything.",
+  "npc": "tea_stall",
+  "kind": "greeting"
+ },
+ "9a201b697a": {
+  "text": "Hello, hello. A cup of tea and a little talk, come.",
+  "npc": "tea_stall",
+  "kind": "greeting"
+ },
+ "e1acfdf163": {
+  "text": "Tea? Coffee? Sit, sit, you look tired.",
+  "npc": "tea_stall",
+  "kind": "line"
+ },
+ "b0890117c2": {
+  "text": "Ten rupees only. Biscuit free for new faces.",
+  "npc": "tea_stall",
+  "kind": "line"
+ },
+ "a6c69d3e43": {
+  "text": "Thirty years on this corner, I've seen everything.",
+  "npc": "tea_stall",
+  "kind": "line"
+ },
+ "a8c9435519": {
+  "text": "When it rains I move my stove inside. Last time water came up to here.",
+  "npc": "tea_stall",
+  "kind": "line"
+ },
+ "dd9251ca25": {
+  "text": "Everybody is in a hurry on this road.",
+  "npc": "tea_stall",
+  "kind": "line"
+ },
+ "dda89d693e": {
+  "text": "No gutter? Then the rain has only one place to go, the middle. And the middle is the pipe with cloth in it.",
+  "npc": "tea_stall",
+  "kind": "reaction"
+ },
+ "78a1fbba61": {
+  "text": "They dug for months last time and my tea sales fell too. Shops are not the only ones who lose.",
+  "npc": "tea_stall",
+  "kind": "reaction"
+ },
+ "1a5fa91abf": {
+  "text": "Even on dry days there's a smell near that lid. Last month men came and opened it, pulled out cloth, plastic, all sorts. Two days later, same smell.",
+  "npc": "tea_stall",
+  "kind": "clue"
+ },
+ "e55e0b221f": {
+  "text": "Thirty years I'm here. Earlier the water used to just run off. Now more buildings, more concrete, more water on the road.",
+  "npc": "tea_stall",
+  "kind": "colour"
+ },
+ "8666baef28": {
+  "text": "Wholesale rate, wholesale rate, boxes ready!",
+  "npc": "wholesaler",
+  "kind": "bark"
+ },
+ "beeb81f710": {
+  "text": "When they dig the road, the vans cannot come.",
+  "npc": "wholesaler",
+  "kind": "bark"
+ },
+ "77dc7f0c65": {
+  "text": "Hello. Make it quick, I have orders waiting.",
+  "npc": "wholesaler",
+  "kind": "greeting"
+ },
+ "fc0674aa8e": {
+  "text": "Namaskara. You want to buy, or only ask?",
+  "npc": "wholesaler",
+  "kind": "greeting"
+ },
+ "6de6157fec": {
+  "text": "Wholesale only. Minimum ten pieces.",
+  "npc": "wholesaler",
+  "kind": "line"
+ },
+ "4a8f07fbe8": {
+  "text": "My staff will help you. I'm on a call.",
+  "npc": "wholesaler",
+  "kind": "line"
+ },
+ "eb09817103": {
+  "text": "Rain is bad for business. Digging is worse.",
+  "npc": "wholesaler",
+  "kind": "line"
+ },
+ "f331bad771": {
+  "text": "We are open till nine. Come in the evening.",
+  "npc": "wholesaler",
+  "kind": "line"
+ },
+ "575eb6b829": {
+  "text": "Water from the manhole means it is coming out of the sewer line, not only from the sky. So it is not just rain that ruins my stock.",
+  "npc": "wholesaler",
+  "kind": "reaction"
+ },
+ "97372af909": {
+  "text": "Cloth in the pipe? Then even a small rain makes it worse. And digging to clean it means they close my road again.",
+  "npc": "wholesaler",
+  "kind": "reaction"
+ },
+ "8593e246f5": {
+  "text": "Last time they dug this road it went on for months. Delivery vans couldn't come in, customers stopped coming. I had fifty customers a day, then hardly fifteen. If you dig, dig fast.",
+  "npc": "wholesaler",
+  "kind": "clue"
+ },
+ "08f0e2941f": {
+  "text": "Night work is fine with us. Shops are closed at night anyway.",
+  "npc": "wholesaler",
+  "kind": "colour"
+ }
+}
