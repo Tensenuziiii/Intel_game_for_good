@@ -11,6 +11,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Batcher := preload("res://scripts/world/batcher.gd")
 const Models := preload("res://scripts/world/models.gd")
 const Pal := preload("res://scripts/world/palette.gd")
+const FaceRig := preload("res://scripts/world/face_rig.gd")
 
 var spec: Dictionary = {}
 var walk_amount := 0.0      # 0 idle .. 1 walking
@@ -29,6 +30,7 @@ var _body_root: Node3D
 var _base_y := 0.0
 var _rigged := false         # true when this person is a Quaternius rigged model (see _build_rigged)
 var _skel: Skeleton3D
+var _mouth: Node3D          # the face's mouth (opens and closes while the person talks)
 var _anim: AnimationPlayer
 var _anim_now := ""
 var _wave_left := 0.0
@@ -440,6 +442,7 @@ func _build_rigged(s: Dictionary) -> bool:
 	_body_root.add_child(model)
 	Kit.blob_shadow(self, Vector3.ZERO, 0.55, 0.5)
 	_rigged = true
+	_mouth = FaceRig.attach(_skel, s)
 	for c in _skel.get_children():
 		if c is MeshInstance3D:
 			(c as MeshInstance3D).visibility_range_end = RIG_FAR
@@ -504,6 +507,8 @@ func release_action() -> void:
 	_anim_now = ""
 
 func _process_rigged(delta: float) -> void:
+	if _mouth != null:
+		_mouth.scale.y = 1.0 + (absf(sin(_t * 11.0)) * 2.6 if talking else 0.0)
 	if _anim == null or action_lock:
 		return
 	if walk_amount > 0.1:

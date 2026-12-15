@@ -1,5 +1,5 @@
 extends SceneTree
-## The boss fight's rules, checked without playing it: nobody can be hurt while down or standing up, the goonda
+## The boss fight's rules, checked without playing it: nobody can be hurt while down or standing up, the gunda
 ## never swings at someone who is down, every attack is followed by a recovery stop, and the map lists the level.
 ## Run: xvfb-run -a godot --headless --rendering-method gl_compatibility --path game -s res://tests/boss_rules_test.gd
 
@@ -55,7 +55,7 @@ func _initialize() -> void:
 	_step(p, p.grace_time + 0.05)
 	_check(not p.is_invulnerable(), "then he can be hit again")
 
-	# the goonda does not attack someone who is down
+	# the gunda does not attack someone who is down
 	p.take_damage(1, 0.0, true, b.global_position)
 	var attacked := false
 	for i in 300:
@@ -65,7 +65,7 @@ func _initialize() -> void:
 			attacked = true
 		if p.state == p.State.GETTING_UP:
 			break
-	_check(not attacked, "the goonda never started an attack while the player was down")
+	_check(not attacked, "the gunda never started an attack while the player was down")
 
 	# every attack ends in a recovery stop
 	_step(p, 3.0)
@@ -83,10 +83,10 @@ func _initialize() -> void:
 			break
 		if p.is_downed():
 			_step(p, 0.1)
-	_check(saw_attack, "the goonda attacks when the player is standing next to him")
+	_check(saw_attack, "the gunda attacks when the player is standing next to him")
 	_check(saw_recovery, "and stops for a recovery after the attack")
 
-	# the map lists the level after level 1, and passing level 1 opens it
+	# the map lists the level after level 1, and it is open from the start
 	var gs: Node = root.get_node("GameState")
 	var ids: Array = []
 	for lv in gs.society_levels("markets_general"):
@@ -94,11 +94,23 @@ func _initialize() -> void:
 	_check(ids.size() >= 2 and ids[0] == "krm_l1" and ids[1] == "krm_boss", "KR Market lists krm_l1, then krm_boss: %s" % [ids])
 	gs.unlocked_levels.assign(["krm_l1"])
 	gs.best_scores.clear()
-	_check(not gs.is_unlocked("krm_boss"), "the boss level is locked at the start")
-	gs.record_score("krm_l1", 100)
-	_check(gs.is_unlocked("krm_boss"), "passing level 1 unlocks it")
+	_check(gs.is_unlocked("krm_boss"), "the boss level is open without finishing level 1")
 	gs.complete_action_level("krm_boss")
 	_check(gs.best_score("krm_boss") > 0, "beating it marks it cleared")
+
+	# blocking: a guarded hit costs little and never floors a fighter with poise left
+	p.hp = p.max_hp
+	p.poise = p.max_poise
+	p.rotation.y = 0.0
+	p.blocking = true
+	var from: Vector3 = p.global_position + Vector3(0, 0, -1.5)   # in front of him (his front is -Z)
+	var hp0: int = p.hp
+	_check(p.take_damage(14, 30.0, true, from), "a blocked hit is still registered")
+	_check(p.hp == hp0 - 2 and p.state != p.State.FALLEN_INVULNERABLE, "but it costs 2 HP and does not knock him down (HP %d)" % p.hp)
+	var behind: Vector3 = p.global_position + Vector3(0, 0, 1.5)
+	p.hp = p.max_hp
+	p.take_damage(8, 5.0, false, behind)
+	_check(p.hp == p.max_hp - 8, "a hit from behind ignores the block")
 	gs.reset_progress()
 	print("RESULT fails=", _fails)
 	quit(_fails)

@@ -92,7 +92,7 @@ func _ready() -> void:
 	vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_bars.add_child(vs)
 	_bar_boss = HpBar.new()
-	_bar_boss.title = "THE GOONDA"
+	_bar_boss.title = "THE GUNDA"
 	_bar_boss.fill = Color("e0604a")
 	_bar_boss.mirrored = true
 	_bar_boss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -140,7 +140,7 @@ func _ready() -> void:
 	_skip_hint.visible = false
 	_root.add_child(_skip_hint)
 
-	_help = UI.label("WASD move   Shift run   J / left click: punch   K / right click: kick", 17, UI.JASMINE)
+	_help = UI.label("WASD move   Shift run   J / click: punch   K / right click: kick   L / Space: block", 17, UI.JASMINE)
 	_help.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_help.offset_left = -400.0
 	_help.offset_right = 400.0
@@ -195,7 +195,7 @@ func clear_caption() -> void:
 	_cap_box.visible = false
 
 # ---- the VS card --------------------------------------------------------------------------------
-## Split screen, anime face-off style: you on the left, the goonda on the right, a big VS between.
+## Split screen, anime face-off style: you on the left, the gunda on the right, a big VS between.
 ## Returns when the card has left the screen.
 func play_vs(p_look: Dictionary, b_look: Dictionary, p_name: String, b_name: String) -> void:
 	var sz: Vector2 = get_viewport().get_visible_rect().size

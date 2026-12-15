@@ -18,7 +18,6 @@ const UNLOCK_AFTER: Dictionary = {
 	"krm_l3": "krm_l2",
 	"cmr_l1": "krm_l1",
 	"cmr_l2": "cmr_l1",
-	"krm_boss": "krm_l1",
 }
 
 ## Action levels are played, not planned: no clues, no score. They have no JSON file in content/ (the puzzle schema does
@@ -26,7 +25,7 @@ const UNLOCK_AFTER: Dictionary = {
 const ACTION_LEVELS: Dictionary = {
 	"krm_boss": {
 		"id": "krm_boss", "society": "markets_general", "action_level": true,
-		"title": "KR Market: The Goonda Showdown",
+		"title": "KR Market: The Gunda Showdown",
 		"scene": "res://scenes/boss_level.tscn",
 		"blurb": "A bully is harassing the vendors. Stand up to him.",
 		"controls": "WASD move, Shift run, J / left click punch, K / right click kick.",
@@ -70,14 +69,8 @@ func record_score(level_id: String, points: int) -> Array[String]:
 	return newly
 
 func is_unlocked(level_id: String) -> bool:
-	if level_id in unlocked_levels:
-		return true
-	# An action level added after a save was made: unlocked if its prerequisite was already passed.
-	if ACTION_LEVELS.has(level_id):
-		var prev: String = str(UNLOCK_AFTER.get(level_id, ""))
-		var need: int = int(ContentDB.get_level(prev).get("scoring", {}).get("unlock_next_at", 0))
-		return prev != "" and need > 0 and best_score(prev) >= need
-	return false
+	# Action levels are always open: you can go straight to the fight without finishing level 1.
+	return level_id in unlocked_levels or ACTION_LEVELS.has(level_id)
 
 func best_score(level_id: String) -> int:
 	return int(best_scores.get(level_id, 0))

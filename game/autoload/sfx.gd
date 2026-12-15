@@ -457,6 +457,8 @@ static func voice_key(text: String) -> String:
 
 ## The clip for exactly this line, or null.
 func voice_stream(text: String) -> AudioStream:
+	if not CITIZEN_VOICES:
+		return null
 	var key: String = voice_key(text)
 	if _voice_cache.has(key):
 		return _voice_cache[key]
@@ -466,6 +468,10 @@ func voice_stream(text: String) -> AudioStream:
 		st = load(path) as AudioStream
 	_voice_cache[key] = st
 	return st
+
+## Switched off: the generated citizen voices sounded too obviously synthetic. The clips are still in assets/audio/voices;
+## set this to true to bring them back (the dialogue card and the street barks both go through voice_stream).
+const CITIZEN_VOICES := false
 
 func has_voice(text: String) -> bool:
 	return voice_stream(text) != null
