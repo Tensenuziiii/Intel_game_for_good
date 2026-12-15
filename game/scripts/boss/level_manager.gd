@@ -19,6 +19,8 @@ const Lines := preload("res://scripts/boss/boss_lines.gd")
 
 const MAP_SCENE := "res://scenes/map_screen.tscn"
 const LEVEL_ID := "krm_boss"
+## The police car parks along the lane's north side, so the three men are walked to its door and not through it.
+const CAR_Z: float = -1.7
 const ARENA := Rect2(3.0, -2.4, 14.0, 4.8)       # x, z, width, depth (the lane between the stalls)
 
 enum Phase { INTRO, VS_CARD, COUNTDOWN, FIGHT, VICTORY, DEFEAT }
@@ -128,7 +130,7 @@ func _build_actors() -> void:
 		o.visible = false
 	car = PoliceCar.new()
 	add_child(car)
-	car.position = Vector3(-24.0, 0.0, 0.0)
+	car.position = Vector3(-24.0, 0.0, CAR_Z)
 	car.rotation.y = PI                              # the car's front is -X; turned to face +X
 	car.visible = false
 
@@ -190,7 +192,7 @@ func _run() -> void:
 		await _wait(0.45)
 	phase = Phase.VS_CARD
 	cam.cut_to(Vector3(2.0, 2.4, 5.0), Vector3(9.5, 1.2, 0.0), 62.0)
-	await hud.play_vs({"model": "male_adventurer"}, {"model": "male_punk"}, "YOU", "THE GOONDA")
+	await hud.play_vs({"model": "male_adventurer"}, {"model": "male_punk"}, "YOU", "THE GUNDA")
 	phase = Phase.COUNTDOWN
 	_fix_stage_for_fight()
 	hud.show_bars(true)
@@ -211,7 +213,7 @@ func _intro() -> void:
 	cam.move_to(Vector3(2.5, 2.6, 3.4), Vector3(8.5, 1.2, 0.0), 3.2)
 	await _wait(3.2)
 	if _skip: return
-	# 2. the goonda walks in with two lackeys
+	# 2. the gunda walks in with two lackeys
 	cam.cut_to(Vector3(12.5, 1.7, -2.0), Vector3(3.0, 1.4, 0.0), 55.0)
 	boss.cs_play("Walk", 1.0, true)
 	for l in lackeys:
@@ -226,7 +228,7 @@ func _intro() -> void:
 	for l in lackeys:
 		_anim(l, "Idle_Neutral")
 	boss.cs_face(player.global_position)
-	_say("The Goonda", "boss_1", 3.0)
+	_say("The Gunda", "boss_1", 3.0)
 	await _wait(3.1)
 	if _skip: return
 	# 3. a vendor pleads
@@ -246,7 +248,7 @@ func _intro() -> void:
 	await _wait(2.1)
 	if _skip: return
 	# 5. the lackeys lunge; you put them both down
-	_say("The Goonda", "boss_2", 1.4)
+	_say("The Gunda", "boss_2", 1.4)
 	await _wait(1.0)
 	if _skip: return
 	cam.cut_to(Vector3(6.0, 2.6, 4.2), Vector3(7.4, 1.0, 0.0), 58.0)
@@ -279,10 +281,10 @@ func _intro() -> void:
 	await _wait(1.3)
 	if _skip: return
 	player.cs_play("Idle_Neutral")
-	# 6. the goonda steps up
+	# 6. the gunda steps up
 	cam.cut_to(Vector3(5.0, 1.5, -1.8), Vector3(9.4, 1.7, 0.0), 48.0)
 	boss.cs_face(player.global_position)
-	_say("The Goonda", "boss_3", 2.6)
+	_say("The Gunda", "boss_3", 2.6)
 	cam.move_to(Vector3(6.0, 1.6, -1.2), Vector3(9.4, 1.7, 0.0), 2.6)
 	await _wait(2.8)
 
@@ -344,7 +346,7 @@ func _victory_cutscene() -> void:
 	if not _skip:
 		# the police arrive, sirens on
 		car.visible = true
-		car.position = Vector3(-24.0, 0.0, 0.0)
+		car.position = Vector3(-24.0, 0.0, CAR_Z)
 		car.set_flashing(true)
 		cam.cut_to(Vector3(-4.0, 2.4, 5.5), Vector3(2.0, 1.0, 0.0), 58.0)
 		_tween().tween_property(car, "position:x", 0.5, 3.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -352,11 +354,11 @@ func _victory_cutscene() -> void:
 	if not _skip:
 		for o in officers:
 			o.visible = true
-			o.position = Vector3(0.5, 0.0, 1.4 if o == officers[0] else -1.4)
+			o.position = Vector3(0.5, 0.0, 1.0 if o == officers[0] else 1.7)
 			_anim(o, "Walk")
 		_say("Officer", "officer_1", 2.0)
 		_move_to(officers[0], Vector3(bp.x - 1.1, 0.0, bp.z + 0.8), 3.0)
-		_move_to(officers[1], Vector3(4.5, 0.0, 0.2), 2.4)
+		_move_to(officers[1], Vector3(4.5, 0.0, 0.6), 2.4)
 		cam.move_to(Vector3(3.0, 2.3, 4.6), Vector3(6.0, 0.9, 0.0), 3.0)
 		await _wait(3.1)
 	if not _skip:
@@ -369,18 +371,26 @@ func _victory_cutscene() -> void:
 		var group: Array = [boss, lackeys[0], lackeys[1]]
 		boss.cs_play("Walk", 0.8, true)
 		boss.clamp_arena = false
-		_tween().tween_property(boss, "position", Vector3(1.3, 0.0, 0.5), 3.0)
-		boss.cs_face(Vector3(1.3, 0.0, 0.5))
+		_move_to(boss, Vector3(1.0, 0.0, -0.3), 3.0)
 		for i in 2:
 			var l: Node3D = lackeys[i]
 			_anim(l, "Walk", 0.8)
-			_move_to(l, Vector3(1.3, 0.0, -0.5 + float(i)), 3.0)
-		_move_to(officers[0], Vector3(1.8, 0.0, 1.4), 3.0)
-		_move_to(officers[1], Vector3(1.8, 0.0, -1.4), 3.0)
-		cam.move_to(Vector3(4.0, 2.2, 4.6), Vector3(2.0, 1.0, 0.0), 3.0)
+			_move_to(l, Vector3(-0.3 if i == 0 else 2.3, 0.0, -0.3), 3.0)
+		_move_to(officers[0], Vector3(0.5, 0.0, 0.7), 3.0)
+		_move_to(officers[1], Vector3(1.7, 0.0, 0.7), 3.0)
+		cam.move_to(Vector3(4.0, 2.2, 4.6), Vector3(1.0, 1.0, -0.8), 3.0)
 		await _wait(3.1)
+		# in through the car's side door, one after another (they stop at the door, they never pass through the body)
+		for i in group.size():
+			var g: Node3D = group[i] as Node3D
+			var dest: Vector3 = Vector3(g.position.x, 0.0, -0.95)
+			_move_to(g, dest, 0.5)
+		await _wait(0.7)
 		for g in group:
 			(g as Node3D).visible = false
+		for o in officers:
+			_anim(o, "Idle_Neutral")
+		await _wait(0.6)
 		for o in officers:
 			o.visible = false
 	if not _skip:

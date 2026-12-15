@@ -46,6 +46,7 @@ var person                                # the rigged Person that is drawn (unt
 var state: int = State.IDLE
 var enabled: bool = false                 # false = frozen (cutscenes, before FIGHT!, after the end)
 var cutscene: bool = false                # true = the level manager moves and animates this fighter; the state machine sleeps
+var blocking: bool = false                # guard up: hits from the front are mostly absorbed (see take_damage)
 var clamp_arena: bool = true              # false while the fighter walks in from outside the arena
 
 var _state_t: float = 0.0                 # seconds spent in the current state
@@ -90,6 +91,23 @@ func is_dead() -> bool:
 func take_damage(amount: int, poise_damage: float, knockdown: bool, from_pos: Vector3) -> bool:
 	if is_invulnerable():
 		return false
+	if blocking and _guards_against(from_pos):
+		# a guarded hit: a sliver of damage, half the poise damage, and it can never knock the fighter down
+		# unless the guard breaks (poise runs out)
+		amount = int(ceil(float(amount) * 0.15))
+		poise_damage *= 0.5
+		knockdown = false
+		Sfx.play("click", -9.0, 0.7)
+		hp = maxi(0, hp - amount)
+		hp_changed.emit(hp, max_hp)
+		if hp <= 0:
+			_die()
+			return true
+		poise -= poise_damage
+		if poise <= 0.0:
+			blocking = false
+			_fall(from_pos)
+		return true
 	hp = maxi(0, hp - amount)
 	hp_changed.emit(hp, max_hp)
 	if hp <= 0:
@@ -105,6 +123,16 @@ func take_damage(amount: int, poise_damage: float, knockdown: bool, from_pos: Ve
 			person.play_action("HitRecieve", 1.4)
 		Sfx.play("hit", -10.0, randf_range(0.9, 1.1))
 	return true
+
+## True if a hit coming from `from_pos` is in front of this fighter (within 100 degrees of where he faces).
+func _guards_against(from_pos: Vector3) -> bool:
+	var to: Vector3 = from_pos - global_position
+	to.y = 0.0
+	if to.length() < 0.05:
+		return true
+	var fwd: Vector3 = -global_transform.basis.z
+	fwd.y = 0.0
+	return fwd.normalized().dot(to.normalized()) > cos(deg_to_rad(100.0))
 
 # ---- state machine ------------------------------------------------------------------------------
 func _set_state(s: int) -> void:
@@ -209,6 +237,7 @@ func _do_hit() -> void:
 
 # ---- falling, getting up, dying -----------------------------------------------------------------
 func _fall(from_pos: Vector3) -> void:
+	blocking = false
 	_attack = {}
 	_set_state(State.FALLEN_INVULNERABLE)
 	poise = max_poise
@@ -232,6 +261,7 @@ func _finish_getting_up() -> void:
 	_set_state(State.IDLE)
 
 func _die() -> void:
+	blocking = false
 	_attack = {}
 	_set_state(State.DEAD)
 	_loco_now = ""

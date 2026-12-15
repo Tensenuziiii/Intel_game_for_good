@@ -1,5 +1,5 @@
 extends "res://scripts/boss/combat_character.gd"
-## The goonda. A readable, fair melee AI:
+## The gunda. A readable, fair melee AI:
 ##   approach (CHASE) -> swing (ATTACK) -> stand still for a moment (RECOVERY_STOP) -> think again (IDLE) ...
 ## After every attack he STOPS, so the player always gets a window to hit back.
 ## He never swings at someone who is down or just standing up: he backs off and waits instead
@@ -14,7 +14,7 @@ var _think_wait: float = 0.6        # a short hesitation before each decision
 var _last_was_swing: bool = false
 
 func _init() -> void:
-	display_name = "The Goonda"
+	display_name = "The Gunda"
 	max_hp = 120
 	walk_speed = 2.7
 	run_speed = 4.4

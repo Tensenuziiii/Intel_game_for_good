@@ -1,7 +1,8 @@
 extends "res://scripts/boss/combat_character.gd"
 ## The player in the boss fight. The fighter always faces the boss; W moves toward him, S away,
 ## A / D circle around. Shift runs. J or left click: punch. K or right click: kick (slower, harder).
-## An attack pressed a moment early is remembered, so mashing works.
+## Hold L, Space or middle mouse to block: hits from the front barely hurt and cannot knock you down, but each one
+## wears down your guard, and if it breaks you fall. An attack pressed a moment early is remembered, so mashing works.
 
 const LIGHT_L: Dictionary = {"anim": "Punch_Left", "anim_speed": 1.7, "windup": 0.13, "total": 0.30, "recovery": 0.16,
 	"damage": 6, "poise": 9.0, "range": 2.0, "knockdown": false, "lunge": 0.5}
@@ -48,6 +49,17 @@ func _think(delta: float) -> void:
 	if target != null:
 		face_point(target.global_position, delta, 14.0)
 	var dir: Vector3 = _input_dir()
+	var guard: bool = Input.is_key_pressed(KEY_L) or Input.is_key_pressed(KEY_SPACE) \
+		or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)
+	if guard != blocking:
+		blocking = guard
+		_loco_now = ""
+	if blocking:
+		_queued = ""
+		_move(dir, walk_speed * 0.45, delta)             # slow while guarding
+		_set_state(State.IDLE)
+		_play_loop("Idle_Sword", 1.0)                    # arms up
+		return
 	var running: bool = Input.is_key_pressed(KEY_SHIFT)
 	_move(dir, run_speed if running else walk_speed, delta)
 	_set_state(State.CHASE if dir.length() > 0.1 else State.IDLE)
