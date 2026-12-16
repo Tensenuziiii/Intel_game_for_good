@@ -1,7 +1,7 @@
 # The game (Godot)
 
 **Engine:** Godot **4.8-stable** (official build, GDScript). Renderer: **Forward+** on PC (SSAO and the quality tiers need it); falls back to OpenGL/Compatibility if Vulkan is missing. For a slower GPU start with `--rendering-method mobile` (no SSAO, otherwise the same look).
-The world art and all sound are made by code (primitives, flat colours, generated audio). The one exception is the front title panel, which uses the MIT-licensed widgets of godot-liquid-ui and the Bungee font (SIL OFL); see `assets/CREDITS_liquid_ui.md`.
+The streets, the campus and most props are built by code (primitives, flat colours) and by our own Blender scripts in `tools/blender/`. The people are Quaternius CC0 models (`assets/characters/`, used unchanged). Rain, footsteps and speech blips are made by code; the optional voice clips come from `tools/make_voices.py` (`docs/audio.md`). The front title panel uses the MIT-licensed widgets of godot-liquid-ui and the Bungee font (SIL OFL); see `assets/CREDITS_liquid_ui.md`. Every asset is listed in `docs/ASSET_LICENSES.md`.
 
 ## Run it
 
@@ -52,6 +52,15 @@ godot --path game --rendering-method gl_compatibility -s res://tests/hint_test.g
 godot --path game --rendering-method gl_compatibility -s res://tests/vehicle_test.gd -- cmr_l2
 # the conversation screen shows the same 3D character as the street, and the player is the Male Adventurer
 godot --path game --rendering-method gl_compatibility -s res://tests/portrait_test.gd -- krm_l1
+# show-a-clue, the Observation Lens, before/after street changes; the solution cutscene; the 24-hour preview
+godot --path game --rendering-method gl_compatibility -s res://tests/mechanics_test.gd -- krm_l1
+godot --path game --rendering-method gl_compatibility -s res://tests/cutscene_test.gd -- krm_l1
+godot --path game --rendering-method gl_compatibility -s res://tests/ripple_test.gd
+# campus: doors, the walk onto the field, people inside furniture, the camera in tight spots
+godot --path game --rendering-method gl_compatibility -s res://tests/campus_check.gd -- cmr_l1
+# boss fight rules (no level argument) and the title panel
+godot --path game --rendering-method gl_compatibility -s res://tests/boss_rules_test.gd
+godot --path game -s res://tests/title_test.gd
 ```
 
 ## Performance notes
