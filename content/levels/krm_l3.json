@@ -1,6 +1,12 @@
 {
   "id": "krm_l3",
   "society": "markets_general",
+  "flow": "field_days",
+  "field_days": {
+    "days": 3,
+    "units_per_slot": 2,
+    "briefing": "A ward volunteer meets you before sunrise: \"By eight o'clock there is a mountain of waste here and nobody agrees why. Come early, look around for a few days, and see for yourself. I will not tell you what to look at.\""
+  },
   "title": "KR Market: seventy tonnes a day",
   "intro_text": "Early morning at KR Market, before the city wakes up. Lorries, sacks, flowers by the tonne. By the time the sun is up, the market has already made a mountain of something.",
   "hidden_problem": {
@@ -27,7 +33,9 @@
         {
           "id": "s2",
           "text": "Last month a load came back from the processing place. They said it's all mixed, plastic and vegetables together, they can't use it.",
-          "reveals_clue": "clue_mixed_rejected"
+          "reveals_clue": "clue_mixed_rejected",
+          "min_trust": 45,
+          "unlocked_by": "clue_heap_spills"
         },
         {
           "id": "s3",
@@ -66,7 +74,22 @@
           "says": "So the same heap just goes somewhere else, again and again. Nobody takes it apart anywhere.",
           "reveals_clue": "link_heap_just_travels"
         }
-      ]
+      ],
+      "schedule": {
+        "evening": {
+          "absent": true
+        },
+        "default": {
+          "x": 6.9,
+          "z": -2.2,
+          "face_x": 9.0,
+          "face_z": -4.5
+        }
+      },
+      "trust": {
+        "start": 25,
+        "stake": "She is afraid of being blamed for the heap."
+      }
     },
     {
       "id": "vegetable_vendor",
@@ -114,7 +137,22 @@
           "says": "A mountain by eight? That is when I empty my bin for the day. Nobody comes for it until later.",
           "reveals_clue": "link_when_i_throw"
         }
-      ]
+      ],
+      "schedule": {
+        "evening": {
+          "absent": true
+        },
+        "default": {
+          "x": 23.0,
+          "z": 4.8,
+          "face_x": 23.0,
+          "face_z": 1.5
+        }
+      },
+      "trust": {
+        "start": 50,
+        "stake": "He is proud of his new bin."
+      }
     },
     {
       "id": "flower_trader",
@@ -162,7 +200,22 @@
           "says": "That spill is mostly flowers and leaves, I can see from here. Useful stuff, going to waste on the road.",
           "reveals_clue": "link_useful_waste_on_road"
         }
-      ]
+      ],
+      "schedule": {
+        "noon": {
+          "absent": true
+        },
+        "default": {
+          "x": -4.0,
+          "z": 15.2,
+          "face_x": -4.0,
+          "face_z": 9.0
+        }
+      },
+      "trust": {
+        "start": 40,
+        "stake": "She does not want to be seen as the source of the waste."
+      }
     },
     {
       "id": "truck_driver",
@@ -177,6 +230,12 @@
         {
           "id": "s2",
           "text": "My timings are fixed by the office. I come when the route says, not when the heap is big."
+        },
+        {
+          "id": "s_night_rumour",
+          "text": "Some people say the heap is only because vendors dump their waste on the road at night. I have not seen that. I only see the heap in the morning.",
+          "reveals_clue": "clue_rumour_night_dumping",
+          "rumour": true
         }
       ],
       "will_not_say": [
@@ -210,7 +269,22 @@
           "says": "Big heap at eight and my route says I come later? Then it sits there for hours. My timings are fixed by the office.",
           "reveals_clue": "link_heap_waits_for_my_truck"
         }
-      ]
+      ],
+      "schedule": {
+        "default": {
+          "absent": true
+        },
+        "noon": {
+          "x": 13.4,
+          "z": -1.6,
+          "face_x": 18.5,
+          "face_z": -2.0
+        }
+      },
+      "trust": {
+        "start": 40,
+        "stake": "He is tired of long trips for the same waste."
+      }
     }
   ],
   "events": [
@@ -221,7 +295,14 @@
         "seconds": 90
       },
       "effect": "waste_heap_spills_onto_road",
-      "reveals_clue": "clue_heap_spills"
+      "reveals_clue": "clue_heap_spills",
+      "day": 2,
+      "slot": "morning",
+      "near": {
+        "x": 9.0,
+        "z": -3.0,
+        "radius": 14.0
+      }
     },
     {
       "id": "drizzle_at_heap",
@@ -230,7 +311,14 @@
         "seconds": 200
       },
       "effect": "water_pools_at_heap",
-      "reveals_clue": "clue_heap_near_drain"
+      "reveals_clue": "clue_heap_near_drain",
+      "day": 3,
+      "slot": "noon",
+      "near": {
+        "x": 9.0,
+        "z": -3.0,
+        "radius": 20.0
+      }
     }
   ],
   "diagnosis": {
@@ -306,7 +394,30 @@
           }
         ]
       }
-    }
+    },
+    "chain_links": [
+      {
+        "from": "clue_one_bin",
+        "to": "clue_mixed_rejected",
+        "why": "One bin means wet and dry go in together, and the processing unit sends the load back."
+      },
+      {
+        "from": "clue_wet_waste_useful",
+        "to": "clue_mixed_rejected",
+        "why": "The wet waste could have been useful, but mixing it spoils that."
+      },
+      {
+        "from": "clue_mixed_rejected",
+        "to": "clue_heap_after_rush",
+        "why": "With no way to use the mixed waste, it just piles up after the rush."
+      },
+      {
+        "from": "clue_heap_after_rush",
+        "to": "clue_heap_spills",
+        "why": "The big heap builds hours before a pickup, and then it spills."
+      }
+    ],
+    "max_checks": 6
   },
   "solution": {
     "budget": 9,
@@ -320,17 +431,35 @@
       {
         "id": "two_bin_system",
         "label": "Two bins at every stall: wet and dry",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "vendors": -3,
+          "workers": 6,
+          "officials": -2
+        },
+        "aftermath": "Two bins reached the stalls, one for wet and one for dry. After a few weeks of reminders, most vendors used them."
       },
       {
         "id": "onsite_wet_processing",
         "label": "Wet-waste unit on site (compost or biogas)",
-        "cost": 4
+        "cost": 4,
+        "effects": {
+          "vendors": 2,
+          "workers": 4,
+          "officials": -6
+        },
+        "aftermath": "A small unit in the back yard turned the wet waste into compost. The processing place no longer sent loads back."
       },
       {
         "id": "pickup_after_rush",
         "label": "Move a pickup to right after the morning rush",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "vendors": 4,
+          "workers": -2,
+          "officials": -2
+        },
+        "aftermath": "A pickup right after the morning rush meant the heap never got the chance to grow."
       },
       {
         "id": "more_trucks",
@@ -343,7 +472,13 @@
           "relief": 0.5,
           "relief_until": 12,
           "rebound": 0.3
-        }
+        },
+        "effects": {
+          "vendors": 0,
+          "workers": 2,
+          "officials": -8
+        },
+        "aftermath": "More trucks came. They carried the same mixed waste far out of the city, again and again, and the heap came back each morning."
       },
       {
         "id": "fine_vendors",
@@ -356,7 +491,13 @@
           "relief": 0.25,
           "relief_until": 12,
           "rebound": 0.25
-        }
+        },
+        "effects": {
+          "vendors": -12,
+          "workers": 0,
+          "officials": 1
+        },
+        "aftermath": "Vendors were fined for littering. They kept the waste out of sight for a while, and then it turned up again somewhere else."
       },
       {
         "id": "burn_waste",
@@ -369,7 +510,13 @@
           "relief": 0.55,
           "relief_until": 14,
           "rebound": 0.4
-        }
+        },
+        "effects": {
+          "vendors": 0,
+          "workers": -5,
+          "officials": -4
+        },
+        "aftermath": "Some of the waste was burned. The smoke drifted across the market, and the sanitation workers were the first to complain."
       },
       {
         "id": "extra_sweepers",
@@ -382,7 +529,13 @@
           "relief": 0.3,
           "relief_until": 12,
           "rebound": 0.2
-        }
+        },
+        "effects": {
+          "vendors": 1,
+          "workers": 2,
+          "officials": -4
+        },
+        "aftermath": "More sweepers cleaned the road. It looked better for an hour each time, and the heap behind them stayed."
       }
     ],
     "requirements": [
@@ -521,6 +674,66 @@
         "card": "pickup_after_rush",
         "says": "A later pickup would help, but I do not think it would reach the heap from there."
       }
+    ],
+    "stress_limit": 74,
+    "shocks": [
+      {
+        "id": "festival_morning",
+        "label": "A festival-morning rush",
+        "hour": 8,
+        "tests": "How the collection point and the road cope with the biggest morning of the year.",
+        "zone_mult": {
+          "collection_point": 1.41,
+          "main_road": 1.18
+        },
+        "held_text": "On the festival morning the waste went where it should and the road stayed clear.",
+        "broke_text": "On the festival morning the heap grew over the collection point and spilled onto the road."
+      },
+      {
+        "id": "truck_breakdown",
+        "label": "The truck breaks down",
+        "hour": 9,
+        "tests": "What happens when the morning pickup does not come.",
+        "zone_mult": {
+          "collection_point": 2.33,
+          "main_road": 1.14,
+          "back_yard": 2.5
+        },
+        "held_text": "When the truck broke down the market coped: the wet waste was dealt with on the spot.",
+        "broke_text": "When the truck broke down the heap kept growing and nothing could take it away."
+      },
+      {
+        "id": "festival_evening",
+        "label": "The evening after a festival",
+        "hour": 18,
+        "tests": "How the stalls cope with the evening clear-up of a festival day.",
+        "zone_mult": {
+          "stalls": 2.5,
+          "collection_point": 2.5
+        },
+        "held_text": "After the festival the stalls cleared up with two bins and a pickup, and the evening stayed clean.",
+        "broke_text": "After the festival the stalls threw everything into one bin and the collection point filled again."
+      }
+    ],
+    "stakeholders": [
+      {
+        "id": "vendors",
+        "label": "Vendors",
+        "floor": 35,
+        "low_text": "Many vendors felt the plan was done to them, and the bins went unused."
+      },
+      {
+        "id": "workers",
+        "label": "Sanitation workers",
+        "floor": 35,
+        "low_text": "The sanitation workers felt they were given more work for the same pay."
+      },
+      {
+        "id": "officials",
+        "label": "Ward officials",
+        "floor": 35,
+        "low_text": "The ward officials grumbled about the cost, and the next budget was cut."
+      }
     ]
   },
   "scoring": {
@@ -631,6 +844,102 @@
       "label": "Water pooling around the heap",
       "note": "In the drizzle, water pooled around the heap and carried scraps along the kerb.",
       "reveals_tag": "tag_heap_water"
+    }
+  ],
+  "ward_meeting": {
+    "intro": "The ward meeting is tonight. You have ten minutes to explain your plan. Three people will each ask you one question. Answer by pointing to what you found; the room trusts what you saw and confirmed, and hearsay does not impress anyone.",
+    "members": [
+      {
+        "id": "councillor",
+        "name": "Councillor Revathi",
+        "role": "the ward councillor",
+        "persona": "A busy, practical councillor who wants the heap gone quickly and does not want a plan that needs new machinery.",
+        "question": "More trucks would clear the heap faster. Why spend on anything else?",
+        "expects": [
+          "clue_long_haul",
+          "clue_mixed_rejected"
+        ],
+        "replies": {
+          "strong": "So the trucks just carry mixed waste far away, again and again. Then more trucks only means more of the same. I take the point.",
+          "weak": "Someone told you that. I would want to see the trips for myself.",
+          "hearsay": "Everyone has a view on the heap. A view is not evidence.",
+          "none": "You have not said why trucks are not enough. I am still waiting."
+        }
+      },
+      {
+        "id": "vendor_leader",
+        "name": "Mr. Nagaraj",
+        "role": "the head of the vendors' association",
+        "persona": "A protective, plain-spoken man who does not want his members blamed or given extra work.",
+        "question": "My members already work from dawn. Why should they sort their waste?",
+        "expects": [
+          "clue_one_bin",
+          "clue_mixed_rejected"
+        ],
+        "replies": {
+          "strong": "One bin for everything, and the load comes back. So it is the lack of a second bin, not carelessness. With two bins and a pickup, my members can live with that.",
+          "weak": "One vendor said so. I will ask the others before I agree.",
+          "hearsay": "That is what people say about vendors. It is not fair without proof.",
+          "none": "You have not told me why it should be us. That does not help me."
+        }
+      },
+      {
+        "id": "worker_rep",
+        "name": "Ms. Shanthi",
+        "role": "a sanitation worker who speaks for the workers",
+        "persona": "A sanitation worker who has done the morning shift for years and wants plans that do not just add to the workload.",
+        "question": "Will this give us more work for the same pay?",
+        "expects": [
+          "clue_heap_after_rush",
+          "clue_heap_spills"
+        ],
+        "replies": {
+          "strong": "The heap builds after the rush and then spills. A pickup then, and sorting at the stall, means we stop clearing it at the worst time. That could be less work, not more.",
+          "weak": "One of us said so. I would like to hear it from more people.",
+          "hearsay": "I have heard that too. It does not tell me it will help us.",
+          "none": "That did not answer me. Will it be more work or not?"
+        }
+      }
+    ]
+  },
+  "epilogue": {
+    "good": "A year on, the market waste is mostly sorted at the stall, the wet waste is turned into compost at the back, and the heap after the morning rush is gone. The trucks make fewer trips. Nobody calls it solved, but the mountain at eight o'clock is no longer there.",
+    "mixed": "A year on, parts of the waste problem have eased and parts have not. The cause was only partly dealt with, so on a heavy morning the heap still builds.",
+    "bad": "A year on, little has changed. The money went on things that did not reach the cause, and by eight in the morning the mountain is back."
+  },
+  "patterns": [
+    {
+      "id": "pattern_follow_the_waste",
+      "label": "Follow the waste to the end",
+      "text": "To understand a waste problem, follow the waste to where it ends up, not only where it is dropped.",
+      "earned_by": {
+        "kind": "chain_complete"
+      }
+    },
+    {
+      "id": "pattern_more_of_the_same",
+      "label": "More of the same is not a fix",
+      "text": "If the thing you add does exactly what failed before, you will get more of the same.",
+      "earned_by": {
+        "kind": "decoy_patched"
+      }
+    },
+    {
+      "id": "pattern_ask_who_does_the_work",
+      "label": "Ask who does the work",
+      "text": "The people who do the work every day know what a plan will really cost them.",
+      "earned_by": {
+        "kind": "strong_answers",
+        "min": 2
+      }
+    },
+    {
+      "id": "pattern_sort_at_the_source",
+      "label": "Sort at the source",
+      "text": "It is far cheaper to keep two things apart at the start than to separate them later.",
+      "earned_by": {
+        "kind": "stakeholders_ok"
+      }
     }
   ]
 }

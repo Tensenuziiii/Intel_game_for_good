@@ -1,6 +1,12 @@
 {
   "id": "cmr_l1",
   "society": "it",
+  "flow": "field_days",
+  "field_days": {
+    "days": 3,
+    "units_per_slot": 2,
+    "briefing": "A faculty member meets you at the gate: \"Everyone at CMR agrees something goes wrong around the bell, but nobody agrees what. Spend a few days on campus, look at when things happen, and see for yourself. I will not tell you what to look at.\""
+  },
   "title": "Period change at the campus hub",
   "intro_text": "A weekday morning inside CMR Institute of Technology. The bell is about to ring, the library is quiet, the labs are busy and the cafeteria is getting ready. Nobody will tell you what is wrong, so talk to people, inspect the notice board, the library terminal and the lab bench (press E), and keep your eyes open.",
   "hidden_problem": {
@@ -22,7 +28,9 @@
         {
           "id": "s1",
           "text": "Every block rings the same bell. Period three ends at ten fifty for everyone, and then all of them come out at once.",
-          "reveals_clue": "clue_same_bell_all_blocks"
+          "reveals_clue": "clue_same_bell_all_blocks",
+          "min_trust": 40,
+          "unlocked_by": "clue_bell_crush"
         },
         {
           "id": "s2",
@@ -66,7 +74,22 @@
           "says": "One counter for the whole break, and the bell sends everyone there together. I never saw those as one problem.",
           "reveals_clue": "link_bell_to_counter"
         }
-      ]
+      ],
+      "schedule": {
+        "evening": {
+          "absent": true
+        },
+        "default": {
+          "x": -15.0,
+          "z": -6.3,
+          "face_x": -15.0,
+          "face_z": -3.0
+        }
+      },
+      "trust": {
+        "start": 30,
+        "stake": "He is afraid of being blamed for the timetable."
+      }
     },
     {
       "id": "librarian",
@@ -120,7 +143,22 @@
           "says": "One bell for every block? Then of course my silent hour turns into a packed hour.",
           "reveals_clue": "link_silent_then_packed_bell"
         }
-      ]
+      ],
+      "schedule": {
+        "noon": {
+          "absent": true
+        },
+        "default": {
+          "x": -5.8,
+          "z": 6.0,
+          "face_x": -5.8,
+          "face_z": 3.0
+        }
+      },
+      "trust": {
+        "start": 45,
+        "stake": "She wants the library to stay a quiet place."
+      }
     },
     {
       "id": "lab_assistant",
@@ -138,6 +176,12 @@
         {
           "id": "s3",
           "text": "We have a lot of old strips in the e-waste bin. People keep swapping them around."
+        },
+        {
+          "id": "s_laptops_rumour",
+          "text": "Some students say the Wi-Fi is slow only because too many laptops are charging in the library. I have not seen that.",
+          "reveals_clue": "clue_rumour_laptops",
+          "rumour": true
         }
       ],
       "will_not_say": [
@@ -173,7 +217,22 @@
           "says": "Submissions and lunch in the same short window? Then it is the same ten minutes for everything.",
           "reveals_clue": "link_same_ten_minutes"
         }
-      ]
+      ],
+      "schedule": {
+        "noon": {
+          "absent": true
+        },
+        "default": {
+          "x": 8.0,
+          "z": -6.3,
+          "face_x": 8.0,
+          "face_z": -3.0
+        }
+      },
+      "trust": {
+        "start": 40,
+        "stake": "He does not want the lab blamed for the slow network."
+      }
     },
     {
       "id": "student_coordinator",
@@ -227,7 +286,22 @@
           "says": "That pulse is the same crowd that fills my queue ten minutes later.",
           "reveals_clue": "link_pulse_to_queue"
         }
-      ]
+      ],
+      "schedule": {
+        "morning": {
+          "absent": true
+        },
+        "default": {
+          "x": 18.0,
+          "z": 6.0,
+          "face_x": 18.0,
+          "face_z": 3.0
+        }
+      },
+      "trust": {
+        "start": 45,
+        "stake": "She is tired of complaints that nobody acts on."
+      }
     }
   ],
   "events": [
@@ -238,7 +312,14 @@
         "seconds": 75
       },
       "effect": "period_bell_crush",
-      "reveals_clue": "clue_bell_crush"
+      "reveals_clue": "clue_bell_crush",
+      "day": 2,
+      "slot": "morning",
+      "near": {
+        "x": -12.0,
+        "z": -4.0,
+        "radius": 14.0
+      }
     },
     {
       "id": "lunch_rush",
@@ -247,7 +328,14 @@
         "seconds": 150
       },
       "effect": "lunch_rush_overflow",
-      "reveals_clue": "clue_lunch_overflow"
+      "reveals_clue": "clue_lunch_overflow",
+      "day": 2,
+      "slot": "noon",
+      "near": {
+        "x": 17.0,
+        "z": -5.0,
+        "radius": 16.0
+      }
     }
   ],
   "diagnosis": {
@@ -323,7 +411,30 @@
           }
         ]
       }
-    }
+    },
+    "chain_links": [
+      {
+        "from": "clue_same_bell_all_blocks",
+        "to": "clue_bell_crush",
+        "why": "One bell for every block sends everyone out at the same minute."
+      },
+      {
+        "from": "clue_one_staircase",
+        "to": "clue_bell_crush",
+        "why": "All the blocks share one staircase, so the crush forms there."
+      },
+      {
+        "from": "clue_bell_crush",
+        "to": "clue_portal_jam_after_bell",
+        "why": "The same students then all log in at once."
+      },
+      {
+        "from": "clue_bell_crush",
+        "to": "clue_lunch_overflow",
+        "why": "Lunch lands on top of the same window."
+      }
+    ],
+    "max_checks": 6
   },
   "solution": {
     "budget": 8,
@@ -337,17 +448,35 @@
       {
         "id": "stagger_timetable",
         "label": "Stagger the bells by block, with a gap between each",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "students": 4,
+          "faculty": -6,
+          "admin": -2
+        },
+        "aftermath": "The bells were staggered by block, ten minutes apart. The staircase stopped being a crush."
       },
       {
         "id": "campus_access_points",
         "label": "Add access points and spread the logins in the library and labs",
-        "cost": 3
+        "cost": 3,
+        "effects": {
+          "students": 6,
+          "faculty": 3,
+          "admin": -4
+        },
+        "aftermath": "New access points spread the logins around the library. The portal kept up after the bell."
       },
       {
         "id": "second_food_counter",
         "label": "Open a second food counter with sorting bins",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "students": 7,
+          "faculty": 0,
+          "admin": -3
+        },
+        "aftermath": "A second counter opened at lunch. The queue split in two and the courtyard stayed clear."
       },
       {
         "id": "ban_laptops_cafeteria",
@@ -360,7 +489,13 @@
           "relief": 0.3,
           "relief_until": 13,
           "rebound": 0.15
-        }
+        },
+        "effects": {
+          "students": -10,
+          "faculty": 0,
+          "admin": 0
+        },
+        "aftermath": "Laptops were banned in the cafeteria. Nothing changed for the queue or the network, and students were annoyed."
       },
       {
         "id": "corridor_fines",
@@ -373,7 +508,13 @@
           "relief": 0.25,
           "relief_until": 12,
           "rebound": 0.2
-        }
+        },
+        "effects": {
+          "students": -12,
+          "faculty": 2,
+          "admin": 1
+        },
+        "aftermath": "Fines for crowding the corridor changed nothing about the one staircase. Students were angry and still late."
       },
       {
         "id": "diesel_generators",
@@ -386,7 +527,13 @@
           "relief": 0.4,
           "relief_until": 14,
           "rebound": 0.25
-        }
+        },
+        "effects": {
+          "students": 0,
+          "faculty": -2,
+          "admin": -8
+        },
+        "aftermath": "Diesel generators were installed for the labs. They were loud and expensive, and the overload came from the same sockets at the same hour."
       }
     ],
     "requirements": [
@@ -527,6 +674,65 @@
         "card": "second_food_counter",
         "says": "Another counter is a nice idea, but I think not at that spot."
       }
+    ],
+    "stress_limit": 83,
+    "shocks": [
+      {
+        "id": "exam_day",
+        "label": "An exam-day changeover",
+        "hour": 11,
+        "tests": "How the corridor and the library cope when every block changes over at once.",
+        "zone_mult": {
+          "academic_corridor": 2.14,
+          "central_library": 2.5
+        },
+        "held_text": "On the exam day the changeover was spread out, and the corridor and the library coped.",
+        "broke_text": "On the exam day everyone changed over at once: the corridor jammed and the portal slowed to a crawl."
+      },
+      {
+        "id": "submission_deadline",
+        "label": "A submission deadline",
+        "hour": 15,
+        "tests": "What happens when all the labs submit work at the same time.",
+        "zone_mult": {
+          "makerspace_lab": 1.08,
+          "central_library": 2.5
+        },
+        "held_text": "On the deadline day the labs and the network held, because the load was spread.",
+        "broke_text": "On the deadline day the labs and the portal were overloaded together."
+      },
+      {
+        "id": "fest_lunch",
+        "label": "A fest-day lunch",
+        "hour": 13,
+        "tests": "How the cafeteria copes when twice as many people want lunch.",
+        "zone_mult": {
+          "cafeteria_courtyard": 1.95,
+          "academic_corridor": 2.5
+        },
+        "held_text": "On the fest day lunch moved: the counters shared the queue and the courtyard stayed clear.",
+        "broke_text": "On the fest day one counter served everyone, the queue spilled across the courtyard and the bins overflowed."
+      }
+    ],
+    "stakeholders": [
+      {
+        "id": "students",
+        "label": "Students",
+        "floor": 35,
+        "low_text": "Students saw little change between classes and went on arriving late and stressed."
+      },
+      {
+        "id": "faculty",
+        "label": "Faculty",
+        "floor": 35,
+        "low_text": "Faculty felt the new schedule was imposed on them without their say."
+      },
+      {
+        "id": "admin",
+        "label": "Administration",
+        "floor": 35,
+        "low_text": "The administration grumbled about the cost, and the next budget was cut."
+      }
     ]
   },
   "scoring": {
@@ -664,6 +870,102 @@
       "label": "Crowd pulse to the counter",
       "note": "At lunch the crowd pulse reached the one open counter and the queue wrapped round the courtyard.",
       "reveals_tag": "tag_lunch_flow"
+    }
+  ],
+  "ward_meeting": {
+    "intro": "The college review meeting is tonight. You have ten minutes to explain your plan. Three people will each ask you one question. Answer by pointing to what you found; the room trusts what you saw and confirmed, and hearsay does not impress anyone.",
+    "members": [
+      {
+        "id": "principal",
+        "name": "Dr. Rao",
+        "role": "the principal",
+        "persona": "A careful principal who wants the bell problem fixed without upsetting the timetable more than needed.",
+        "question": "Why change the timetable when it has worked for years?",
+        "expects": [
+          "clue_same_bell_all_blocks",
+          "clue_bell_crush"
+        ],
+        "replies": {
+          "strong": "One bell for everyone sends all of them out at once. Then staggering it addresses the cause, not a symptom. I can take that to the board.",
+          "weak": "Someone told you that. I would like to see the crush for myself.",
+          "hearsay": "Everyone has a theory about the bell. A theory is not evidence.",
+          "none": "You have not said why the timetable is the problem. I am still waiting."
+        }
+      },
+      {
+        "id": "dean",
+        "name": "Prof. Anita",
+        "role": "the dean of academics",
+        "persona": "A dean who cares about classes starting on time and is wary of any change to the schedule.",
+        "question": "My faculty will have to change how they teach. Why should they?",
+        "expects": [
+          "clue_one_staircase",
+          "clue_bell_crush"
+        ],
+        "replies": {
+          "strong": "So the one staircase is the choke, and staggering moves the crowd. If the change is small for the faculty, I can ask them to accept it.",
+          "weak": "One person said so. I will ask the faculty before I agree.",
+          "hearsay": "That is what people say about the timetable. It is not fair without proof.",
+          "none": "You have not told me why it should be my faculty. That does not help me."
+        }
+      },
+      {
+        "id": "student_rep",
+        "name": "Pooja",
+        "role": "the student council representative",
+        "persona": "A third-year student who is tired of arriving late and wants plans that actually reach the queue and the network.",
+        "question": "Will this stop us being late and stressed, or is it another plan on paper?",
+        "expects": [
+          "clue_portal_jam_after_bell",
+          "clue_lunch_overflow"
+        ],
+        "replies": {
+          "strong": "The portal and lunch both land after the bell. So spreading the bell could ease both. That is the first thing that sounds like it.",
+          "weak": "One student said so. I would like to hear it from more people.",
+          "hearsay": "I have heard that too. It does not tell me it will work.",
+          "none": "That did not answer me. Will we still be late?"
+        }
+      }
+    ]
+  },
+  "epilogue": {
+    "good": "A year on, the staircase between classes is calm, the portal keeps up after the bell and the lunch queue splits across two counters. Nobody calls it solved, but being late and stressed is no longer the first thing students mention.",
+    "mixed": "A year on, parts of the changeover have eased and parts have not. The cause was only partly dealt with, so on a heavy day everyone still ends up in the same place at once.",
+    "bad": "A year on, little has changed. The money went on things that did not reach the cause, and the bell still sends everyone out at once."
+  },
+  "patterns": [
+    {
+      "id": "pattern_one_bell",
+      "label": "Look at what happens at the same time",
+      "text": "When many things fail together, look for the one moment they all share.",
+      "earned_by": {
+        "kind": "chain_complete"
+      }
+    },
+    {
+      "id": "pattern_fix_the_peak",
+      "label": "Spread the peak, do not fight it",
+      "text": "Rules and fines against a crowd do little. Moving the moment the crowd forms does a lot.",
+      "earned_by": {
+        "kind": "decoy_patched"
+      }
+    },
+    {
+      "id": "pattern_ask_the_students",
+      "label": "Ask the people in the queue",
+      "text": "The people in the queue know exactly where it forms and why.",
+      "earned_by": {
+        "kind": "strong_answers",
+        "min": 2
+      }
+    },
+    {
+      "id": "pattern_small_change_big_effect",
+      "label": "A small change can ease many things",
+      "text": "One change to timing can ease a staircase, a network and a queue at once.",
+      "earned_by": {
+        "kind": "stakeholders_ok"
+      }
     }
   ]
 }

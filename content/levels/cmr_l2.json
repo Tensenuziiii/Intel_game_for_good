@@ -1,6 +1,12 @@
 {
   "id": "cmr_l2",
   "society": "it",
+  "flow": "field_days",
+  "field_days": {
+    "days": 3,
+    "units_per_slot": 2,
+    "briefing": "The estate officer meets you at the gate: \"Every summer the taps run dry at lunch, and everyone blames something different. Spend a few days on campus, watch where the water goes, and see for yourself. I will not tell you what to look at.\""
+  },
   "title": "The dry tap",
   "intro_text": "Inside CMR Institute of Technology, a hot day in summer. It is almost lunch. The canteen is getting ready for hundreds of students, and the campus is quieter than it should be. Nobody will tell you what is wrong, so talk to people and keep your eyes open.",
   "hidden_problem": {
@@ -68,7 +74,22 @@
           "says": "All that rain going out of the gate, and I wash vessels with tanker water. Strange, no?",
           "reveals_clue": "link_rain_leaves_by_gate"
         }
-      ]
+      ],
+      "schedule": {
+        "evening": {
+          "absent": true
+        },
+        "default": {
+          "x": 9.0,
+          "z": 6.7,
+          "face_x": 9.0,
+          "face_z": 3.0
+        }
+      },
+      "trust": {
+        "start": 45,
+        "stake": "She is worried about feeding the students."
+      }
     },
     {
       "id": "maintenance_supervisor",
@@ -78,7 +99,9 @@
         {
           "id": "s1",
           "text": "Our borewell used to run two hours without a break. Now the pump sucks air after twenty minutes. We deepened it twice before. It gave water for a while and then went dry again.",
-          "reveals_clue": "clue_borewell_dropping"
+          "reveals_clue": "clue_borewell_dropping",
+          "min_trust": 45,
+          "unlocked_by": "clue_taps_dry_at_noon"
         },
         {
           "id": "s2",
@@ -123,7 +146,22 @@
           "says": "If the rain all leaves by the gate, nothing goes back into the ground for my borewell. I never looked at where the water goes after it rains.",
           "reveals_clue": "link_rain_never_returns"
         }
-      ]
+      ],
+      "schedule": {
+        "noon": {
+          "absent": true
+        },
+        "default": {
+          "x": -9.0,
+          "z": -6.7,
+          "face_x": -9.0,
+          "face_z": -3.0
+        }
+      },
+      "trust": {
+        "start": 30,
+        "stake": "He is afraid of being blamed for the failing borewell."
+      }
     },
     {
       "id": "hostel_student",
@@ -142,6 +180,12 @@
         {
           "id": "s3",
           "text": "My friends in other colleges say it is the same there. Everyone is buying water now."
+        },
+        {
+          "id": "s_new_block_rumour",
+          "text": "People in the hostel say the borewell is dry because the new block uses too much water. I do not know. I only know the taps run dry.",
+          "reveals_clue": "clue_rumour_new_block",
+          "rumour": true
         }
       ],
       "will_not_say": [
@@ -177,7 +221,22 @@
           "says": "That is the water we queue for in the afternoon, running down to the drain.",
           "reveals_clue": "link_queue_for_what_spills"
         }
-      ]
+      ],
+      "schedule": {
+        "morning": {
+          "absent": true
+        },
+        "default": {
+          "x": -4.0,
+          "z": -6.2,
+          "face_x": -4.0,
+          "face_z": -3.0
+        }
+      },
+      "trust": {
+        "start": 45,
+        "stake": "He is tired of showers that run dry."
+      }
     }
   ],
   "events": [
@@ -188,7 +247,14 @@
         "seconds": 100
       },
       "effect": "tanker_at_canteen",
-      "reveals_clue": "clue_taps_dry_at_noon"
+      "reveals_clue": "clue_taps_dry_at_noon",
+      "day": 2,
+      "slot": "noon",
+      "near": {
+        "x": 9.0,
+        "z": 3.0,
+        "radius": 16.0
+      }
     }
   ],
   "diagnosis": {
@@ -263,7 +329,25 @@
           }
         ]
       }
-    }
+    },
+    "chain_links": [
+      {
+        "from": "clue_rain_runs_off",
+        "to": "clue_borewell_dropping",
+        "why": "Rain runs off instead of going into the ground, so the borewell is never refilled."
+      },
+      {
+        "from": "clue_borewell_dropping",
+        "to": "clue_tanker_dependence",
+        "why": "With the borewell failing, the campus relies on tankers."
+      },
+      {
+        "from": "clue_tanker_dependence",
+        "to": "clue_taps_dry_at_noon",
+        "why": "The tanker comes every other morning, so the taps run dry at lunch."
+      }
+    ],
+    "max_checks": 6
   },
   "solution": {
     "budget": 8,
@@ -277,17 +361,35 @@
       {
         "id": "recharge_pits",
         "label": "Rainwater recharge pits and roof pipes that feed the borewell",
-        "cost": 3
+        "cost": 3,
+        "effects": {
+          "students": 3,
+          "canteen": 0,
+          "estate": -5
+        },
+        "aftermath": "Recharge pits in the courtyard caught the rain. In the next monsoon the water went into the ground instead of the drain."
       },
       {
         "id": "fix_leaks_meter",
         "label": "Fix leaking taps and tank valves, and fit water meters",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "students": 2,
+          "canteen": 2,
+          "estate": -3
+        },
+        "aftermath": "The leaking hostel tank was fixed and a meter added. The morning overflow stopped, and the campus could see where its water went."
       },
       {
         "id": "reuse_wash_water",
         "label": "Treat canteen and lab wash-water and reuse it for toilets and gardens",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "students": 1,
+          "canteen": -3,
+          "estate": -2
+        },
+        "aftermath": "The canteen's wash-water was treated and reused for cleaning. It stopped running to the drain."
       },
       {
         "id": "deeper_borewell",
@@ -300,7 +402,13 @@
           "relief": 0.55,
           "relief_until": 15,
           "rebound": 0.35
-        }
+        },
+        "effects": {
+          "students": 0,
+          "canteen": 0,
+          "estate": -10
+        },
+        "aftermath": "The borewell was drilled deeper. For one summer it helped, then it dropped again, because nothing was refilling the ground."
       },
       {
         "id": "bigger_tank",
@@ -313,7 +421,13 @@
           "relief": 0.35,
           "relief_until": 13,
           "rebound": 0.2
-        }
+        },
+        "effects": {
+          "students": 0,
+          "canteen": 0,
+          "estate": -6
+        },
+        "aftermath": "A bigger tank was built. It could hold more, but there was still not enough to put in it."
       },
       {
         "id": "more_tankers",
@@ -326,7 +440,13 @@
           "relief": 0.5,
           "relief_until": 13,
           "rebound": 0.3
-        }
+        },
+        "effects": {
+          "students": 2,
+          "canteen": 2,
+          "estate": -10
+        },
+        "aftermath": "More tankers came. The campus paid more every month and was still dependent on the same trucks."
       },
       {
         "id": "save_water_posters",
@@ -339,7 +459,13 @@
           "relief": 0.1,
           "relief_until": 11,
           "rebound": 0.1
-        }
+        },
+        "effects": {
+          "students": -3,
+          "canteen": 0,
+          "estate": -1
+        },
+        "aftermath": "Save-water posters went up. Students agreed with them and the taps still ran dry at lunch."
       }
     ],
     "requirements": [
@@ -474,6 +600,65 @@
         "card": "reuse_wash_water",
         "says": "Using water twice sounds clever, but I doubt it would help over there."
       }
+    ],
+    "stress_limit": 89,
+    "shocks": [
+      {
+        "id": "heat_wave",
+        "label": "A heat wave",
+        "hour": 12,
+        "tests": "How the water supply copes when everyone uses more at midday.",
+        "zone_mult": {
+          "borewell": 1.23,
+          "water_tank": 2.5
+        },
+        "held_text": "In the heat wave the campus coped: the borewell had been refilled and less water was wasted.",
+        "broke_text": "In the heat wave the borewell ran dry within minutes and the tank was empty by the second day."
+      },
+      {
+        "id": "tanker_strike",
+        "label": "A tanker strike",
+        "hour": 13,
+        "tests": "What happens when the tanker does not come.",
+        "zone_mult": {
+          "canteen": 2.5,
+          "water_tank": 2.34
+        },
+        "held_text": "When the tanker did not come, the canteen still had water, because less was wasted and the ground was refilling.",
+        "broke_text": "When the tanker did not come, the taps ran dry at lunch and the canteen had to stop cooking."
+      },
+      {
+        "id": "exam_week_evening",
+        "label": "Exam-week evenings",
+        "hour": 18,
+        "tests": "How the hostel supply copes when everyone is in and using water in the evening.",
+        "zone_mult": {
+          "borewell": 1.08,
+          "water_tank": 2.5
+        },
+        "held_text": "During exam week the hostel had water in the evenings.",
+        "broke_text": "During exam week the hostel ran dry in the evenings and the tankers could not keep up."
+      }
+    ],
+    "stakeholders": [
+      {
+        "id": "students",
+        "label": "Students",
+        "floor": 35,
+        "low_text": "Students still found the taps dry and lost patience with the campus."
+      },
+      {
+        "id": "canteen",
+        "label": "Canteen staff",
+        "floor": 35,
+        "low_text": "The canteen staff felt the new rules made their work harder."
+      },
+      {
+        "id": "estate",
+        "label": "Estate office",
+        "floor": 35,
+        "low_text": "The estate office grumbled about the cost, and the next budget was cut."
+      }
     ]
   },
   "scoring": {
@@ -589,6 +774,102 @@
       "label": "Tank water running to the drain",
       "note": "Water from the hostel tank overflow was running along the kerb to the gate drain.",
       "reveals_tag": "tag_tank_overflow"
+    }
+  ],
+  "ward_meeting": {
+    "intro": "The campus review meeting is tonight. You have ten minutes to explain your plan. Three people will each ask you one question. Answer by pointing to what you found; the room trusts what you saw and confirmed, and hearsay does not impress anyone.",
+    "members": [
+      {
+        "id": "principal",
+        "name": "Dr. Rao",
+        "role": "the principal",
+        "persona": "A careful principal who has been told many times that a deeper borewell will fix the water.",
+        "question": "A deeper borewell is the usual answer. Why would you do something else?",
+        "expects": [
+          "clue_borewell_dropping",
+          "clue_rain_runs_off"
+        ],
+        "replies": {
+          "strong": "So the borewell is dropping because nothing refills it. Then drilling deeper only delays it. I can take that to the board.",
+          "weak": "Someone told you that. I would want the pump records before I agree.",
+          "hearsay": "Everyone has an answer about the water. An answer is not evidence.",
+          "none": "You have not said why a deeper borewell is not enough. I am still waiting."
+        }
+      },
+      {
+        "id": "estate_officer",
+        "name": "Mr. Prasad",
+        "role": "the head of the estate office",
+        "persona": "A practical estate officer who pays for tankers every month and does not want to spend on something that does not work.",
+        "question": "Pits and meters cost money. Why should the estate pay for them?",
+        "expects": [
+          "clue_tanker_dependence",
+          "clue_taps_dry_at_noon"
+        ],
+        "replies": {
+          "strong": "So the tankers cost us every month and still the taps run dry at lunch. If the pits and the meter cut that, they pay for themselves. I will look at it.",
+          "weak": "One person said so. I would want the tanker bills before I agree.",
+          "hearsay": "That is what people say about the estate. It is not fair without proof.",
+          "none": "You have not told me why it should be the estate. That does not help me."
+        }
+      },
+      {
+        "id": "student_rep",
+        "name": "Karthik",
+        "role": "a hostel student who speaks for the students",
+        "persona": "A third-year hostel student who is tired of dry taps and wants plans that actually reach the water.",
+        "question": "Will we still have dry taps at lunch, or is this another plan on paper?",
+        "expects": [
+          "clue_taps_dry_at_noon",
+          "clue_tank_overflows"
+        ],
+        "replies": {
+          "strong": "Water wasted in the morning, and none at lunch. If this stops the waste and refills the ground, that could be the first thing that works.",
+          "weak": "One student said so. I would like to hear it from more people.",
+          "hearsay": "I have heard that too. It does not tell me it will work.",
+          "none": "That did not answer me. Will the taps still run dry?"
+        }
+      }
+    ]
+  },
+  "epilogue": {
+    "good": "A year on, the rain now goes into the ground in the courtyard, the leaks are fixed, the canteen reuses its wash-water and the tankers come less often. Nobody calls it solved, but dry taps at lunch are no longer the first thing people say about the campus.",
+    "mixed": "A year on, parts of the water problem have eased and parts have not. The cause was only partly dealt with, so in a hot spell the taps still run dry.",
+    "bad": "A year on, little has changed. The money went on things that did not reach the cause, and the taps still run dry at lunch."
+  },
+  "patterns": [
+    {
+      "id": "pattern_follow_the_water",
+      "label": "Follow the water",
+      "text": "To understand a water problem, follow the water from where it comes to where it goes, not only where it runs out.",
+      "earned_by": {
+        "kind": "chain_complete"
+      }
+    },
+    {
+      "id": "pattern_deeper_is_not_more",
+      "label": "Deeper is not more",
+      "text": "Taking more from the same place does not give you more. Ask what refills it.",
+      "earned_by": {
+        "kind": "decoy_patched"
+      }
+    },
+    {
+      "id": "pattern_ask_the_pump",
+      "label": "Ask the person at the pump",
+      "text": "The people who run the system see how it fails. Listen to them, and check what they say.",
+      "earned_by": {
+        "kind": "strong_answers",
+        "min": 2
+      }
+    },
+    {
+      "id": "pattern_save_before_you_buy",
+      "label": "Stop the waste before you buy more",
+      "text": "Fixing what is wasted is cheaper than finding more of what you waste.",
+      "earned_by": {
+        "kind": "stakeholders_ok"
+      }
     }
   ]
 }

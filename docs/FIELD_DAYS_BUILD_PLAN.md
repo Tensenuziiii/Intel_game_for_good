@@ -18,7 +18,16 @@
 | 5 Scoring, results and progress | **Done** on krm_l1 (see the notes below) |
 | 6 The ward meeting | **Done** on krm_l1 (see the notes below) |
 | 7 Aftermath and carried patterns | **Done** on krm_l1, except equippable lenses (see the notes below) |
-| 8 Port the other levels and polish | Not started |
+| 8 Port the other levels and polish | **Done** for the four levels in the menu (see the notes below); `cmr_l3` and the boss level keep their own flows |
+
+**Iteration 8 notes (the other levels):**
+- Ported to Field Days: `krm_l2` (the jam that stayed), `krm_l3` (seventy tonnes a day), `cmr_l1` (the campus hub) and `cmr_l2` (the dry tap). Each has its own schedules, a wary citizen with a gated fact, a rumour, slot-timed events, a 3 or 4 link chain, three shocks, three stakeholder groups, a ward meeting, aftermath texts, an epilogue and four patterns, all written from that level's own story. How to do it: `docs/FIELD_DAYS_CONTENT_GUIDE.md`.
+- The shock numbers were tuned with the stress test itself. On every Field Days level (krm_l1 to cmr_l2): the root-cause plan holds all three shocks and keeps every group content; a plan of decoys, and no plan, break all three; and one root-cause card alone holds at most one.
+- Patterns now carry from level to level: two earned give one more check on the board (up to two). Patterns have different ids on each level.
+- **Left in their own flows on purpose:** `cmr_l3` (the teammate's hands-on repair level: it has its own design and its own bench), the KR Market boss level, and `spr_l1` (not in the menu).
+- New test `game/tests/fd_level_test.gd` plays any ported level from its own data (schedules, trust gate, event window, board, stress test, meeting, score, unlock, epilogue). All four pass; the classic `flow_test`, `mechanics_test` and `hint_test` still pass on every level; all 183 service tests pass.
+- Not done: no one has played these levels, so schedules, positions, the wording of questions and replies, and the pace (2 units a slot) are untested by people. The cmr_l1 events sit on the street; a player inside a room when a bell rings still sees the aftermath on leaving. Fine tuning of numbers is for playtests.
+- The level title "KR Market after the rain" is kept: the story really does start after the first rain.
 
 **Iteration 7 notes (aftermath and carried patterns):**
 - **Months later:** the results screen has a "Months later..." button (Field Days only). It opens an epilogue built in plain code from the level file and what the player did (`game/scripts/logic/aftermath.gd`): what became of each card placed, how each shock went (held or broke), which groups were not content, and a closing "a year later" paragraph (good, mixed or bad). Nothing is written by a model.
@@ -76,7 +85,7 @@
 - If the three days run out and the player has not collected the required clues, they are offered a fresh start.
 - Hints in this flow say where or when to be, never who holds a clue.
 - Tests: `fd_flow_test.gd` (a full Field Days run of krm_l1, 35 checks), more checks in `logic_test.gd`. `flow_test.gd` and `hint_test.gd` now force the classic flow on purpose (`FlowMode.force_classic`) so they keep covering it.
-- Known: the level title is still "KR Market after the rain", which sits oddly with a drizzle on day 2. Hitesh to retitle in iteration 8.
+- The level title "KR Market after the rain" is kept (the story starts after the first rain).
 - Not done yet (as planned): trust and "show a clue" openings (iteration 2), clue states and the evidence board (iteration 3).
 
 **Iteration 3 notes (done before iteration 2, at the team's request):**

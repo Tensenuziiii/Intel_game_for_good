@@ -1,6 +1,12 @@
 {
   "id": "krm_l2",
   "society": "markets_general",
+  "flow": "field_days",
+  "field_days": {
+    "days": 3,
+    "units_per_slot": 2,
+    "briefing": "A ward volunteer meets you at the gate: \"The drains are fixed, people say, and yet at six every evening the horns start again. Everyone has a different reason. Spend a few days here, look at the evenings, and see for yourself. I will not tell you what to look at.\""
+  },
   "title": "KR Market: the jam that stayed",
   "intro_text": "A few weeks later, back at KR Market. The street looks cleaner and people nod at you. But at six in the evening the horns start again, right on time.",
   "hidden_problem": {
@@ -32,6 +38,12 @@
         {
           "id": "s3",
           "text": "Always I'm stuck behind some big vehicle. Can't see what's in front."
+        },
+        {
+          "id": "s_stalls_rumour",
+          "text": "At the stand they say the jam is only because the stalls spill out onto the road. I do not know. I only ever see the vans in the lane.",
+          "reveals_clue": "clue_rumour_stalls",
+          "rumour": true
         }
       ],
       "will_not_say": [
@@ -67,7 +79,22 @@
           "says": "Closed parking means scooters on the road edge, na. That is why even without a van only one lane is left.",
           "reveals_clue": "link_scooters_take_the_lane"
         }
-      ]
+      ],
+      "schedule": {
+        "morning": {
+          "absent": true
+        },
+        "default": {
+          "x": 13.0,
+          "z": 1.5,
+          "face_x": 19.0,
+          "face_z": 0.0
+        }
+      },
+      "trust": {
+        "start": 30,
+        "stake": "He is tired of being blamed for the jam."
+      }
     },
     {
       "id": "tempo_driver",
@@ -77,7 +104,9 @@
         {
           "id": "s1",
           "text": "Where should I stop? There is no place for vehicles like mine. I stop on the road, the boys unload, twenty minutes, then I go.",
-          "reveals_clue": "clue_no_loading_bay"
+          "reveals_clue": "clue_no_loading_bay",
+          "min_trust": 50,
+          "unlocked_by": "clue_lane_blocked"
         },
         {
           "id": "s2",
@@ -121,7 +150,25 @@
           "says": "Jam on a dry day also? Then it is not only the weather. When I stop to unload at six, the whole line behind me stops.",
           "reveals_clue": "link_dry_day_jam_is_us"
         }
-      ]
+      ],
+      "schedule": {
+        "morning": {
+          "absent": true
+        },
+        "noon": {
+          "absent": true
+        },
+        "evening": {
+          "x": 20.5,
+          "z": -2.7,
+          "face_x": 17.5,
+          "face_z": -2.4
+        }
+      },
+      "trust": {
+        "start": 35,
+        "stake": "He is afraid of being fined for stopping in the lane."
+      }
     },
     {
       "id": "student_shopper",
@@ -174,7 +221,22 @@
           "says": "Yes, that is my bus stop. The van stops, my scooter and the others squeeze past, and the road becomes one lane.",
           "reveals_clue": "link_van_plus_scooters"
         }
-      ]
+      ],
+      "schedule": {
+        "morning": {
+          "absent": true
+        },
+        "default": {
+          "x": 0.5,
+          "z": 5.6,
+          "face_x": 0.5,
+          "face_z": 0.0
+        }
+      },
+      "trust": {
+        "start": 45,
+        "stake": "She is embarrassed that she parks on the road too."
+      }
     },
     {
       "id": "flower_seller",
@@ -221,7 +283,22 @@
           "says": "Water goes in minutes and the road is still stuck? Then the water was never the whole story.",
           "reveals_clue": "link_water_was_not_the_story"
         }
-      ]
+      ],
+      "schedule": {
+        "evening": {
+          "absent": true
+        },
+        "default": {
+          "x": -4.0,
+          "z": 15.2,
+          "face_x": -4.0,
+          "face_z": 9.0
+        }
+      },
+      "trust": {
+        "start": 45,
+        "stake": "She is worried the evening trade will not come back."
+      }
     }
   ],
   "events": [
@@ -232,7 +309,14 @@
         "seconds": 75
       },
       "effect": "lane_blocked_by_unloading",
-      "reveals_clue": "clue_lane_blocked"
+      "reveals_clue": "clue_lane_blocked",
+      "day": 2,
+      "slot": "evening",
+      "near": {
+        "x": 13.0,
+        "z": 0.0,
+        "radius": 14.0
+      }
     },
     {
       "id": "drizzle_drains_fast",
@@ -241,7 +325,14 @@
         "seconds": 160
       },
       "effect": "rain_drains_quickly",
-      "reveals_clue": "clue_drains_working"
+      "reveals_clue": "clue_drains_working",
+      "day": 2,
+      "slot": "noon",
+      "near": {
+        "x": 0.0,
+        "z": 0.0,
+        "radius": 26.0
+      }
     }
   ],
   "diagnosis": {
@@ -317,7 +408,30 @@
           }
         ]
       }
-    }
+    },
+    "chain_links": [
+      {
+        "from": "clue_no_loading_bay",
+        "to": "clue_unload_at_peak",
+        "why": "With nowhere to unload, vans arrive and unload at the evening peak."
+      },
+      {
+        "from": "clue_unload_at_peak",
+        "to": "clue_lane_blocked",
+        "why": "Unloading in the lane at six blocks it."
+      },
+      {
+        "from": "clue_parking_closed",
+        "to": "clue_lane_blocked",
+        "why": "Closed parking puts two-wheelers on the road edge as well."
+      },
+      {
+        "from": "clue_lane_blocked",
+        "to": "clue_jam_when_dry",
+        "why": "A blocked lane jams the road even without rain."
+      }
+    ],
+    "max_checks": 6
   },
   "solution": {
     "budget": 8,
@@ -331,17 +445,35 @@
       {
         "id": "loading_bay",
         "label": "Mark an off-road loading bay for goods vehicles",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "goods_drivers": 8,
+          "shoppers": 3,
+          "officials": -2
+        },
+        "aftermath": "A loading bay opened on the service lane. Vans began to unload there, off the main road."
       },
       {
         "id": "unloading_window",
         "label": "Fixed unloading hours outside the evening rush",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "goods_drivers": -3,
+          "shoppers": 4,
+          "officials": -2
+        },
+        "aftermath": "A fixed unloading window on the main road moved the deliveries away from the six o'clock peak."
       },
       {
         "id": "reopen_parking",
         "label": "Reopen the market parking, fairly priced and signposted",
-        "cost": 3
+        "cost": 3,
+        "effects": {
+          "goods_drivers": 1,
+          "shoppers": 8,
+          "officials": -3
+        },
+        "aftermath": "The parking reopened. Shoppers' two-wheelers went into it and the road edge was clear again."
       },
       {
         "id": "clear_drains",
@@ -354,7 +486,13 @@
           "relief": 0.15,
           "relief_until": 12,
           "rebound": 0.1
-        }
+        },
+        "effects": {
+          "goods_drivers": 0,
+          "shoppers": 0,
+          "officials": -2
+        },
+        "aftermath": "More drains were cleared. They were already working, and the jam stayed exactly as it was."
       },
       {
         "id": "ban_goods_vehicles",
@@ -367,7 +505,13 @@
           "relief": 0.55,
           "relief_until": 15,
           "rebound": 0.4
-        }
+        },
+        "effects": {
+          "goods_drivers": -15,
+          "shoppers": -3,
+          "officials": -1
+        },
+        "aftermath": "Goods vehicles were banned in the afternoon. The vendors had less stock, and the vans simply came at night and in the early morning."
       },
       {
         "id": "widen_road",
@@ -380,7 +524,13 @@
           "relief": 0.4,
           "relief_until": 14,
           "rebound": 0.3
-        }
+        },
+        "effects": {
+          "goods_drivers": 1,
+          "shoppers": 2,
+          "officials": -12
+        },
+        "aftermath": "The road was widened. For a few weeks it felt better, then the extra space filled with more vehicles."
       },
       {
         "id": "more_police",
@@ -393,7 +543,13 @@
           "relief": 0.3,
           "relief_until": 17,
           "rebound": 0.25
-        }
+        },
+        "effects": {
+          "goods_drivers": -4,
+          "shoppers": 0,
+          "officials": -4
+        },
+        "aftermath": "Police stood at the corner for a while. When they left, the same line of vans and bikes came back."
       }
     ],
     "requirements": [
@@ -524,6 +680,66 @@
         "card": "reopen_parking",
         "says": "Parking would help, but that is not where I would look for it."
       }
+    ],
+    "stress_limit": 82,
+    "shocks": [
+      {
+        "id": "festival_evening",
+        "label": "A festival evening",
+        "hour": 18,
+        "tests": "How the road and the corner cope with a crowd at six o'clock.",
+        "zone_mult": {
+          "main_road": 2.5,
+          "junction": 1.08
+        },
+        "held_text": "On the festival evening the road kept moving and the corner stayed open.",
+        "broke_text": "On the festival evening the lane filled, the corner locked up and the horns began again."
+      },
+      {
+        "id": "goods_season",
+        "label": "The wedding-season goods rush",
+        "hour": 17,
+        "tests": "What happens when twice as many goods vehicles arrive.",
+        "zone_mult": {
+          "service_lane": 2.5,
+          "main_road": 2.5
+        },
+        "held_text": "In the wedding-season rush the vans had somewhere to go and the road stayed clear.",
+        "broke_text": "In the wedding-season rush the vans stopped in the lane again and the road shrank to one lane."
+      },
+      {
+        "id": "heavy_rain_evening",
+        "label": "A heavy rain at six",
+        "hour": 19,
+        "tests": "How the market copes when rain and the evening peak coincide.",
+        "zone_mult": {
+          "junction": 1.3,
+          "basement_parking": 2.5,
+          "main_road": 2.5
+        },
+        "held_text": "In the heavy rain the road held: the parking took the bikes and the vans used the bay.",
+        "broke_text": "In the heavy rain the bikes stood along the road again, the vans stopped in the lane and everything locked up."
+      }
+    ],
+    "stakeholders": [
+      {
+        "id": "goods_drivers",
+        "label": "Goods drivers",
+        "floor": 35,
+        "low_text": "Goods drivers felt the plan treated them as the problem, and some stopped delivering in the evening."
+      },
+      {
+        "id": "shoppers",
+        "label": "Shoppers",
+        "floor": 35,
+        "low_text": "Shoppers saw no change at six and went on avoiding the market in the evenings."
+      },
+      {
+        "id": "officials",
+        "label": "Ward officials",
+        "floor": 40,
+        "low_text": "The ward officials grumbled about the cost, and the next budget was cut."
+      }
     ]
   },
   "scoring": {
@@ -641,6 +857,102 @@
       "label": "Rain draining away fast",
       "note": "The rain drained away within minutes. The traffic did not clear.",
       "reveals_tag": "tag_drain_clear"
+    }
+  ],
+  "ward_meeting": {
+    "intro": "The ward meeting is tonight. You have ten minutes to explain your plan. Three people will each ask you one question. Answer by pointing to what you found; the room trusts what you saw and confirmed, and hearsay does not impress anyone.",
+    "members": [
+      {
+        "id": "councillor",
+        "name": "Councillor Revathi",
+        "role": "the ward councillor",
+        "persona": "A busy, practical councillor who wants the jam gone and is wary of building something nobody needs.",
+        "question": "Why should we build a loading bay when the real problem is simply too many vehicles?",
+        "expects": [
+          "clue_no_loading_bay",
+          "clue_lane_blocked"
+        ],
+        "replies": {
+          "strong": "So the vans stop in the lane because there is nowhere else. Then a bay takes the problem off the road. That I can explain to the ward.",
+          "weak": "Someone told you the vans have nowhere to go. I want to see it for myself.",
+          "hearsay": "Everyone has a reason for the jam. A reason is not evidence.",
+          "none": "You have not told me why a bay would help the road. I am still waiting."
+        }
+      },
+      {
+        "id": "traders",
+        "name": "Mr. Gopal",
+        "role": "the head of the goods traders' association",
+        "persona": "A plain-spoken trader who speaks for the drivers and is tired of them being blamed for every jam.",
+        "question": "My drivers are blamed for every jam. Why are you singling out goods vehicles?",
+        "expects": [
+          "clue_unload_at_peak",
+          "clue_no_loading_bay"
+        ],
+        "replies": {
+          "strong": "So it is the hour and the lack of a bay, not the drivers. If you give us a place and a window, my members can work with that.",
+          "weak": "One driver said so. I will ask the others before I agree.",
+          "hearsay": "That is what people say about goods vehicles. It is not fair without proof.",
+          "none": "That does not answer me. Why us?"
+        }
+      },
+      {
+        "id": "shopper_rep",
+        "name": "Ms. Farida",
+        "role": "a regular shopper who speaks for the shoppers",
+        "persona": "A regular shopper who wants evenings at the market to be easier and doubts plans that stay on paper.",
+        "question": "The parking was closed for a reason. Why would you bring it back?",
+        "expects": [
+          "clue_parking_closed",
+          "clue_lane_blocked"
+        ],
+        "replies": {
+          "strong": "With the parking shut, everyone parks on the road and the lane is gone. Opening it again takes the bikes off the road. That makes sense to me.",
+          "weak": "One shopper said so. I would like to hear it from more people.",
+          "hearsay": "I have heard that too. It does not tell me it will work.",
+          "none": "That did not answer me. Why bring it back?"
+        }
+      }
+    ]
+  },
+  "epilogue": {
+    "good": "A year on, the evening road at the market moves. The vans use the bay, the bikes use the parking, and the corner clears faster. Nobody says it is perfect, but the horns at six are no longer the first thing people mention.",
+    "mixed": "A year on, parts of the evening jam have eased and parts have not. The cause was only partly dealt with, so on a busy evening the lane still fills.",
+    "bad": "A year on, little has changed. The money went on things that did not reach the cause, and the horns at six are as loud as ever."
+  },
+  "patterns": [
+    {
+      "id": "pattern_dry_day",
+      "label": "Test it on a dry day",
+      "text": "If a problem is still there when the obvious cause is gone, the obvious cause was not the only one.",
+      "earned_by": {
+        "kind": "chain_complete"
+      }
+    },
+    {
+      "id": "pattern_peak_hours",
+      "label": "Look at the hours, not only the place",
+      "text": "Many jams are a matter of when things happen, not only where. Ask what arrives at the same time.",
+      "earned_by": {
+        "kind": "decoy_patched"
+      }
+    },
+    {
+      "id": "pattern_ask_the_other_side",
+      "label": "Ask the people it is blamed on",
+      "text": "The people who are blamed for a problem often know what would let them stop causing it.",
+      "earned_by": {
+        "kind": "strong_answers",
+        "min": 2
+      }
+    },
+    {
+      "id": "pattern_give_a_place",
+      "label": "Give the problem a place to go",
+      "text": "People who have nowhere to put something put it where it hurts. Give it a place and the habit changes.",
+      "earned_by": {
+        "kind": "stakeholders_ok"
+      }
     }
   ]
 }
