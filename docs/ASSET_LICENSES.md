@@ -1,8 +1,8 @@
 # External assets
 
-No downloaded assets. Models we build ourselves are listed here too. The world is still built in code, and the fonts are listed in `game/assets/CREDITS_liquid_ui.md` and `game/assets/fonts/OFL.txt`.
+The only downloaded assets are the Quaternius characters (CC0, see the row below). Models we build ourselves are listed here too. The world is still built in code, and the fonts are listed in `game/assets/CREDITS_liquid_ui.md` and `game/assets/fonts/OFL.txt`. The voice clips were made offline with Kokoro (Apache 2.0), see `docs/audio.md`.
 
-Rule: only CC0 assets (Poly Haven, ambientCG). Add one row per asset: name, URL, licence, where it is used.
+Rule: only CC0 assets (Quaternius, Poly Haven, ambientCG). Add one row per asset: name, URL, licence, where it is used.
 
 | Name | URL | Licence | Used in |
 |---|---|---|---|
