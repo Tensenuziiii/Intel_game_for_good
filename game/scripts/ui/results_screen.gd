@@ -187,13 +187,22 @@ func _breakdown(extra: Dictionary) -> Control:
 	var res: Dictionary = extra.get("resilience", {})
 	if int(res.get("max", 0)) > 0:
 		v.add_child(UI.label("Resilience: %d of %d   (held %d of %d shocks)" % [int(res["points"]), int(res["max"]), int(res["held"]), int(res["total"])], 17, UI.JASMINE))
+	var dfn: Dictionary = extra.get("defence", {})
+	if int(dfn.get("max", 0)) > 0:
+		v.add_child(UI.label("Defence: %d of %d   (the ward meeting)" % [int(dfn["points"]), int(dfn["max"])], 17, UI.JASMINE))
+		var names: Dictionary = {}
+		for m in _level.get("ward_meeting", {}).get("members", []):
+			names[str(m["id"])] = str(m["name"])
+		var words: Dictionary = {"strong": "a strong answer", "weak": "partly convinced", "hearsay": "hearsay", "none": "no answer"}
+		for a in dfn.get("answers", []):
+			v.add_child(UI.label("   %s: %s" % [str(names.get(str(a["member"]), a["member"])), str(words.get(str(a["verdict"]), ""))], 14, UI.MIST))
 	var ins: Dictionary = extra.get("insight", {})
 	v.add_child(UI.label("Insight: %d of %d   (how good your evidence was)" % [int(ins.get("points", 0)), int(ins.get("max", 0))], 17, UI.JASMINE))
 	for p in ins.get("parts", []):
 		var line := UI.label("   %s: %d of %d" % [str(p["label"]), int(p["points"]), int(p["max"])], 14, UI.MIST)
 		v.add_child(line)
 	if int(extra.get("met_count", 0)) <= 0:
-		v.add_child(UI.label("Resilience and Insight are only paid on a plan that fixes at least one need.", 14, UI.BRICK))
+		v.add_child(UI.label("Resilience, Insight and Defence are only paid on a plan that fixes at least one need.", 14, UI.BRICK))
 	return card
 
 ## Field Days: unlocking the next level depends on the Plan points of this attempt alone.

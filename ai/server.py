@@ -41,6 +41,7 @@ import urllib.request  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 
 from cityai import feedback as fb  # noqa: E402
+from cityai import meeting as meeting_mod  # noqa: E402
 from cityai import npc as npc_mod  # noqa: E402
 from cityai import rules, scenario, winproc  # noqa: E402
 from cityai import settings as settings_mod  # noqa: E402
@@ -267,6 +268,44 @@ class Service:
         payload = {**result.contract_fields(), "feedback": feedback, "source": source}
         return 200, payload, gen, note
 
+    # ---- POST /meeting/reply ---------------------------------------------------------
+    def meeting(self, body):
+        """A ward-meeting member reacts to the player's answer. The game decided the verdict from the evidence the
+        player cited; the model only phrases the reaction, and the written reply is the fallback."""
+        level = self.levels.get(body.get("level_id"))
+        if level is None:
+            return 404, {"error": "unknown level_id"}, None, None
+        member = meeting_mod.find_member(level, body.get("member_id"))
+        if member is None:
+            return 404, {"error": "unknown member_id"}, None, None
+        verdict = body.get("verdict")
+        if verdict not in meeting_mod.VERDICTS:
+            return 400, {"error": "verdict must be one of " + ", ".join(meeting_mod.VERDICTS)}, None, None
+        cited = body.get("cited") or []
+        if not isinstance(cited, list) or not all(isinstance(c, str) for c in cited):
+            return 400, {"error": "cited must be a list of strings"}, None, None
+        player_text = body.get("player_text") or ""
+        if not isinstance(player_text, str):
+            return 400, {"error": "player_text must be a string"}, None, None
+        gen, note = None, None
+        if self.engine.ready:
+            try:
+                gen = self.engine.generate(meeting_mod.build_messages(level, member, verdict, cited, player_text),
+                                           self.settings.chat_max_new_tokens, self.settings.chat_timeout_s,
+                                           stop_strings={"\nVisitor:", "\nUser:", "\nPlayer:"})
+                if gen is None:
+                    note = "model unavailable, busy or too slow"
+                else:
+                    reply = meeting_mod.check_reply(gen.text, member)
+                    return 200, {"reply": reply, "source": "llm"}, gen, None
+            except meeting_mod.Rejected as e:
+                note = f"rejected: {e}"
+                log.info("%s meeting reply rejected (%s): %r", level["id"], e, gen.text if gen else "")
+            except Exception:
+                note = "error in model path"
+                log.exception("meeting model path failed; using the written reply")
+        return 200, {"reply": meeting_mod.scripted_reply(member, verdict), "source": "scripted"}, gen, note
+
     # ---- POST /scenario/seed --------------------------------------------------------
     def seed(self, body):
         level = self.levels.get(body.get("level_id"))
@@ -345,6 +384,10 @@ def create_app(service):
     @app.post("/solution/evaluate")
     async def solution_evaluate(request: Request):
         return await post(request, service.evaluate, "/solution/evaluate")
+
+    @app.post("/meeting/reply")
+    async def meeting_reply(request: Request):
+        return await post(request, service.meeting, "/meeting/reply")
 
     @app.post("/scenario/seed")
     async def scenario_seed(request: Request):

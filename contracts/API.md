@@ -58,6 +58,26 @@ Response:
 - `trust`: a number, the visitor's trust with this citizen (0 to 100). Below 35 the citizen is guarded, from 65 up warm and open; in between nothing changes. It only changes tone, never which facts are available.
 Both are ignored when absent, so older clients work unchanged.
 
+## POST /meeting/reply (Field Days)
+
+A ward-meeting member reacts to the player's answer. The game decides the verdict from the evidence the player cited (plain code in `game/scripts/logic/meeting_rules.gd`); the service only words the reaction.
+
+Request:
+```json
+{
+  "level_id": "krm_l1",
+  "member_id": "councillor",
+  "verdict": "strong",
+  "cited": ["Road floods"],
+  "player_text": "I saw the road flood myself."
+}
+```
+- `verdict` is `strong`, `weak`, `hearsay` or `none`. Anything else gets HTTP 400. `cited` is a list of strings (the labels of the clues the player pointed to); `player_text` is optional.
+- An unknown `level_id` or `member_id` returns HTTP 404. A level's members are in its `ward_meeting.members` (see `contracts/level.schema.json`).
+
+Response: `{"reply": "...", "source": "llm" | "scripted", "latency_ms": ...}`.
+- The model is told the verdict and never a number. A reply that mentions a number or a score, steps out of role, or is not readable English is rejected, and the written reply for that verdict in the level file is used (`source` is `scripted`). With the model off, the written reply is always used.
+
 ### Plan reaction (planning board counter-argument)
 
 `POST /npc/chat` also accepts `{"level_id": "krm_l1", "plan_reaction": {"card": "widen_road", "zone": "junction"}}`

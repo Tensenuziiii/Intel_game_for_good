@@ -74,11 +74,21 @@
       "description": "Optional. The hands-on repair played after Check my plan: one step per requirement the plan met. {requirement, label, callout}. The step applies that requirement's world_effects.",
       "items": {
         "type": "object",
-        "required": ["requirement", "label", "callout"],
+        "required": [
+          "requirement",
+          "label",
+          "callout"
+        ],
         "properties": {
-          "requirement": {"type": "string"},
-          "label": {"type": "string"},
-          "callout": {"type": "string"}
+          "requirement": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "callout": {
+            "type": "string"
+          }
         }
       }
     },
@@ -752,6 +762,59 @@
         "briefing": {
           "type": "string",
           "description": "What the ward volunteer says on the first morning. Never names the cause."
+        }
+      }
+    },
+    "ward_meeting": {
+      "type": "object",
+      "description": "Optional (field_days). The finale: a panel asks the player one question each, and the player answers by pointing to the evidence they hold. Scored in plain code from the evidence cited; the model only words the reaction.",
+      "properties": {
+        "intro": {
+          "type": "string"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "role",
+              "question",
+              "expects"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": "string"
+              },
+              "persona": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "expects": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Clue ids that answer the question. Any one, confirmed, is a strong answer."
+              },
+              "replies": {
+                "type": "object",
+                "description": "The written reaction for each verdict (strong, weak, hearsay, none). Used when the model is off and as the fallback.",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          }
         }
       }
     }

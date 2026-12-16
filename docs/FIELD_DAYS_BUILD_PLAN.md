@@ -16,7 +16,17 @@
 | 2 Trust and confrontation | **Done** on krm_l1 (see the notes below) |
 | 4 The plan and the stress test | **Done** on krm_l1 (see the notes below) |
 | 5 Scoring, results and progress | **Done** on krm_l1 (see the notes below) |
-| 6 to 8 | Not started |
+| 6 The ward meeting | **Done** on krm_l1 (see the notes below) |
+| 7 and 8 | Not started |
+
+**Iteration 6 notes (the ward meeting):**
+- After the player accepts the stress-tested plan, a **ward meeting** opens (`game/scripts/ui/ward_meeting.gd`): three people (the councillor, the vendors' association head, a commuter) each ask one question. The player points to up to two clues from their notebook and may type a few words.
+- **Scoring is plain code** (`game/scripts/logic/meeting_rules.gd`): a confirmed clue that fits the question is a strong answer (full share); one heard only once is weak (60%); any rumour cited is hearsay (nothing, even beside good evidence); nothing relevant is no answer. The meeting is worth 100 (Defence), split evenly, and is added to the total; like Insight and Resilience it is only paid on a plan that meets at least one need.
+- **The AI only words the reaction.** New endpoint `POST /meeting/reply` (documented in `contracts/API.md`, `ai/cityai/meeting.py`, 8 new tests; 183 service tests pass). The model is told the verdict, never a number; a reply with a number, a score, or an out-of-role line is replaced by the written reply in the level file (`ward_meeting.members[].replies`). With the model off, the written replies are used, so the meeting works offline.
+- Level data: `ward_meeting` (intro, members with question, `expects` clue ids and written replies per verdict) in `contracts/level.schema.json`; krm_l1 has the three members.
+- The results screen shows the Defence line with a one-word summary per member.
+- Not done: the player's typed words do not change the score (only the evidence cited does) and the AI sees them only to colour the reaction; the cited chips look greyed after answering.
+- Tests: `meeting_rules` checks in `logic_test.gd`; `fd_flow_test.gd` plays the meeting (a strong, a weak, a hearsay answer) and checks the total.
 
 **Iteration 5 notes (scoring and results):**
 - In Field Days the attempt's score is **Plan + Resilience + Insight** (`game/scripts/logic/field_score.gd`, plain arithmetic, tested):

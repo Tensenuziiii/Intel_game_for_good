@@ -10,6 +10,7 @@ const FlowMode := preload("res://scripts/logic/flow_mode.gd")
 const StressTest := preload("res://scripts/logic/stress_test.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
 const FieldScore := preload("res://scripts/logic/field_score.gd")
+const MeetingRules := preload("res://scripts/logic/meeting_rules.gd")
 
 var _fails := 0
 
@@ -32,6 +33,7 @@ func _initialize() -> void:
 	_test_field_days_hint()
 	_test_stress()
 	_test_field_score()
+	_test_meeting()
 	print("failures: ", _fails)
 	quit(1 if _fails > 0 else 0)
 
@@ -241,3 +243,26 @@ func _test_field_score() -> void:
 	_check(FieldScore.resilience({})["max"] == 0, "a level with no shocks has no resilience part")
 	_check(FieldScore.total(500, 3, 90, 100) == 690, "plan, insight and resilience add up")
 	_check(FieldScore.total(0, 0, 100, 100) == 0, "a plan that fixes nothing gets no bonuses")
+
+func _test_meeting() -> void:
+	var e := Evidence.new()
+	e.setup({})
+	e.add("seen", "", true)          # confirmed
+	e.add("told", "ravi")            # heard once
+	e.add("told2", "a")
+	e.add("told2", "b")              # confirmed by two people
+	e.add("gossip", "x")
+	e.mark_rumour("gossip")
+	var m := {"expects": ["seen", "told2", "told"]}
+	_check(MeetingRules.verdict(m, ["seen"], e)["verdict"] == "strong", "a confirmed clue that fits is a strong answer")
+	_check(MeetingRules.verdict(m, ["told2"], e)["verdict"] == "strong", "so is one confirmed by two people")
+	_check(MeetingRules.verdict(m, ["told"], e)["verdict"] == "weak" and MeetingRules.verdict(m, ["told"], e)["share"] == 0.6, "a clue heard once is a weak answer worth 60%")
+	_check(MeetingRules.verdict(m, ["gossip", "seen"], e)["verdict"] == "hearsay", "a rumour spoils even a good answer")
+	_check(MeetingRules.verdict(m, [], e)["verdict"] == "none", "pointing at nothing is no answer")
+	_check(MeetingRules.verdict({"expects": ["other"]}, ["seen"], e)["verdict"] == "none", "a clue that does not bear on the question is no answer")
+	_check(MeetingRules.verdict(m, ["told", "told2", "seen"], e)["verdict"] == "strong", "pointing at three clues: only the first two count, and the second is confirmed")
+	_check(MeetingRules.verdict({"expects": ["seen"]}, ["told", "told2", "seen"], e)["verdict"] == "none", "the third clue is ignored")
+	_check(MeetingRules.points([1.0, 0.6, 1.0]) == 87, "the meeting is worth 100, split evenly: 87")
+	_check(MeetingRules.points([]) == 0 and MeetingRules.points([0.0, 0.0]) == 0, "no marks for no answers")
+	_check(FieldScore.total(500, 3, 90, 100, 87) == 777, "defence adds to the total")
+	_check(FieldScore.total(0, 0, 90, 100, 87) == 0, "and is not paid on a plan that fixes nothing")

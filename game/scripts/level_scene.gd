@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const WardMeeting := preload("res://scripts/ui/ward_meeting.gd")
 const FieldScore := preload("res://scripts/logic/field_score.gd")
 const StressPanel := preload("res://scripts/ui/stress_panel.gd")
 const StressTest := preload("res://scripts/logic/stress_test.gd")
@@ -80,6 +81,7 @@ var _near_station := ""
 var _near_door := ""
 var fd: Node = null               # the Field Days runner, only when the level uses that flow
 var _clock_panel: Control
+var _fd_defence: Dictionary = {}    # the ward meeting of the accepted plan: {points, max, answers}
 var _fd_stress: Dictionary = {}     # the stress test of the plan the player accepted (Field Days)
 var rumour_clues: Dictionary = {}   # clue id -> true: the shard is hearsay (Field Days evidence board)
 var _door_busy := false
@@ -1234,6 +1236,8 @@ func _finish_diagnosis() -> void:
 
 # ---- planning board and results ------------------------------------------------------------------------------
 func _open_board() -> void:
+	_fd_defence = {}
+	_fd_stress = {}
 	var board := PlanningBoard.new()
 	board.setup(level)
 	board.closed.connect(_close_panel)
@@ -1265,9 +1269,36 @@ func _fd_review_plan(placements: Array, rationale: String) -> void:
 	sp.accepted.connect(func() -> void:
 		sp.visible = false
 		_fd_stress = result
-		_on_plan_submitted(placements, rationale))
+		if (level.get("ward_meeting", {}).get("members", []) as Array).is_empty():
+			_on_plan_submitted(placements, rationale)
+		else:
+			_open_meeting(placements, rationale))
 	_set_panel(sp, Mode.PLAN)
 	Sfx.play("click")
+
+## Field Days: the ward meeting. Three people question the plan; the player answers with evidence from the board.
+func _open_meeting(placements: Array, rationale: String) -> void:
+	_fd_defence = {}
+	var wm := WardMeeting.new()
+	wm.setup(level["ward_meeting"], fd.board_cards(clue_info), fd.evidence, Callable(self, "_meeting_reply"))
+	wm.finished.connect(func(res: Dictionary) -> void:
+		_fd_defence = res
+		wm.visible = false
+		_on_plan_submitted(placements, rationale))
+	_set_panel(wm, Mode.PLAN)
+	Sfx.play("click")
+
+## A panel member's reaction to an answer. The verdict was decided in code; the AI service only words it, and the written
+## reply in the level file is used when it is off or fails.
+func _meeting_reply(member: Dictionary, verdict: String, cited_labels: Array, player_text: String) -> Dictionary:
+	if Settings.ai_enabled and AiClient.service_up:
+		var body := {"level_id": str(level["id"]), "member_id": str(member["id"]), "verdict": verdict, "cited": cited_labels, "player_text": player_text}
+		var res: Dictionary = await AiClient.post_json("/meeting/reply", body, AiClient.CHAT_TIMEOUT)
+		if bool(res.get("ok", false)) and str(res.get("reply", "")).strip_edges() != "":
+			return {"reply": str(res["reply"]), "source": "llm"}
+		if not bool(res.get("ok", false)):
+			AiClient.service_up = false
+	return {"reply": str((member.get("replies", {}) as Dictionary).get(verdict, "...")), "source": "scripted"}
 
 signal _evaluation_ready
 var _eval_res: Dictionary = {}
@@ -1363,8 +1394,10 @@ func fd_score_extra(result: Dictionary) -> Dictionary:
 	var met := int(result.get("met_count", 0))
 	var ins: Dictionary = FieldScore.insight(fd.evidence, level.get("diagnosis", {}).get("chain_links", []), diagnosed)
 	var res: Dictionary = FieldScore.resilience(_fd_stress)
-	return {"plan_points": plan, "met_count": met, "insight": ins, "resilience": res,
-		"total": FieldScore.total(plan, met, int(ins["points"]), int(res["points"]))}
+	var def_max := 100 if not (level.get("ward_meeting", {}).get("members", []) as Array).is_empty() else 0
+	var defence := {"points": int(_fd_defence.get("points", 0)), "max": def_max, "answers": _fd_defence.get("answers", [])}
+	return {"plan_points": plan, "met_count": met, "insight": ins, "resilience": res, "defence": defence,
+		"total": FieldScore.total(plan, met, int(ins["points"]), int(res["points"]), int(defence["points"]))}
 
 func _show_results(result: Dictionary, decoy_used: bool) -> void:
 	var id := str(level["id"])

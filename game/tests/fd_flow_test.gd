@@ -4,6 +4,7 @@ extends SceneTree
 ## Needs the level data synced: python tools/sync_content.py
 
 const FieldScore := preload("res://scripts/logic/field_score.gd")
+const MeetingRules := preload("res://scripts/logic/meeting_rules.gd")
 
 var _fails := 0
 
@@ -197,13 +198,30 @@ func _initialize() -> void:
 	var sp2: Control = scene3._panel
 	_check(bool(sp2._result["all_ok"]), "the root-cause plan holds and keeps everyone content")
 	sp2.accepted.emit()
+	await _wait(5)
+	var wm: Control = scene3._panel
+	_check(wm.has_method("submit_answer") and scene3.mode == scene3.Mode.PLAN, "accepting the plan opens the ward meeting")
+	var mem: Array = level["ward_meeting"]["members"]
+	var answers_cited := [["clue_road_floods"], ["clue_waste_near_drains"], ["clue_rumour_police", "clue_customers_gone"]]
+	var shares: Array = []
+	for k in 3:
+		for c in answers_cited[k]:
+			wm.toggle(c)
+		var verdict: Dictionary = MeetingRules.verdict(mem[k], answers_cited[k], scene3.fd.evidence)
+		shares.append(verdict["share"])
+		var said: String = await wm.submit_answer()
+		_check(said == mem[k]["replies"][verdict["verdict"]], "member %d reacts with the written reply for a %s answer (AI off)" % [k + 1, verdict["verdict"]])
+		wm.next()
+	_check(shares == [1.0, 0.6, 0.0], "a confirmed answer, a heard-once answer, and one tainted by hearsay")
 	var waited := 0.0
 	while scene3.mode != scene3.Mode.RESULTS and waited < 90.0:
 		await create_timer(0.5).timeout
 		waited += 0.5
 	_check(scene3.mode == scene3.Mode.RESULTS, "accepting the plan goes on to the results")
 	var ins_pts: int = int(FieldScore.insight(scene3.fd.evidence, level["diagnosis"]["chain_links"], true)["points"])
-	_check(gs.best_score("krm_l1") == 500 + 100 + ins_pts, "the full plan scores plan 500 + resilience 100 + insight %d" % ins_pts)
+	var def_pts := MeetingRules.points(shares)
+	_check(def_pts == 53, "the meeting was worth 53 of 100")
+	_check(gs.best_score("krm_l1") == 500 + 100 + ins_pts + def_pts, "the full plan scores plan 500 + resilience 100 + insight %d + defence %d" % [ins_pts, def_pts])
 	_check(scene3._panel.find_child("ScoreBreakdown", true, false) != null, "the results show how the score adds up")
 	_check(gs.is_unlocked("krm_l2"), "500 plan points unlock the next level")
 	# more checks come from new days and the end of the run

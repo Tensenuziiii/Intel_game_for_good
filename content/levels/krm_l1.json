@@ -701,5 +701,60 @@
       "note": "Autos bunched up and stopped at the corner while the water rose.",
       "reveals_tag": "tag_corner_pulse"
     }
-  ]
+  ],
+  "ward_meeting": {
+    "intro": "The ward meeting is tonight. You have asked for ten minutes to explain your plan. Three people will each ask you one question. Answer by pointing to what you found; the room trusts what you saw and confirmed, and hearsay does not impress anyone.",
+    "members": [
+      {
+        "id": "councillor",
+        "name": "Councillor Revathi",
+        "role": "the ward councillor",
+        "persona": "A busy, practical councillor who has had many complaints about the traffic and is under pressure to do something visible.",
+        "question": "The complaint I hear most is the jam at the corner. Why should the ward spend money on drains instead of the road?",
+        "expects": [
+          "clue_road_floods",
+          "clue_traffic_corner"
+        ],
+        "replies": {
+          "strong": "Water standing on the road and then the jam. If it is true that the drains start it, then drains first makes sense to me.",
+          "weak": "Someone told you that. I need to see it for myself before I move the ward's money.",
+          "hearsay": "Everybody has a theory about the corner. A theory is not evidence.",
+          "none": "You have not said why drains would help the jam. I am still waiting."
+        }
+      },
+      {
+        "id": "vendor_leader",
+        "name": "Mr. Nagaraj",
+        "role": "the head of the vendors' association",
+        "persona": "A protective, plain-spoken man who speaks for the vendors and does not want them blamed for the mess or given extra work.",
+        "question": "My members already work from dawn. Why should they be the ones to change what they do with their waste?",
+        "expects": [
+          "clue_waste_near_drains"
+        ],
+        "replies": {
+          "strong": "So it is the lack of a proper place, not carelessness. If the ward gives bins and a pickup, my members can live with that.",
+          "weak": "One vendor said so. I will ask the others before I agree to anything.",
+          "hearsay": "That is the sort of thing people say about vendors. It is not fair without proof.",
+          "none": "You have not told me why it should be us. That does not help me defend this to my members."
+        }
+      },
+      {
+        "id": "commuter_rep",
+        "name": "Ms. Farida",
+        "role": "a shopper who speaks for the commuters",
+        "persona": "A regular shopper and commuter who is tired of plans that stay on paper and wants to know if the market will really get easier to reach.",
+        "question": "Will this actually bring the customers back, or is it another plan on paper?",
+        "expects": [
+          "clue_customers_gone",
+          "clue_traffic_corner"
+        ],
+        "replies": {
+          "strong": "Customers stuck on the way, not staying away. Then fixing why they are stuck could really bring them back.",
+          "weak": "One stall owner says so. I would like to hear it from more than one person.",
+          "hearsay": "I have heard that too. It does not tell me it will work.",
+          "none": "That did not answer me. Will people come back or not?"
+        }
+      }
+    ]
+  }
 }

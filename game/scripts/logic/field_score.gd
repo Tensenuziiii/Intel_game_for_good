@@ -5,7 +5,8 @@ extends RefCounted
 ##   Plan        as scored by local_rules.gd / the service: 100 / 250 / 500 for 1 / 2 / 3 needs met (per the level's `scoring`)
 ##   Resilience  0 to 100: 100 x shocks held / shocks
 ##   Insight     0 to 100: the chain (40) + how much of it is confirmed (30) + few checks (20) + no hearsay (10)
-## Resilience and Insight are only paid on a plan that meets at least one need, so a nothing-plan scores nothing.
+##   Defence     0 to 100: the ward meeting, from the evidence the player cited (scripts/logic/meeting_rules.gd)
+## Resilience, Insight and Defence are only paid on a plan that meets at least one need, so a nothing-plan scores nothing.
 
 const RESILIENCE_MAX := 100
 const INSIGHT_MAX := 100
@@ -52,7 +53,7 @@ static func resilience(stress: Dictionary) -> Dictionary:
 	return {"points": int(round(float(RESILIENCE_MAX) * float(held) / float(shocks.size()))), "max": RESILIENCE_MAX, "held": held, "total": shocks.size()}
 
 ## The whole attempt. `met_count` is how many of the level's needs the plan met.
-static func total(plan_points: int, met_count: int, insight_pts: int, resilience_pts: int) -> int:
+static func total(plan_points: int, met_count: int, insight_pts: int, resilience_pts: int, defence_pts: int = 0) -> int:
 	if met_count <= 0:
 		return plan_points
-	return plan_points + insight_pts + resilience_pts
+	return plan_points + insight_pts + resilience_pts + defence_pts
