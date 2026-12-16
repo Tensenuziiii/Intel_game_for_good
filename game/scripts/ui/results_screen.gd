@@ -5,6 +5,7 @@ extends Control
 signal retry
 signal back_to_map
 signal play_next(level_id: String)
+signal epilogue_requested
 
 const MESSAGES := {
 	"none": "None of that reached the real problem. Go back to your notebook: what do your clues have in common?",
@@ -102,6 +103,20 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 		for p in result.get("problems", []):
 			v.add_child(UI.label(str(p), 17, UI.BRICK))
 
+	# lessons learned (Field Days)
+	var learned: Array = extra.get("patterns_new", [])
+	if valid and not learned.is_empty():
+		var lp := UI.panel(Color("1d3a44"), UI.TEAL, 12, 2, 14)
+		lp.name = "PatternsLearned"
+		var lv := UI.vbox(4)
+		lp.add_child(lv)
+		lv.add_child(UI.label("What you learned (you will carry this to the next place)", 18, UI.TEAL, true))
+		for pt in learned:
+			var tl := UI.label("%s: %s" % [str(pt["label"]), str(pt["text"])], 15, UI.JASMINE)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			lv.add_child(tl)
+		v.add_child(lp)
+
 	# what this place needed
 	if valid:
 		v.add_child(UI.label("What this place needed", 22, UI.SAFFRON, true))
@@ -146,6 +161,10 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 	var again := UI.button("Try again", "primary", 20)
 	again.pressed.connect(func() -> void: retry.emit())
 	row.add_child(again)
+	if valid and bool(extra.get("has_epilogue", false)):
+		var months := UI.button("Months later...", "ghost", 20)
+		months.pressed.connect(func() -> void: epilogue_requested.emit())
+		row.add_child(months)
 	var map := UI.button("Back to map", "ghost", 20)
 	map.pressed.connect(func() -> void: back_to_map.emit())
 	row.add_child(map)

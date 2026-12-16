@@ -7,7 +7,8 @@ signal closed
 var _diagnose: Button
 
 ## clues: Array of {"id", "label", "text", "source"} in the order they were found.
-func setup(clues: Array, can_diagnose: bool, already_diagnosed: bool = false) -> void:
+## patterns: lessons learned on earlier levels, [{"label", "text"}] (Field Days).
+func setup(clues: Array, can_diagnose: bool, already_diagnosed: bool = false, patterns: Array = []) -> void:
 	UI.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var dim := ColorRect.new()
@@ -46,6 +47,12 @@ func setup(clues: Array, can_diagnose: bool, already_diagnosed: bool = false) ->
 		list.add_child(empty)
 	for c in clues:
 		list.add_child(_clue_card(c))
+	if not patterns.is_empty():
+		list.add_child(UI.label("What you have learned", 19, UI.TEAL, true))
+		for pt in patterns:
+			var pl := UI.label("%s: %s" % [str(pt["label"]), str(pt["text"])], 15, UI.JASMINE)
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			list.add_child(pl)
 
 	var row := UI.hbox(10)
 	v.add_child(row)

@@ -370,7 +370,8 @@
           "vendors": 4,
           "commuters": 8,
           "officials": -2
-        }
+        },
+        "aftermath": "The drains along the market street were desilted. When the monsoon night came, the water went down the drain and the road stayed dry."
       },
       {
         "id": "vendor_waste_plan",
@@ -380,7 +381,8 @@
           "vendors": -2,
           "commuters": 3,
           "officials": -3
-        }
+        },
+        "aftermath": "Bins and an evening pickup reached the vendor area. The leftovers stopped going to the wall drain, though some vendors grumbled about carrying sacks to the bin at first."
       },
       {
         "id": "monsoon_plan",
@@ -390,7 +392,8 @@
           "vendors": 3,
           "commuters": 5,
           "officials": -2
-        }
+        },
+        "aftermath": "Before the rains the ward checked the drains again. The check became a habit, so the first blockage was caught before it flooded anything."
       },
       {
         "id": "widen_road",
@@ -408,7 +411,8 @@
           "vendors": -8,
           "commuters": 2,
           "officials": -12
-        }
+        },
+        "aftermath": "The road was widened and the first weeks felt better. Then the extra space filled with more vehicles, and a blocked drain still flooded the corner."
       },
       {
         "id": "more_police",
@@ -426,7 +430,8 @@
           "vendors": -3,
           "commuters": 1,
           "officials": -4
-        }
+        },
+        "aftermath": "Police stood at the corner for a while. When they left, the same water and the same line of autos came back."
       }
     ],
     "requirements": [
@@ -542,7 +547,9 @@
           "market_street": 1.3,
           "junction": 1.2,
           "vendor_area": 1.1
-        }
+        },
+        "held_text": "On the heavy monsoon night the water went away and the corner stayed open.",
+        "broke_text": "On the heavy monsoon night the drain by the corner backed up and the road became a river again."
       },
       {
         "id": "festival_rush",
@@ -553,7 +560,9 @@
           "vendor_area": 1.7,
           "market_street": 1.25,
           "junction": 1.2
-        }
+        },
+        "held_text": "The festival crowd came and the market coped: the waste had somewhere to go.",
+        "broke_text": "The festival crowd left more waste than the market could handle, and it ended up by the drain."
       },
       {
         "id": "collection_strike",
@@ -564,24 +573,29 @@
           "vendor_area": 1.6,
           "market_street": 1.45,
           "junction": 1.2
-        }
+        },
+        "held_text": "When the waste truck did not come, the vendors' bins and the pickup routine kept the market from piling up.",
+        "broke_text": "When the waste truck did not come, the leftovers piled up by the wall and found the drain."
       }
     ],
     "stakeholders": [
       {
         "id": "vendors",
         "label": "Vendors",
-        "floor": 35
+        "floor": 35,
+        "low_text": "Many vendors felt the plan was done to them, not with them, and some stopped cooperating."
       },
       {
         "id": "commuters",
         "label": "Commuters",
-        "floor": 35
+        "floor": 35,
+        "low_text": "Commuters saw little change and went back to complaining."
       },
       {
         "id": "officials",
         "label": "Ward officials",
-        "floor": 40
+        "floor": 40,
+        "low_text": "The ward officials grumbled about what it had cost, and the next budget was cut."
       }
     ]
   },
@@ -756,5 +770,45 @@
         }
       }
     ]
-  }
+  },
+  "epilogue": {
+    "good": "A year on, the market floods less, the corner clears faster and some customers have come back. The vendors say the bins made their evenings easier. Nobody calls it solved, but it is no longer the first thing people say about KR Market.",
+    "mixed": "A year on, parts of the market are better and parts are not. The cause was only partly dealt with, so the old problems return in smaller ways when the pressure is on.",
+    "bad": "A year on, little has changed. The money went on things that did not reach the cause, and the market still floods in a drizzle."
+  },
+  "patterns": [
+    {
+      "id": "pattern_trace_back",
+      "label": "Trace it back",
+      "text": "When something goes wrong where people can see it, follow it back to where it starts before you fix anything.",
+      "earned_by": {
+        "kind": "chain_complete"
+      }
+    },
+    {
+      "id": "pattern_relief_fades",
+      "label": "Relief that fades is a symptom fix",
+      "text": "A fix that helps for a few hours and then rebounds is treating a symptom. Ask what happens in the evening.",
+      "earned_by": {
+        "kind": "decoy_patched"
+      }
+    },
+    {
+      "id": "pattern_prove_it",
+      "label": "Prove it to the room",
+      "text": "People believe what you saw and confirmed, not what everyone says.",
+      "earned_by": {
+        "kind": "strong_answers",
+        "min": 2
+      }
+    },
+    {
+      "id": "pattern_everyone_pays",
+      "label": "Everyone pays something",
+      "text": "A fix helps some people and costs others. Look at who pays, and whether they can live with it.",
+      "earned_by": {
+        "kind": "stakeholders_ok"
+      }
+    }
+  ]
 }

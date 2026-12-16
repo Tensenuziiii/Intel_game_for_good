@@ -71,8 +71,10 @@ static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array,
 ## The hint in the Field Days flow. It says WHERE or WHEN to be, never who holds a clue and never what a clue says.
 ## `talked` is {npc id: true}; `fired` is {event id: true}.
 static func field_days_hint(level: Dictionary, clock, talked: Dictionary, clues_found: Array, fired: Dictionary,
-		diagnosed: bool, attempts: int, best: int, guarded: Array = []) -> String:
+		diagnosed: bool, attempts: int, best: int, guarded: Array = [], patterns: Array = []) -> String:
 	if diagnosed:
+		if attempts == 0 and "pattern_relief_fades" in patterns:
+			return "You have learned that relief which fades by evening is a symptom fix. Before you place a card, ask what it does at six o'clock, and then check the stress test."
 		return next_hint(level, talked, clues_found, [], 0.0, true, attempts, best)
 	var missing: Array = missing_clues(level, clues_found)   # plain required clues, and any-of groups that have nothing yet
 	if missing.is_empty():

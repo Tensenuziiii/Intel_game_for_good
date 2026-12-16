@@ -11,6 +11,7 @@ func save_progress() -> void:
 		"version": 1,
 		"best_scores": GameState.best_scores,
 		"unlocked_levels": GameState.unlocked_levels,
+		"patterns": GameState.patterns,
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
@@ -26,3 +27,4 @@ func load_progress() -> void:
 		GameState.best_scores = parsed.get("best_scores", {})
 		var unlocked: Array = parsed.get("unlocked_levels", ["krm_l1"])
 		GameState.unlocked_levels.assign(unlocked)
+		GameState.patterns.assign(parsed.get("patterns", []))

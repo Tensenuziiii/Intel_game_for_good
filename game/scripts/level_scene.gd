@@ -7,6 +7,9 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const Aftermath := preload("res://scripts/logic/aftermath.gd")
+const Patterns := preload("res://scripts/logic/patterns.gd")
+const EpiloguePanel := preload("res://scripts/ui/epilogue_panel.gd")
 const WardMeeting := preload("res://scripts/ui/ward_meeting.gd")
 const FieldScore := preload("res://scripts/logic/field_score.gd")
 const StressPanel := preload("res://scripts/ui/stress_panel.gd")
@@ -81,6 +84,8 @@ var _near_station := ""
 var _near_door := ""
 var fd: Node = null               # the Field Days runner, only when the level uses that flow
 var _clock_panel: Control
+var _fd_plan: Dictionary = {}       # card id -> zone of the plan the player accepted (Field Days)
+var _fd_decoy_failed := false       # a plan with a decoy was stress-tested at some point this level
 var _fd_defence: Dictionary = {}    # the ward meeting of the accepted plan: {points, max, answers}
 var _fd_stress: Dictionary = {}     # the stress test of the plan the player accepted (Field Days)
 var rumour_clues: Dictionary = {}   # clue id -> true: the shard is hearsay (Field Days evidence board)
@@ -1170,7 +1175,13 @@ func _open_notebook() -> void:
 			entry["state"] = fd.evidence.state(str(cid))
 		clues.append(entry)
 	var nb := NotebookPanel.new()
-	nb.setup(clues, _all_required(), diagnosed)
+	var learned: Array = []
+	if fd != null:
+		for pid in GameState.patterns:
+			var info: Dictionary = Patterns.info(str(pid), ContentDB.levels.values())
+			if not info.is_empty():
+				learned.append(info)
+	nb.setup(clues, _all_required(), diagnosed, learned)
 	nb.closed.connect(_close_panel)
 	nb.diagnose_requested.connect(_on_diagnose_requested)
 	_set_panel(nb, Mode.NOTEBOOK)
@@ -1256,6 +1267,8 @@ func _fd_review_plan(placements: Array, rationale: String) -> void:
 	for p in placements:
 		map[str((p as Dictionary)["card"])] = str((p as Dictionary)["zone"])
 	var result: Dictionary = StressTest.run(level, map)
+	if not result.is_empty() and _has_decoy(map) and int(result["held"]) < (result["shocks"] as Array).size():
+		_fd_decoy_failed = true   # they have seen a decoy plan fail
 	if result.is_empty():
 		_on_plan_submitted(placements, rationale)
 		return
@@ -1269,12 +1282,28 @@ func _fd_review_plan(placements: Array, rationale: String) -> void:
 	sp.accepted.connect(func() -> void:
 		sp.visible = false
 		_fd_stress = result
+		_fd_plan = map
 		if (level.get("ward_meeting", {}).get("members", []) as Array).is_empty():
 			_on_plan_submitted(placements, rationale)
 		else:
 			_open_meeting(placements, rationale))
 	_set_panel(sp, Mode.PLAN)
 	Sfx.play("click")
+
+func _has_decoy(map: Dictionary) -> bool:
+	for c in level.get("solution", {}).get("cards", []):
+		if bool((c as Dictionary).get("decoy", false)) and map.has(str(c["id"])):
+			return true
+	return false
+
+## What the player did, as facts the patterns are earned from (see scripts/logic/patterns.gd).
+func _fd_facts() -> Dictionary:
+	var strong := 0
+	for a in _fd_defence.get("answers", []):
+		if str((a as Dictionary).get("verdict", "")) == "strong":
+			strong += 1
+	return {"chain_complete": diagnosed, "strong_answers": strong, "decoy_patched": _fd_decoy_failed and not _has_decoy(_fd_plan),
+		"stakeholders_ok": bool(_fd_stress.get("meters_ok", false)), "shocks_held": int(_fd_stress.get("held", 0))}
 
 ## Field Days: the ward meeting. Three people question the plan; the player answers with evidence from the board.
 func _open_meeting(placements: Array, rationale: String) -> void:
@@ -1408,6 +1437,13 @@ func _show_results(result: Dictionary, decoy_used: bool) -> void:
 		GameState.attempts += 1
 		if fd != null:
 			extra = fd_score_extra(result)
+			if int(extra["met_count"]) >= 1:
+				var fresh: Array = GameState.learn_patterns(Patterns.new_ones(level, _fd_facts(), GameState.patterns))
+				var shown: Array = []
+				for pid in fresh:
+					shown.append(Patterns.info(str(pid), [level]))
+				extra["patterns_new"] = shown
+			extra["has_epilogue"] = not (level.get("epilogue", {}) as Dictionary).is_empty()
 			result = result.duplicate()
 			result["plan_points"] = extra["plan_points"]
 			result["points"] = extra["total"]   # the screen and the saved best show the whole attempt
@@ -1416,6 +1452,15 @@ func _show_results(result: Dictionary, decoy_used: bool) -> void:
 			newly = GameState.record_score(id, int(result.get("points", 0)))
 	var rs := ResultsScreen.new()
 	rs.setup(level, result, GameState.best_score(id), newly, GameState.attempts <= 1, decoy_used, extra)
+	rs.epilogue_requested.connect(func() -> void:
+		var sections: Array = Aftermath.build(level, _fd_plan, _fd_stress, int(result.get("met_count", 0)))
+		var ep := EpiloguePanel.new()
+		ep.setup(sections)
+		rs.visible = false
+		_ui.add_child(ep)
+		ep.closed.connect(func() -> void:
+			ep.queue_free()
+			rs.visible = true))
 	rs.retry.connect(_try_again)
 	rs.back_to_map.connect(_leave)
 	rs.play_next.connect(_play_next)

@@ -27,6 +27,7 @@ func _initialize() -> void:
 	settings.tutorial_done = true
 	settings.min_reply_seconds = 0.0
 	gs.unlocked_levels.assign(["krm_l1"])
+	gs.patterns.clear()   # a fresh player: what was learned in an earlier run must not change this one
 	gs.start_level("krm_l1")
 	var level: Dictionary = root.get_node("ContentDB").get_level("krm_l1")
 	_check(str(level.get("flow", "")) == "field_days", "krm_l1 opts in to Field Days (run tools/sync_content.py if not)")
@@ -224,6 +225,33 @@ func _initialize() -> void:
 	_check(gs.best_score("krm_l1") == 500 + 100 + ins_pts + def_pts, "the full plan scores plan 500 + resilience 100 + insight %d + defence %d" % [ins_pts, def_pts])
 	_check(scene3._panel.find_child("ScoreBreakdown", true, false) != null, "the results show how the score adds up")
 	_check(gs.is_unlocked("krm_l2"), "500 plan points unlock the next level")
+	# --- aftermath and patterns -------------------------------------------------------------------------------------------
+	_check("pattern_trace_back" in gs.patterns and "pattern_relief_fades" in gs.patterns and "pattern_everyone_pays" in gs.patterns, "the player learned three patterns from this run")
+	_check(not ("pattern_prove_it" in gs.patterns), "one strong answer did not earn the meeting pattern")
+	_check(scene3._panel.find_child("PatternsLearned", true, false) != null, "the results show what was learned")
+	var months: Button = null
+	for b in scene3._panel.find_children("*", "Button", true, false):
+		if str((b as Button).text).begins_with("Months later"):
+			months = b
+	_check(months != null, "the results offer 'Months later'")
+	months.pressed.emit()
+	await _wait(3)
+	var epi: Control = null
+	for ch in scene3._ui.get_children():
+		if ch.has_signal("closed") and ch.get_script() != null and str(ch.get_script().resource_path).ends_with("epilogue_panel.gd"):
+			epi = ch
+	_check(epi != null and not scene3._panel.visible, "the epilogue opens over the results")
+	epi.closed.emit()
+	await _wait(3)
+	_check(scene3._panel.visible, "and closing it brings the results back")
+	scene3._open_notebook()
+	await _wait(3)
+	var found_lesson := false
+	for l in scene3._panel.find_children("*", "Label", true, false):
+		if str((l as Label).text).begins_with("Trace it back"):
+			found_lesson = true
+	_check(found_lesson, "the notebook lists what you have learned")
+	scene3._close_panel()
 	# more checks come from new days and the end of the run
 	var ev2 = scene3.fd.evidence
 	var before: int = ev2.checks_left()
@@ -296,5 +324,15 @@ func _initialize() -> void:
 	_check("s1" not in s5.fd.withheld_for("vegetable_vendor"), "enough trust: he is ready to say it")
 	await s5._ask("vegetable_vendor", "Where do the leftovers go?")
 	_check("clue_waste_near_drains" in gs.clues_found, "patience got the clue without any evidence")
+	# --- what you learned carries on --------------------------------------------------------------------------------
+	s5.queue_free()
+	await _wait(5)
+	gs.start_level("krm_l1")
+	var s6: Node = load("res://scenes/level_scene.tscn").instantiate()
+	root.add_child(s6)
+	await _wait(30)
+	if is_instance_valid(s6._intro):
+		s6._intro.queue_free()
+	_check(s6.fd.evidence.max_checks == 7, "three patterns learned: one more check on the evidence board (6 + 1)")
 	print("failures: ", _fails)
 	quit(1 if _fails > 0 else 0)

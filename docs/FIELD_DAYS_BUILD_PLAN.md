@@ -17,7 +17,16 @@
 | 4 The plan and the stress test | **Done** on krm_l1 (see the notes below) |
 | 5 Scoring, results and progress | **Done** on krm_l1 (see the notes below) |
 | 6 The ward meeting | **Done** on krm_l1 (see the notes below) |
-| 7 and 8 | Not started |
+| 7 Aftermath and carried patterns | **Done** on krm_l1, except equippable lenses (see the notes below) |
+| 8 Port the other levels and polish | Not started |
+
+**Iteration 7 notes (aftermath and carried patterns):**
+- **Months later:** the results screen has a "Months later..." button (Field Days only). It opens an epilogue built in plain code from the level file and what the player did (`game/scripts/logic/aftermath.gd`): what became of each card placed, how each shock went (held or broke), which groups were not content, and a closing "a year later" paragraph (good, mixed or bad). Nothing is written by a model.
+- **Patterns:** short lessons earned from what the player did, listed per level (`patterns`, with a condition in `earned_by`). krm_l1 has four: trace it back (chain linked), relief that fades is a symptom fix (saw a decoy plan fail in the stress test, then patched it out), prove it to the room (two strong answers in the meeting), everyone pays something (every group content). The results screen shows what was newly learned.
+- **Carried forward:** learned patterns are saved (`GameState.patterns`, in `save.json`), shown in the notebook, and every two of them give one more check on the evidence board (at most two) on later Field Days levels. A learned "relief fades" pattern also changes the planning hint.
+- **Not done: equippable lenses.** The Civic Lens still works as before (Q). A slot system would have meant new overlays and a loadout screen for little gain now, so it is cut from this iteration; the patterns carry the "what you learned" idea. Revisit in iteration 8 if wanted.
+- Not done: the benefits of patterns only matter once krm_l2 and later levels are ported to Field Days (iteration 8).
+- Tests: `logic_test.gd` (the epilogue for good, mixed and bad plans, the four patterns, the bonus checks, the hint), `fd_flow_test.gd` (three patterns learned in a run, the results panel, the epilogue open and close, the notebook, and the extra check on a new run). The test now clears learned patterns at its start so earlier runs cannot change it.
 
 **Iteration 6 notes (the ward meeting):**
 - After the player accepts the stress-tested plan, a **ward meeting** opens (`game/scripts/ui/ward_meeting.gd`): three people (the councillor, the vendors' association head, a commuter) each ask one question. The player points to up to two clues from their notebook and may type a few words.

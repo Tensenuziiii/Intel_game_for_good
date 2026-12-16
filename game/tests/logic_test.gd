@@ -11,6 +11,8 @@ const StressTest := preload("res://scripts/logic/stress_test.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
 const FieldScore := preload("res://scripts/logic/field_score.gd")
 const MeetingRules := preload("res://scripts/logic/meeting_rules.gd")
+const Aftermath := preload("res://scripts/logic/aftermath.gd")
+const Patterns := preload("res://scripts/logic/patterns.gd")
 
 var _fails := 0
 
@@ -34,6 +36,7 @@ func _initialize() -> void:
 	_test_stress()
 	_test_field_score()
 	_test_meeting()
+	_test_aftermath_and_patterns()
 	print("failures: ", _fails)
 	quit(1 if _fails > 0 else 0)
 
@@ -266,3 +269,35 @@ func _test_meeting() -> void:
 	_check(MeetingRules.points([]) == 0 and MeetingRules.points([0.0, 0.0]) == 0, "no marks for no answers")
 	_check(FieldScore.total(500, 3, 90, 100, 87) == 777, "defence adds to the total")
 	_check(FieldScore.total(0, 0, 90, 100, 87) == 0, "and is not paid on a plan that fixes nothing")
+
+func _test_aftermath_and_patterns() -> void:
+	var f := FileAccess.open("res://data/levels/krm_l1.json", FileAccess.READ)
+	var level: Dictionary = JSON.parse_string(f.get_as_text())
+	var perfect := {"clear_drains": "market_street", "vendor_waste_plan": "vendor_area", "monsoon_plan": "market_street"}
+	var good: Array = Aftermath.build(level, perfect, StressTest.run(level, perfect), 3)
+	var titles: Array = []
+	for sec in good:
+		titles.append(sec["title"])
+	_check(titles == ["What was built", "When the shocks came", "A year later"], "a plan that holds: what was built, the shocks, a year later (nobody upset)")
+	_check(good[0]["items"].size() == 3 and "desilted" in good[0]["items"][0]["text"], "each placed card says what became of it")
+	_check("market floods less" in good[2]["items"][0]["text"], "the good ending")
+	var bad_plan := {"widen_road": "junction", "clear_drains": "market_street"}
+	var bad: Array = Aftermath.build(level, bad_plan, StressTest.run(level, bad_plan), 1)
+	var bt: Array = []
+	for sec in bad:
+		bt.append(sec["title"])
+	_check("Who was not content" in bt, "widening the road: the officials were not content")
+	_check("parts of the market are better" in bad[bad.size() - 1]["items"][0]["text"], "one need met: the mixed ending")
+	var none_plan := {"more_police": "junction"}
+	var nothing: Array = Aftermath.build(level, none_plan, StressTest.run(level, none_plan), 0)
+	_check("little has changed" in nothing[nothing.size() - 1]["items"][0]["text"], "no need met: the bad ending")
+	_check(Aftermath.build({}, {}, {}, 0).is_empty(), "a level with nothing written gives an empty epilogue")
+	# patterns
+	var all_facts := {"chain_complete": true, "strong_answers": 2, "decoy_patched": true, "stakeholders_ok": true, "shocks_held": 3}
+	_check(Patterns.earned(level, all_facts).size() == 4, "all four patterns can be earned")
+	_check(Patterns.earned(level, {"chain_complete": true, "strong_answers": 1}) == ["pattern_trace_back"], "one strong answer is not enough for the meeting pattern")
+	_check(Patterns.new_ones(level, all_facts, ["pattern_trace_back"]).size() == 3, "a pattern already known is not new")
+	_check(Patterns.bonus_checks([]) == 0 and Patterns.bonus_checks(["a", "b"]) == 1 and Patterns.bonus_checks(["a", "b", "c", "d", "e", "f"]) == 2, "two patterns give one more check, at most two")
+	_check(Patterns.info("pattern_trace_back", [level])["label"] == "Trace it back" and Patterns.info("nope", [level]).is_empty(), "a pattern can be looked up by id")
+	var hint := Hints.field_days_hint({"npcs": [], "events": [], "stations": [], "diagnosis": {"required_clues": []}, "scoring": {"x": 1, "y": 1, "z": 1}}, FieldDays.new(), {}, [], {}, true, 0, 0, [], ["pattern_relief_fades"])
+	_check("symptom fix" in hint, "a learned pattern shows up in the planning hint")

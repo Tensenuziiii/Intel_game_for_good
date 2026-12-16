@@ -40,6 +40,7 @@ var current_level_id := ""
 var clues_found: Array[String] = []
 var best_scores: Dictionary = {}
 var unlocked_levels: Array[String] = ["krm_l1"]
+var patterns: Array[String] = []   # lessons learned on earlier levels (Field Days), carried forward and saved
 var attempts: int = 0   # evaluated plans in this visit to the level (for "first try")
 
 func start_level(level_id: String) -> void:
@@ -122,7 +123,19 @@ func locked_reason(level_id: String) -> String:
 	var need: int = int(ContentDB.get_level(prev).get("scoring", {}).get("unlock_next_at", 0))
 	return "Score %d in the previous level to unlock" % need
 
+## Learn patterns (ids). Returns the ones that were new. Saved.
+func learn_patterns(ids: Array) -> Array:
+	var fresh: Array = []
+	for id in ids:
+		if not (str(id) in patterns):
+			patterns.append(str(id))
+			fresh.append(str(id))
+	if not fresh.is_empty():
+		SaveGame.save_progress()
+	return fresh
+
 func reset_progress() -> void:
 	best_scores.clear()
+	patterns.clear()
 	unlocked_levels.assign(["krm_l1"])
 	SaveGame.save_progress()

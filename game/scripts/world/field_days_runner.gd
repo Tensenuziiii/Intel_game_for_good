@@ -10,6 +10,7 @@ const FieldDays := preload("res://scripts/logic/field_days.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
 const Evidence := preload("res://scripts/logic/evidence.gd")
 const Trust := preload("res://scripts/logic/trust.gd")
+const Patterns := preload("res://scripts/logic/patterns.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 
 const SLOT_SUN := {
@@ -46,6 +47,7 @@ func setup(scene_: Node) -> void:
 	level = scene_.level
 	clock.setup(level.get("field_days", {}))
 	evidence.setup(level.get("diagnosis", {}))
+	evidence.grant(Patterns.bonus_checks(GameState.patterns))   # what the player learned on earlier levels
 	trust.setup(level.get("npcs", []))
 	clock.day_changed.connect(func(_d: int) -> void: evidence.grant(2))
 	clock.slot_changed.connect(_on_slot_changed)
@@ -365,7 +367,7 @@ func hint() -> String:
 	for id in scene.npcs.keys():
 		if _talked_ever.has(id) and holding_back(str(id)):
 			guarded.append(str(id))
-	return Hints.field_days_hint(level, clock, talked, clue_ids, _fired, scene.diagnosed, GameState.attempts, GameState.best_score(str(level["id"])), guarded)
+	return Hints.field_days_hint(level, clock, talked, clue_ids, _fired, scene.diagnosed, GameState.attempts, GameState.best_score(str(level["id"])), guarded, GameState.patterns)
 
 # ---- the end of the run ----------------------------------------------------------------------------------------
 func _end_of_run() -> void:

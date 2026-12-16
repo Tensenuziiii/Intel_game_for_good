@@ -387,6 +387,10 @@
                 "additionalProperties": {
                   "type": "number"
                 }
+              },
+              "aftermath": {
+                "type": "string",
+                "description": "Optional (field_days). What became of this card, for the 'months later' screen."
               }
             }
           }
@@ -546,6 +550,12 @@
                 "additionalProperties": {
                   "type": "number"
                 }
+              },
+              "held_text": {
+                "type": "string"
+              },
+              "broke_text": {
+                "type": "string"
               }
             }
           }
@@ -568,6 +578,10 @@
               },
               "floor": {
                 "type": "number"
+              },
+              "low_text": {
+                "type": "string",
+                "description": "Optional (field_days). What happened when this group's meter was below its floor."
               }
             }
           }
@@ -812,6 +826,57 @@
                 "additionalProperties": {
                   "type": "string"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "epilogue": {
+      "type": "object",
+      "description": "Optional (field_days). 'Months later': the closing paragraph by outcome (good: every need met and every shock and group held; mixed: at least one need met; bad: none).",
+      "properties": {
+        "good": {
+          "type": "string"
+        },
+        "mixed": {
+          "type": "string"
+        },
+        "bad": {
+          "type": "string"
+        }
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "description": "Optional (field_days). Lessons the player can earn on this level and carry to later ones.",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "text",
+          "earned_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "earned_by": {
+            "type": "object",
+            "description": "{kind: chain_complete | strong_answers (min) | decoy_patched | stakeholders_ok | shocks_held (min)}",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "min": {
+                "type": "integer"
               }
             }
           }
