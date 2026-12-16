@@ -12,7 +12,8 @@
 |---|---|
 | 0 Foundations | **Done** (see the notes below) |
 | 1 Field days and schedules | **Done** on krm_l1 (see the notes below) |
-| 2 to 8 | Not started |
+| 3 The evidence board | **Done** on krm_l1 (built before iteration 2, see the notes below) |
+| 2 and 4 to 8 | Not started |
 
 **Iteration 0 notes (what was built and what we found):**
 - Built: optional Field Days fields in `contracts/level.schema.json` (`flow`, `field_days`, npc `schedule` and `trust`, shard `min_trust`, `independent_of` and `unlocked_by`, event `day` and `slot`, `diagnosis.chain_links` and `max_checks`, `solution.shocks`, `solution.stakeholders`, card `effects`); logic scripts `flow_mode.gd`, `field_days.gd`, `evidence.gd`, `trust.gd` and a stress-test shell in `game/scripts/logic/`; a headless test `game/tests/logic_test.gd` (43 checks, all pass). No level file was changed, so every level still plays the classic flow.
@@ -33,6 +34,17 @@
 - Tests: `fd_flow_test.gd` (a full Field Days run of krm_l1, 35 checks), more checks in `logic_test.gd`. `flow_test.gd` and `hint_test.gd` now force the classic flow on purpose (`FlowMode.force_classic`) so they keep covering it.
 - Known: the level title is still "KR Market after the rain", which sits oddly with a drizzle on day 2. Hitesh to retitle in iteration 8.
 - Not done yet (as planned): trust and "show a clue" openings (iteration 2), clue states and the evidence board (iteration 3).
+
+**Iteration 3 notes (done before iteration 2, at the team's request):**
+- In Field Days, "What's really wrong?" now opens the **evidence board** (`game/scripts/ui/evidence_board.gd`) instead of the three-step list. The player clicks a clue and then the clue it leads to to draw an arrow, and "Check my links" says only how many of the first three links are right. Completing the true chain opens the planning board, as before.
+- Every clue now remembers where it came from (`evidence.gd` is wired into the scene): *Confirmed* (seen by the player, or told by two people), *Heard once*, or *Rumour*. The notebook and the board show it.
+- Only the clue-source part of iteration 2 was needed and is done. **Trust and "show a clue to open a topic" are still to do in iteration 2.**
+- Checks: 6 to start. A clue found after the first check gives one more; each new day gives two; if the days run out with none left the player gets three, so nobody is stuck.
+- A rumour (`"rumour": true` on a shard) can sit on the board but can never be part of the true chain. krm_l1 has one: Ravi's "everyone says there are too few traffic police".
+- The chain is 3 links on 4 clues in krm_l1 (`diagnosis.chain_links`). A link that uses a rumour or a clue you do not hold is never right.
+- Design choice to confirm: completing the chain needs the clues to be *known* (heard or confirmed), not necessarily *confirmed*, because krm_l1 has few second sources. Confirmed clues will count for the Insight score in iteration 5.
+- Tests: `fd_flow_test.gd` now also plays the board (rumour, second source, wrong guess, partial, complete, checks granted); `logic_test.gd` covers grants. `flow_test` is unchanged and passes on all six levels (classic flow).
+- Not done: the correct cause is no longer separately "chosen" in Field Days; the chain's first clue is the root.
 
 ## 1. What exists today that we reuse
 

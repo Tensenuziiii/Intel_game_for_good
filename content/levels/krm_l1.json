@@ -104,6 +104,12 @@
         {
           "id": "s3",
           "text": "My passengers get down and walk the last bit. Then they don't come back next time."
+        },
+        {
+          "id": "s_police_rumour",
+          "text": "Everyone at the stand says the jam is only because there are too few traffic police at the corner. I have never seen it get better when one stands there, though.",
+          "reveals_clue": "clue_rumour_police",
+          "rumour": true
         }
       ],
       "will_not_say": [
@@ -302,7 +308,25 @@
           }
         ]
       }
-    }
+    },
+    "chain_links": [
+      {
+        "from": "clue_waste_near_drains",
+        "to": "clue_road_floods",
+        "why": "Waste pushed to the drain chokes it, so even a drizzle stands on the road."
+      },
+      {
+        "from": "clue_road_floods",
+        "to": "clue_traffic_corner",
+        "why": "Water on the street locks up the corner."
+      },
+      {
+        "from": "clue_traffic_corner",
+        "to": "clue_customers_gone",
+        "why": "Stuck autos and vans keep customers from reaching the stalls."
+      }
+    ],
+    "max_checks": 6
   },
   "solution": {
     "budget": 6,

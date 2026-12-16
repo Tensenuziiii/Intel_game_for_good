@@ -780,6 +780,10 @@
               "unlocked_by": {
                 "type": "string",
                 "description": "Optional. A clue id: showing this clue makes the person say the fact even if their trust is below min_trust."
+              },
+              "rumour": {
+                "type": "boolean",
+                "description": "Optional (field_days). The shard is hearsay: the clue it gives is a rumour on the evidence board and can never be part of the true chain."
               }
             }
           }

@@ -76,6 +76,11 @@ func _clue_card(c: Dictionary) -> Control:
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(body)
 	v.add_child(UI.label(("Heard from " + str(c.get("source", ""))) if str(c.get("source", "")) != "What you saw" else "Something you saw", 13, UI.SAFFRON))
+	if c.has("state"):   # Field Days: how well this is known
+		var st := str(c["state"])
+		var words: Dictionary = {"confirmed": "Confirmed: seen by you, or told by two people", "heard": "Heard once: not confirmed yet", "rumour": "Rumour: do not build on it"}
+		var col: Color = {"confirmed": UI.TEAL, "heard": UI.SAFFRON, "rumour": UI.BRICK}.get(st, UI.MIST)
+		v.add_child(UI.label(str(words.get(st, "")), 13, col))
 	return card
 
 func request_close() -> void:

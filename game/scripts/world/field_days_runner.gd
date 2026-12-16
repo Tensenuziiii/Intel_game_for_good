@@ -8,6 +8,7 @@ extends Node
 
 const FieldDays := preload("res://scripts/logic/field_days.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
+const Evidence := preload("res://scripts/logic/evidence.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 
 const SLOT_SUN := {
@@ -20,6 +21,7 @@ const SLOT_WORDS := {"morning": "Morning", "noon": "Noon", "evening": "Evening"}
 var scene: Node                      # the level scene
 var level: Dictionary
 var clock := FieldDays.new()
+var evidence := Evidence.new()       # how well each clue is known, and the checks left on the evidence board
 var busy := false                    # a slot change is playing
 var run_over := false
 
@@ -39,6 +41,8 @@ func setup(scene_: Node) -> void:
 	scene = scene_
 	level = scene_.level
 	clock.setup(level.get("field_days", {}))
+	evidence.setup(level.get("diagnosis", {}))
+	clock.day_changed.connect(func(_d: int) -> void: evidence.grant(2))
 	clock.slot_changed.connect(_on_slot_changed)
 	clock.finished.connect(_on_finished)
 	var sun: DirectionalLight3D = scene.refs.get("sun")
@@ -66,6 +70,26 @@ func on_talk(npc_id: String) -> void:
 
 func on_inspect() -> void:
 	_pending += 1
+
+## A clue came in (again). Records where it came from. Returns true if the clue is better known than before.
+## A clue found after the first check on the board gives one more check.
+func on_clue(clue_id: String, source: String, seen: bool, rumour: bool) -> bool:
+	var had := evidence.has(clue_id)
+	var improved := evidence.add(clue_id, source, seen)
+	if rumour:
+		evidence.mark_rumour(clue_id)
+	if improved and not had and evidence.checks_used > 0:
+		evidence.grant(1)
+	return improved
+
+## The cards for the evidence board: every clue the player holds, with how well it is known.
+func board_cards(clue_info: Dictionary) -> Array:
+	var out: Array = []
+	for cid in GameState.clues_found:
+		var info: Dictionary = clue_info.get(cid, {})
+		out.append({"id": str(cid), "label": str(info.get("label", UI.pretty(str(cid)))), "text": str(info.get("text", "")),
+			"source": str(info.get("source", "")), "state": evidence.state(str(cid))})
+	return out
 
 func has_talked(npc_id: String) -> bool:
 	return _talked_ever.has(npc_id)
@@ -121,6 +145,8 @@ func _change_slot(_day: int, _slot: int) -> void:
 
 func _on_finished() -> void:
 	run_over = true
+	if evidence.checks_left() == 0:
+		evidence.grant(3)   # the days are over: a last few checks so nobody is stuck at the board
 	_refresh()
 	_end_of_run()
 

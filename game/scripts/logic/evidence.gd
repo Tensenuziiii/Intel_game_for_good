@@ -60,6 +60,10 @@ func confirmed_ids() -> Array:
 			out.append(id)
 	return out
 
+## Give the player more checks (a new day, or a new clue after the first check).
+func grant(n: int) -> void:
+	max_checks += maxi(0, n)
+
 func checks_left() -> int:
 	return maxi(0, max_checks - checks_used)
 

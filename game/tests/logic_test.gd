@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_schedule_and_events()
 	_test_evidence()
 	_test_links()
+	_test_grant()
 	_test_trust()
 	_test_flow_and_shell()
 	_test_field_days_hint()
@@ -108,6 +109,18 @@ func _test_links() -> void:
 	var four := [{"from": "bins", "to": "drain"}, {"from": "drain", "to": "flood"}, {"from": "flood", "to": "jam"}, {"from": "bins", "to": "jam"}]
 	var r5 := e3.check_links(four, truth)
 	_check(r5["checked"] == 3 and r5["right"] == 3 and not r5["complete"], "only the first three are checked, and an extra link means not complete")
+
+func _test_grant() -> void:
+	var e := Evidence.new()
+	e.setup({"max_checks": 1})
+	e.add("a", "x", true)
+	e.add("b", "x", true)
+	e.check_links([{"from": "a", "to": "b"}], [{"from": "a", "to": "b"}])
+	_check(e.checks_left() == 0, "the only check is spent")
+	e.grant(2)
+	_check(e.checks_left() == 2, "granted checks are added")
+	e.grant(-5)
+	_check(e.checks_left() == 2, "a grant never takes checks away")
 
 func _test_trust() -> void:
 	var t := Trust.new()

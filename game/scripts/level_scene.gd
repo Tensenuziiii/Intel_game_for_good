@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const EvidenceBoard := preload("res://scripts/ui/evidence_board.gd")
 const FlowMode := preload("res://scripts/logic/flow_mode.gd")
 const FieldDaysRunner := preload("res://scripts/world/field_days_runner.gd")
 const CmrInteriorScript := preload("res://scripts/world/cmr_interiors.gd")
@@ -72,6 +73,7 @@ var _near_station := ""
 var _near_door := ""
 var fd: Node = null               # the Field Days runner, only when the level uses that flow
 var _clock_panel: Control
+var rumour_clues: Dictionary = {}   # clue id -> true: the shard is hearsay (Field Days evidence board)
 var _door_busy := false
 var doors: Dictionary = {}       # door_id -> {"data", "marker"}   (campus entrances and exits, used with E)
 var _fade: ColorRect
@@ -280,6 +282,8 @@ func _prepare_clues() -> void:
 	for npc in level.get("npcs", []):
 		for shard in npc.get("knowledge_shards", []):
 			var cid := str(shard.get("reveals_clue", ""))
+			if cid != "" and bool(shard.get("rumour", false)):
+				rumour_clues[cid] = true
 			if cid != "":
 				clue_info[cid] = {"id": cid, "label": UI.pretty(cid), "text": str(shard["text"]), "source": str(npc.get("name", ""))}
 	for st in level.get("stations", []):
@@ -514,7 +518,7 @@ func _fire_event(ev: Dictionary, reveal: bool = true) -> void:
 	_show_banner(str(info.get("banner", "")))
 	tutorial.trigger("T4")
 	if reveal and str(ev["clue"]) != "":
-		_reveal_clue(str(ev["clue"]))
+		_reveal_clue(str(ev["clue"]), "", true)
 	if lens != null and lens.activate_event(str(ev["id"])) > 0 and not _lens_hinted and not lens.on:
 		_lens_hinted = true
 		_toast("Something is moving out there. Press Q (or right-click) for the Civic Lens.", UI.TEAL)
@@ -853,7 +857,7 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 	if cl is Array:
 		for c in cl:
 			if clue_info.has(str(c)):
-				_reveal_clue(str(c))
+				_reveal_clue(str(c), npc_id, false)
 	panel.set_clues(_notebook_clues())
 
 # ---- clues -----------------------------------------------------------------------------------------------------
@@ -863,8 +867,13 @@ func _all_required() -> bool:
 			return false
 	return true
 
-func _reveal_clue(clue_id: String) -> void:
+func _reveal_clue(clue_id: String, source: String = "", seen: bool = false) -> void:
+	var better := false
+	if fd != null:
+		better = fd.on_clue(clue_id, source, seen, rumour_clues.has(clue_id))
 	if not GameState.add_clue(clue_id):
+		if better and fd != null and fd.evidence.state(clue_id) == "confirmed":
+			_toast("Now confirmed: %s" % str(clue_info.get(clue_id, {}).get("label", UI.pretty(clue_id))), UI.TEAL)
 		return
 	var label := str(clue_info.get(clue_id, {}).get("label", UI.pretty(clue_id)))
 	_toast("New clue: %s" % label, UI.TEAL)
@@ -889,7 +898,7 @@ func tag_vector(vector_id: String) -> void:
 	if data.is_empty():
 		return
 	Sfx.play("pop")
-	_reveal_clue(str(data.get("reveals_tag", "")))
+	_reveal_clue(str(data.get("reveals_tag", "")), "", true)
 	_toast("Tagged: %s" % str(data.get("label", "")), UI.TEAL)
 
 ## True while a clue station in the room behind a door has not been inspected yet (the door shows the teal marker).
@@ -977,7 +986,7 @@ func inspect_station(station_id: String) -> void:
 	tw.tween_callback(p.queue_free)
 	var cid := str(data.get("reveals_clue", ""))
 	if cid != "":
-		_reveal_clue(cid)
+		_reveal_clue(cid, station_id, true)
 
 func _toast(msg: String, accent: Color = UI.SAFFRON) -> void:
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.9), accent, 12, 2, 12)
@@ -1033,7 +1042,10 @@ func _show_banner(msg: String) -> void:
 func _open_notebook() -> void:
 	var clues: Array = []
 	for cid in GameState.clues_found:
-		clues.append(clue_info.get(cid, {"id": cid, "label": UI.pretty(cid), "text": "", "source": ""}))
+		var entry: Dictionary = (clue_info.get(cid, {"id": cid, "label": UI.pretty(cid), "text": "", "source": ""}) as Dictionary).duplicate()
+		if fd != null:
+			entry["state"] = fd.evidence.state(str(cid))
+		clues.append(entry)
 	var nb := NotebookPanel.new()
 	nb.setup(clues, _all_required(), diagnosed)
 	nb.closed.connect(_close_panel)
@@ -1044,6 +1056,9 @@ func _open_notebook() -> void:
 func _on_diagnose_requested() -> void:
 	if diagnosed:
 		_open_board()
+		return
+	if fd != null and not (level.get("diagnosis", {}).get("chain_links", []) as Array).is_empty():
+		_open_evidence_board()
 		return
 	var causes: Array = (level.get("diagnosis", {}).get("causes", []) as Array).duplicate()
 	var rng := RandomNumberGenerator.new()
@@ -1063,6 +1078,15 @@ func _on_diagnose_requested() -> void:
 	dp.chosen.connect(func(id: String) -> void: _on_cause_chosen(dp, id))
 	dp.completed.connect(func() -> void: _on_chain_completed(dp))
 	_set_panel(dp, Mode.DIAGNOSE)
+
+## Field Days: instead of picking the cause from a list, the player links their clues into the chain.
+func _open_evidence_board() -> void:
+	var board := EvidenceBoard.new()
+	board.setup(fd.board_cards(clue_info), level["diagnosis"]["chain_links"], fd.evidence)
+	board.closed.connect(_close_panel)
+	board.completed.connect(_finish_diagnosis)
+	_set_panel(board, Mode.DIAGNOSE)
+	Sfx.play("click")
 
 func _on_cause_chosen(dp: DiagnosisPanel, cause_id: String) -> void:
 	var correct := false
