@@ -1,0 +1,136 @@
+extends SceneTree
+## Headless tests for the Field Days logic (clock, evidence, trust, flow switch, stress-test shell).
+## Run: godot --path game --headless -s res://tests/logic_test.gd
+## Prints PASS / FAIL lines; exits 1 if anything failed.
+
+const FieldDays := preload("res://scripts/logic/field_days.gd")
+const Evidence := preload("res://scripts/logic/evidence.gd")
+const Trust := preload("res://scripts/logic/trust.gd")
+const FlowMode := preload("res://scripts/logic/flow_mode.gd")
+const StressTest := preload("res://scripts/logic/stress_test.gd")
+
+var _fails := 0
+
+func _check(cond: bool, what: String) -> void:
+	if cond:
+		print("PASS  ", what)
+	else:
+		print("FAIL  ", what)
+		_fails += 1
+
+func _initialize() -> void:
+	_test_clock()
+	_test_schedule_and_events()
+	_test_evidence()
+	_test_links()
+	_test_trust()
+	_test_flow_and_shell()
+	print("failures: ", _fails)
+	quit(1 if _fails > 0 else 0)
+
+func _test_clock() -> void:
+	var c := FieldDays.new()
+	c.setup({"days": 2, "units_per_slot": 2})
+	_check(c.label() == "Day 1 of 2, morning" and c.units_left == 2, "the clock starts on day 1, morning")
+	_check(not c.spend(), "one action does not end a slot of two")
+	_check(c.spend() and c.slot_name() == "noon", "the second action moves to noon")
+	c.advance_slot()
+	_check(c.slot_name() == "evening", "passing the time moves on a slot")
+	c.advance_slot()
+	_check(c.day == 2 and c.slot_name() == "morning", "after the evening comes the next morning")
+	_check(c.index() == 3 and c.total_slots() == 6, "the run is 6 slots long over 2 days")
+	for i in 3:
+		c.advance_slot()
+	_check(c.over and c.day == 2, "the clock ends after the last evening and stays on day 2")
+	_check(not c.spend(), "nothing can be spent once the run is over")
+
+func _test_schedule_and_events() -> void:
+	var c := FieldDays.new()
+	c.setup({"days": 3, "units_per_slot": 1})
+	var sch := {"default": {"zone": "home"}, "evening": {"zone": "corner"}, "d2_evening": {"absent": true}}
+	_check(c.place_for(sch).get("zone") == "home", "a schedule falls back to its default")
+	c.advance_slot()
+	c.advance_slot()
+	_check(c.place_for(sch).get("zone") == "corner", "a slot entry beats the default")
+	for i in 3:
+		c.advance_slot()
+	_check(c.day == 2 and c.slot_name() == "evening" and c.is_absent(sch), "a day-and-slot entry beats both and can mean absent")
+	_check(c.event_is_now({"day": 2, "slot": "evening"}), "an event tied to day 2 evening is due now")
+	_check(not c.event_is_now({"day": 1, "slot": "evening"}), "an event on another day is not due")
+	_check(not c.event_is_now({"trigger": {"type": "timer"}}), "an event with no day and no slot stays off the clock")
+	_check(c.place_for({}).is_empty(), "a person with no schedule has no place")
+
+func _test_evidence() -> void:
+	var e := Evidence.new()
+	e.setup({"max_checks": 4})
+	_check(e.state("a") == Evidence.UNKNOWN, "an unseen clue is unknown")
+	_check(e.add("a", "lakshmi"), "the first source makes it new")
+	_check(e.state("a") == Evidence.HEARD, "one source: heard")
+	_check(not e.add("a", "lakshmi"), "the same source twice changes nothing")
+	_check(e.add("a", "ravi") and e.state("a") == Evidence.CONFIRMED, "a second source confirms it")
+	e.add("b", "", true)
+	_check(e.state("b") == Evidence.CONFIRMED, "a clue you saw yourself is confirmed")
+	e.add("c", "suresh")
+	e.mark_rumour("c")
+	_check(e.state("c") == Evidence.RUMOUR, "a wrong source makes a rumour")
+	e.add("c", "ravi")
+	_check(e.state("c") == Evidence.RUMOUR, "more sources do not rescue a rumour")
+	_check("a" in e.confirmed_ids() and "b" in e.confirmed_ids() and not ("c" in e.confirmed_ids()), "only confirmed clues are listed")
+
+func _test_links() -> void:
+	var e := Evidence.new()
+	e.setup({"max_checks": 2})
+	for id in ["bins", "drain", "flood", "jam"]:
+		e.add(id, "x", true)
+	e.add("rumour_clue", "y")
+	e.mark_rumour("rumour_clue")
+	var truth := [{"from": "bins", "to": "drain"}, {"from": "drain", "to": "flood"}, {"from": "flood", "to": "jam"}]
+	var r := e.check_links([{"from": "bins", "to": "drain"}, {"from": "drain", "to": "jam"}, {"from": "flood", "to": "jam"}], truth)
+	_check(r["ok"] and r["checked"] == 3 and r["right"] == 2 and not r["complete"], "three links checked, two right, and not which")
+	_check(r["checks_left"] == 1, "a check is spent")
+	var r2 := e.check_links([{"from": "bins", "to": "drain"}, {"from": "drain", "to": "flood"}, {"from": "flood", "to": "jam"}], truth)
+	_check(r2["right"] == 3 and r2["complete"], "the true chain is complete")
+	var r3 := e.check_links([{"from": "bins", "to": "drain"}], truth)
+	_check(not r3["ok"], "no checks left: the board refuses")
+	var e2 := Evidence.new()
+	e2.setup({})
+	e2.add("bins", "x", true)
+	e2.add("rumour_clue", "y")
+	e2.mark_rumour("rumour_clue")
+	var r4 := e2.check_links([{"from": "bins", "to": "drain"}, {"from": "rumour_clue", "to": "bins"}], truth + [{"from": "rumour_clue", "to": "bins"}])
+	_check(r4["right"] == 0, "a link that uses a clue you do not have, or a rumour, is never right")
+	var e3 := Evidence.new()
+	e3.setup({})
+	for id in ["bins", "drain", "flood", "jam"]:
+		e3.add(id, "x", true)
+	var four := [{"from": "bins", "to": "drain"}, {"from": "drain", "to": "flood"}, {"from": "flood", "to": "jam"}, {"from": "bins", "to": "jam"}]
+	var r5 := e3.check_links(four, truth)
+	_check(r5["checked"] == 3 and r5["right"] == 3 and not r5["complete"], "only the first three are checked, and an extra link means not complete")
+
+func _test_trust() -> void:
+	var t := Trust.new()
+	t.setup([{"id": "a"}, {"id": "b", "trust": {"start": 60}}])
+	_check(t.value("a") == 30 and t.value("b") == 60, "trust starts at the default or the level's value")
+	t.apply("a", "accusing")
+	t.apply("a", "pushy")
+	_check(t.value("a") == 7, "accusing and pushy questions lower trust")
+	for i in 20:
+		t.apply("a", "favour")
+	_check(t.value("a") == 100, "trust never goes above 100")
+	for i in 20:
+		t.apply("b", "accusing")
+	_check(t.value("b") == 0, "trust never goes below 0")
+	var shard := {"id": "s", "text": "x", "min_trust": 50, "unlocked_by": "clue_x"}
+	t.setup([{"id": "a"}])
+	_check(not t.would_say("a", shard), "low trust: the fact stays back")
+	_check(t.would_say("a", shard, ["clue_x"]), "showing the right clue opens it")
+	_check(not t.would_say("a", shard, ["other"]), "the wrong clue does not")
+	t.change("a", 25)
+	_check(t.would_say("a", shard), "enough trust opens it")
+	_check(t.would_say("a", {"id": "plain", "text": "y"}), "a fact with no minimum is always said")
+
+func _test_flow_and_shell() -> void:
+	_check(FlowMode.of({}) == FlowMode.CLASSIC, "a level with no flow field plays the classic flow")
+	_check(FlowMode.of({"flow": "field_days"}) == FlowMode.FIELD_DAYS, "flow field_days opts in")
+	_check(FlowMode.of({"flow": "nonsense"}) == FlowMode.CLASSIC, "an unknown flow falls back to classic")
+	_check(StressTest.run({}, {}).is_empty() and not StressTest.is_ready(), "the stress test is a shell until iteration 4")

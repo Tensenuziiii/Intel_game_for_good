@@ -6,6 +6,21 @@
 
 ---
 
+## 0. Progress
+
+| Iteration | Status |
+|---|---|
+| 0 Foundations | **Done** (see the notes below) |
+| 1 to 8 | Not started |
+
+**Iteration 0 notes (what was built and what we found):**
+- Built: optional Field Days fields in `contracts/level.schema.json` (`flow`, `field_days`, npc `schedule` and `trust`, shard `min_trust`, `independent_of` and `unlocked_by`, event `day` and `slot`, `diagnosis.chain_links` and `max_checks`, `solution.shocks`, `solution.stakeholders`, card `effects`); logic scripts `flow_mode.gd`, `field_days.gd`, `evidence.gd`, `trust.gd` and a stress-test shell in `game/scripts/logic/`; a headless test `game/tests/logic_test.gd` (43 checks, all pass). No level file was changed, so every level still plays the classic flow.
+- Debug switch: `FIELD_DAYS=1` in the environment forces the new flow on any level that has a `field_days` block.
+- Fixed the old `flow_test` failure (it waited one second for the results screen, but the camera sweep takes several): it now waits for the screen. `flow_test` on krm_l1 is 45 passes, 0 failures.
+- **Correction to the plan above:** the diagnosis step is not a plain multiple-choice list. `content/levels/*.json` already has a three-step cause chain (`chain_builder`: cause, bottleneck, symptom) and `diagnosis_panel.gd` plays it. Iteration 3 therefore *extends* that chain into the evidence board, it does not start from a bare list.
+- **Gotcha for everyone:** `game/data/levels/` is a generated, git-ignored copy of `content/levels/`. If you do not run `python tools/sync_content.py`, the game plays stale data (without `chain_builder`). Always sync before running the game or the tests.
+- Known, not ours: `walk_check` on krm_l1 reports one 1.2 m2 closed-off area at x -5.2..-2.4, z -9.6..-9.4. It is the same on `main`.
+
 ## 1. What exists today that we reuse
 
 | Piece | Where | Reuse |

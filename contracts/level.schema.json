@@ -224,6 +224,33 @@
               }
             }
           }
+        },
+        "chain_links": {
+          "type": "array",
+          "description": "Optional (field_days). The true cause-and-effect links between clues, checked by the evidence board three at a time.",
+          "items": {
+            "type": "object",
+            "required": [
+              "from",
+              "to"
+            ],
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "why": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "max_checks": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional (field_days). How many times the player may ask the board to check their links."
         }
       }
     },
@@ -310,6 +337,13 @@
                 "minimum": 0,
                 "maximum": 1,
                 "description": "Optional. How much a non-decoy card cuts the stress of the zone it is placed in (default 0.55)."
+              },
+              "effects": {
+                "type": "object",
+                "description": "Optional (field_days). Card side effects: stakeholder id -> change (-10..10).",
+                "additionalProperties": {
+                  "type": "number"
+                }
               }
             }
           }
@@ -444,6 +478,53 @@
               "says": {
                 "type": "string",
                 "maxLength": 200
+              }
+            }
+          }
+        },
+        "shocks": {
+          "type": "array",
+          "description": "Optional (field_days). Stress tests the plan must survive after it is placed.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "zone_boost": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        "stakeholders": {
+          "type": "array",
+          "description": "Optional (field_days). Groups whose meters must stay above their floor.",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "label"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "floor": {
+                "type": "number"
               }
             }
           }
@@ -610,6 +691,36 @@
           }
         }
       }
+    },
+    "flow": {
+      "type": "string",
+      "enum": [
+        "classic",
+        "field_days"
+      ],
+      "description": "Optional. 'field_days' opts this level into the Field Days flow (days and slots, trust, evidence board, stress test). Missing or 'classic' keeps the original flow."
+    },
+    "field_days": {
+      "type": "object",
+      "description": "Optional. Only read when flow is 'field_days'.",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7,
+          "description": "How many field days the player has."
+        },
+        "units_per_slot": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "description": "Time units in a slot (morning, noon, evening). A conversation, an inspection or an observation costs 1."
+        },
+        "briefing": {
+          "type": "string",
+          "description": "What the ward volunteer says on the first morning. Never names the cause."
+        }
+      }
     }
   },
   "$defs": {
@@ -652,6 +763,23 @@
               },
               "reveals_clue": {
                 "type": "string"
+              },
+              "min_trust": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "Optional. The person says this only once their trust is at least this high (or when shown a clue that unlocks it)."
+              },
+              "independent_of": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Optional. Ids of other citizens or stations this fact does NOT come from, so two sources count as independent."
+              },
+              "unlocked_by": {
+                "type": "string",
+                "description": "Optional. A clue id: showing this clue makes the person say the fact even if their trust is below min_trust."
               }
             }
           }
@@ -702,6 +830,27 @@
               }
             }
           }
+        },
+        "schedule": {
+          "type": "object",
+          "description": "Optional. Where this person is, by slot: keys like 'd1_morning', 'morning' (any day) or 'default'. Each value is {zone, x, z, face_x, face_z} or {\"absent\": true}.",
+          "additionalProperties": {
+            "type": "object"
+          }
+        },
+        "trust": {
+          "type": "object",
+          "description": "Optional. {start: 0..100, stake: what this person is afraid of losing}.",
+          "properties": {
+            "start": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "stake": {
+              "type": "string"
+            }
+          }
         }
       }
     },
@@ -737,6 +886,20 @@
         },
         "reveals_clue": {
           "type": "string"
+        },
+        "day": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional (field_days). The day the event happens."
+        },
+        "slot": {
+          "type": "string",
+          "enum": [
+            "morning",
+            "noon",
+            "evening"
+          ],
+          "description": "Optional (field_days). The slot the event happens in."
         }
       }
     }

@@ -206,6 +206,13 @@ func _initialize() -> void:
 	await _wait(3)
 	await _shot("08_board_filled")
 	board.submit()
+	# The camera sweep ("the street changes") plays before the results; it takes several seconds, so wait for the
+	# results screen to open instead of for a fixed second. (Do not preload world_fx.gd here: autoloads are not
+	# compiled yet when this script is.)
+	var waited := 0.0
+	while scene.mode != scene.Mode.RESULTS and waited < 90.0:
+		await create_timer(0.5).timeout
+		waited += 0.5
 	await create_timer(1.0).timeout
 	_check(scene.mode == scene.Mode.RESULTS, "results screen opens")
 	await create_timer(4.5).timeout
