@@ -20,6 +20,7 @@ var _spring: SpringArm3D
 var _pivot: Node3D
 var _face_yaw := 0.0
 var _mouse_sens := 0.0028
+var _arm_len := 4.4   # third-person camera distance: shorter indoors, where the walls are close
 
 func _ready() -> void:
 	# collision shape
@@ -66,8 +67,13 @@ func ease_dialogue(on: bool) -> void:
 		_ease_tw.kill()
 	var t := 0.2 if Settings.quality == 0 else 0.35
 	_ease_tw = create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_ease_tw.tween_property(_spring, "spring_length", 2.6 if on else 4.4, t)
+	_ease_tw.tween_property(_spring, "spring_length", minf(2.6, _arm_len) if on else _arm_len, t)
 	_ease_tw.tween_property(cam, "fov", 60.0 if on else 68.0, t)
+
+## In a room the camera arm is shorter, so it is never squeezed against a wall or the exit door.
+func set_indoor(on: bool) -> void:
+	_arm_len = 2.5 if on else 4.4
+	_apply_view()
 
 func place(pos: Vector3, face: Vector3) -> void:
 	global_position = pos
@@ -99,12 +105,15 @@ func _unhandled_input(event: InputEvent) -> void:
 func _apply_view() -> void:
 	if _spring == null:
 		return
-	_spring.spring_length = 0.02 if first_person else 4.4
+	_spring.spring_length = 0.02 if first_person else _arm_len
 	person.visible = not first_person
 	_pivot.position = Vector3(0, 1.62 if first_person else 1.55, 0)
 
 func _physics_process(delta: float) -> void:
 	_pivot.rotation = Vector3(_pitch, _yaw, 0)
+	if not first_person and _arm_len < 3.0:
+		# indoors, against a wall the arm gets very short: hide the body rather than film its back from 20 cm away
+		person.visible = _spring.get_hit_length() > 0.8
 	if not enabled:
 		velocity.x = move_toward(velocity.x, 0, 20 * delta)
 		velocity.z = move_toward(velocity.z, 0, 20 * delta)

@@ -107,3 +107,11 @@ def test_team_rule_100_points_unlocks_the_next_map():
         level = load_level(level_id)
         assert level["scoring"]["unlock_next_at"] == 100
         assert rules.requirements_needed_to_unlock(level) == 1
+
+
+def test_cmr_l3_asks_for_all_three_needs():
+    # Case A (cmr_l3) deliberately unlocks the next case only with all three needs (docs/CMRIT_CASE_A_DESIGN.md, decision 3).
+    # This differs from the team rule above. Nothing comes after cmr_l3 yet; settle it before Case B is added.
+    level = load_level("cmr_l3")
+    assert level["scoring"]["unlock_next_at"] == 400
+    assert rules.requirements_needed_to_unlock(level) == 3

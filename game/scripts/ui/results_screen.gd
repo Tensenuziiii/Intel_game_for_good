@@ -19,6 +19,7 @@ const REVEALS := {
 	"krm_l1": "There was nowhere for the leftovers to go, so they went into the drains. The drains choked, a drizzle became a flood, the flood became a jam, and the jam kept the customers away.",
 	"krm_l2": "The drains were fixed, but the road kept shrinking. Vans unloading in the lane at rush hour and scooters with nowhere else to park turned two lanes into one.",
 	"krm_l3": "Seventy tonnes a day is mostly vegetables and flowers. Mixed with plastic it's garbage; kept apart it's compost or biogas. The heap was a sorting problem and a timing problem.",
+	"cmr_l3": "The classroom PC was an old office machine. Dust and dried paste kept its heat in, so it slowed itself down. Hardware video decoding was off, and the newer lecture videos were in a form its graphics could not decode in hardware. Cleaning bought a few minutes. A machine whose graphics decode the video in dedicated hardware fixed the cause, and it only made sense because the log, the retry and the quotes all said so.",
 	"spr_l1": "SP Road had nowhere for rainwater to go except the sewer. The sewer overflowed into shops full of electronics. And fixing it means digging up the street those shops live on.",
 }
 
@@ -87,7 +88,7 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 		if newly_unlocked.size() > 0:
 			var titles: Array = []
 			for id in newly_unlocked:
-				titles.append(str(ContentDB.get_level(id).get("title", id)))
+				titles.append(GameState.level_title(str(id)))
 			var ban := UI.panel(Color("1d4a44"), UI.TEAL, 12, 2, 14)
 			var bl := UI.rich("[b]New level unlocked:[/b] %s" % ", ".join(titles), 20)
 			ban.add_child(bl)
@@ -145,7 +146,7 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 	row.add_child(map)
 	for id in newly_unlocked:
 		var next_id: String = str(id)
-		var nb := UI.button("Play: " + str(ContentDB.get_level(next_id).get("title", next_id)), "good", 20)
+		var nb := UI.button("Play: " + GameState.level_title(next_id), "good", 20)
 		nb.pressed.connect(func() -> void: play_next.emit(next_id))
 		row.add_child(nb)
 	if valid and met >= 3:

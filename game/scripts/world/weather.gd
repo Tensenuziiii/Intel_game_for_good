@@ -7,6 +7,15 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
 const Person := preload("res://scripts/world/person.gd")
+const WalkClear := preload("res://scripts/world/walk_clear.gd")
+
+## Where the vehicles that events bring come to rest (and how they face). The street keeps its walkers out of these spots
+## from the start (`reserved`), and the people an event brings walk round them.
+const VAN_START_X := 34.0
+const VAN_YAW := PI / 2.0
+const TANKER_START_X := 34.0
+const TANKER_STOP := Vector3(9.0, 0.0, -3.1)
+const TANKER_YAW := PI / 2.0
 
 ## What the player sees on screen for each effect, and what goes into the notebook.
 const DESCRIPTIONS: Dictionary = {
@@ -19,6 +28,7 @@ const DESCRIPTIONS: Dictionary = {
 	"tanker_at_canteen": {"banner": "It's lunch time. A lorry rumbles in.", "seen": "At lunch the canteen taps ran dry. A water tanker backed in beside the canteen, and students lined up with cans while it filled the tank."},
 	"period_bell_crush": {"banner": "The bell rings. Every class lets out at once.", "seen": "When the bell rang, every class let out at the same moment, and a crowd of students packed the one staircase while the lecture screen stalled."},
 	"lunch_rush_overflow": {"banner": "Lunch break. The courtyard fills up.", "seen": "At lunch the queue for the one open counter wound around the courtyard, the bins overflowed, and the portal slowed down for everyone online."},
+	"vents_cleaned_retry": {"banner": "Raghu opens the PC and blows out the dust.", "seen": "Raghu cleaned the dust out of the vents and played the video again. It ran smoothly for a few minutes, then began to stutter again while the PC's fan roared."},
 	"class_rush_at_gate": {"banner": "It's ten to nine. Here comes the rush.", "seen": "Just before nine, a college bus stopped in the lane behind the city bus, and a crowd of students crossed the road between the cars to reach the gate."},
 }
 
@@ -129,11 +139,31 @@ static func rain_on(ctx: Node, refs: Dictionary, on: bool, seconds: float = 6.0,
 		(sp as GPUParticles3D).emitting = on
 		if on:
 			(sp as GPUParticles3D).amount_ratio = intensity
-	Sfx.rain(on, -10.0)
+	# The sound never jumps: it fades in over at least ~12 s as a soft drizzle, and fades out slowly.
+	if on:
+		Sfx.rain_to(intensity * 0.65, maxf(seconds * 2.0, 12.0))
+	else:
+		Sfx.rain_to(0.0, maxf(seconds, 6.0))
 	var tw := ctx.create_tween()
 	var from := 0.0 if on else 1.0
 	var to := 1.0 if on else 0.0
 	tw.tween_method(func(a: float) -> void: Street.apply_rain_mood(refs, a), from, to, float(refs.get("rain_tween", seconds)))
+
+## After `delay` seconds, grow the rain (drops and sound together) to `to_intensity` over `seconds`.
+static func _swell_rain(ctx: Node, refs: Dictionary, delay: float, to_intensity: float, seconds: float) -> void:
+	var tw := ctx.create_tween()
+	tw.tween_interval(delay)
+	tw.tween_callback(func() -> void:
+		var rain: GPUParticles3D = refs.get("rain")
+		if rain != null and rain.emitting:   # skip if the rain was already switched off
+			Sfx.rain_to(to_intensity, seconds)
+			ctx.create_tween().tween_property(rain, "amount_ratio", to_intensity, seconds))
+
+## The people an event brings in are evidence the player must be able to see, so they always get a model.
+static func _event_look(i: int) -> Dictionary:
+	var d: Dictionary = (STUDENT_LOOKS[i % STUDENT_LOOKS.size()] as Dictionary).duplicate()
+	d["priority"] = true
+	return d
 
 ## Runs one event effect. Returns {"banner": String, "seen": String}.
 static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
@@ -141,6 +171,7 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 	match effect:
 		"road_floods":
 			rain_on(ctx, refs, true, 6.0, DRIZZLE)
+			_swell_rain(ctx, refs, 12.0, 0.9, 22.0)   # it starts as a drizzle and builds into heavy rain
 			_rise_flood(ctx, refs, 0.0, 16.0)
 			_bring_jam(ctx, refs)
 		"lane_blocked_by_unloading":
@@ -164,6 +195,8 @@ static func run(effect: String, refs: Dictionary, ctx: Node) -> Dictionary:
 			_class_rush(ctx, refs)
 		"tanker_at_canteen":
 			_tanker_arrives(ctx, refs)
+		"vents_cleaned_retry":
+			_vents_retry(ctx, refs)
 		"period_bell_crush":
 			_period_bell(ctx, refs)
 		"lunch_rush_overflow":
@@ -199,10 +232,10 @@ static func _van_arrives(ctx: Node, refs: Dictionary) -> void:
 		return
 	var vz := float(refs.get("van_z", -3.1))      # the lane the van parks in and where it stops: a level can move them
 	var vx := float(refs.get("van_stop", 6.5))
-	var van := Props.van(holder, Vector3(34, 0, vz), PI / 2.0, Color("eceff4"), "FRESH FOODS")
+	var van := Props.van(holder, Vector3(VAN_START_X, 0, vz), VAN_YAW, Color("eceff4"), "FRESH FOODS")
 	refs["van"] = van
 	Kit.set_solid(van, false)
-	var tw := _drive_in(ctx, van, 34.0, vx, 5.0)
+	var tw := _drive_in(ctx, van, VAN_START_X, vx, 5.0)
 	tw.tween_callback(func() -> void: Kit.set_solid(van, true))
 	tw.tween_callback(func() -> void: Sfx.play("honk", -9.0))
 	# two workers start unloading crates at the back of the van
@@ -210,7 +243,7 @@ static func _van_arrives(ctx: Node, refs: Dictionary) -> void:
 		for i in 2:
 			var w := Person.new()
 			holder.add_child(w)
-			w.build({"skin": Color("a06b46"), "hair": Color("15110e"), "hair_style": "short", "top": Color("e8873a"), "bottom": Color("2a2d3a"), "outfit": "shirt"})
+			w.build({"skin": Color("a06b46"), "hair": Color("15110e"), "hair_style": "short", "top": Color("e8873a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "priority": true})
 			w.position = Vector3(vx + 2.5 + i * 1.0, 0.0, vz + 0.5 + i * 0.6)
 			w.rotation.y = Kit.yaw_to(-1.0, 0.0)
 			w.talking = true
@@ -266,6 +299,35 @@ static func _hide_beyond_barricade(node: Node3D) -> void:
 			var c := child as Node3D
 			c.visible = c.global_position.x + float(c.get_meta("half_len", 2.5)) < limit
 
+## Where the vehicles of the level's events will stand, as boxes for people to keep out of (walk_clear.gd): the van and the
+## tanker are built when their event fires, so the street cannot see them until then. The traffic jam is built hidden
+## and is found in the level itself.
+static func reserved(events: Array, refs: Dictionary) -> Array:
+	var out: Array = []
+	var scratch := Node3D.new()
+	for ef in events:
+		match str(ef):
+			"lane_blocked_by_unloading":
+				var van := Props.van(scratch, Vector3.ZERO, 0.0)
+				out.append_array(WalkClear.swept_prop(van, Vector3(float(refs.get("van_stop", 6.5)), 0.0, float(refs.get("van_z", -3.1))), VAN_YAW))
+			"tanker_at_canteen":
+				out.append_array(WalkClear.swept_prop(Props.water_tanker(scratch, Vector3.ZERO, 0.0), TANKER_STOP, TANKER_YAW))
+	scratch.free()
+	return out
+
+## Adds to tween `t` the walk of `p` from `a` to `b`, round whatever is solid in between. The pace is the straight line's
+## (`seconds` for a to b), so a longer way takes longer; `p` turns to face each leg.
+static func _walk_to(t: Tween, p: Node3D, boxes: Array, a: Vector3, b: Vector3, seconds: float) -> void:
+	var pts: Array = WalkClear.route(boxes, Vector2(a.x, a.z), Vector2(b.x, b.z))
+	var pace := maxf(0.1, a.distance_to(b) / maxf(seconds, 0.1))
+	var from := a
+	for q in pts:
+		var to := Vector3((q as Vector2).x, b.y, (q as Vector2).y)
+		var leg_from := from
+		t.tween_callback(func() -> void: p.rotation.y = Kit.yaw_to(to.x - leg_from.x, to.z - leg_from.z))
+		t.tween_property(p, "position", to, maxf(0.15, from.distance_to(to) / pace))
+		from = to
+
 # ---- CMR IT College: the nine o'clock rush ---------------------------------------------------------------
 const STUDENT_LOOKS: Array = [
 	{"skin": Color("b07850"), "hair": Color("15110e"), "hair_style": "short", "top": Color("3a6fd0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["bag", "lanyard"]},
@@ -296,7 +358,7 @@ static func _students_cross(ctx: Node, holder: Node3D) -> void:
 	for i in 9:
 		var p := Person.new()
 		holder.add_child(p)
-		p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+		p.build(_event_look(i))
 		var door := Vector3(2.4 + (i % 5) * 0.9, 0.0, 4.15 + (i / 5) * 0.35)
 		var corner := Vector3(0.7 - (i % 3) * 0.55, 0.0, 4.1)
 		var gate := Vector3(-0.6 + (i % 4) * 0.5, 0.12, -9.0)
@@ -318,19 +380,20 @@ static func _tanker_arrives(ctx: Node, refs: Dictionary) -> void:
 	var holder: Node3D = refs.get("world")
 	if holder == null:
 		return
-	var tanker := Props.water_tanker(holder, Vector3(34, 0, -3.1), PI / 2.0, "WATER TANKER")
+	var tanker := Props.water_tanker(holder, Vector3(TANKER_START_X, 0, TANKER_STOP.z), TANKER_YAW, "WATER TANKER")
 	refs["tanker"] = tanker
 	Kit.set_solid(tanker, false)
-	var tw := _drive_in(ctx, tanker, 34.0, 9.0, 6.0)
+	var tw := _drive_in(ctx, tanker, TANKER_START_X, TANKER_STOP.x, 6.0)
 	tw.tween_callback(func() -> void:
 		Kit.set_solid(tanker, true)
 		Sfx.play("honk", -9.0))
 	# students arrive from the canteen with cans and line up on the north kerb beside the tanker
 	tw.tween_callback(func() -> void:
+		var boxes: Array = WalkClear.collect(holder, refs)   # the tanker is in place and solid by now: they walk round it
 		for i in 5:
 			var p := Person.new()
 			holder.add_child(p)
-			p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+			p.build(_event_look(i))
 			var spot := Vector3(7.0 + i * 0.95, 0.12, -5.3)
 			var start := Vector3(9.0 + (i % 3) * 0.6, 0.12, 4.6)
 			p.position = start
@@ -340,7 +403,7 @@ static func _tanker_arrives(ctx: Node, refs: Dictionary) -> void:
 			can.visible = false
 			var t := ctx.create_tween()
 			t.tween_interval(0.35 * i)
-			t.tween_property(p, "position", spot, 6.5 + 0.4 * i)
+			_walk_to(t, p, boxes, start, spot, 6.5 + 0.4 * i)
 			t.tween_callback(func() -> void:
 				p.walk_amount = 0.0
 				p.rotation.y = Kit.yaw_to(0.0, 1.0)
@@ -349,24 +412,116 @@ static func _tanker_arrives(ctx: Node, refs: Dictionary) -> void:
 
 # ---- CMRIT campus hub: the bell and the lunch rush ------------------------------------------------------
 ## People that walk to `spots` and stand there. Not solid, so they can never trap the player.
-static func _crowd_to(ctx: Node, holder: Node3D, list: Array, count: int, from_x: float, spots: Array, face: Vector3, seconds: float) -> void:
+static func _crowd_to(ctx: Node, holder: Node3D, refs: Dictionary, list: Array, count: int, from_x: float, spots: Array, face: Vector3, seconds: float) -> void:
+	var boxes: Array = WalkClear.collect(holder, refs)   # they walk round vehicles and props, never through
 	for i in count:
 		var p := Person.new()
 		holder.add_child(p)
-		p.build(STUDENT_LOOKS[i % STUDENT_LOOKS.size()])
+		p.build(_event_look(i))
 		var spot: Vector3 = spots[i % spots.size()]
 		var start := Vector3(from_x + float(i % 4) * 0.8, 0.12, 4.2 + float(i % 3) * 0.7)
+		var out := WalkClear.push_out(boxes, Vector2(start.x, start.z), 0.35)
+		start = Vector3(out.x, start.y, out.y)
 		p.position = start
 		p.walk_amount = 1.1
 		p.rotation.y = Kit.yaw_to(spot.x - start.x, spot.z - start.z)
 		list.append(p)
 		var t := ctx.create_tween()
 		t.tween_interval(0.12 * float(i))
-		t.tween_property(p, "position", spot, seconds + 0.15 * float(i % 5))
+		_walk_to(t, p, boxes, start, spot, seconds + 0.15 * float(i % 5))
 		t.tween_callback(func() -> void:
 			p.walk_amount = 0.0
 			p.rotation.y = Kit.yaw_to(face.x - spot.x, face.z - spot.z)
 			p.freeze())   # standing for good: one mesh instead of eight
+
+## The classroom video: "stutter" (jerky frames, low frame rate), "smooth" (even, 24 fps). Game data, labelled as such.
+static func video_mode(refs: Dictionary, mode: String) -> void:
+	var scr: MeshInstance3D = refs.get("video_screen")
+	if scr != null and scr.material_override is ShaderMaterial:
+		(scr.material_override as ShaderMaterial).set_shader_parameter("jitter", 1.0 if mode == "stutter" else 0.0)
+	var lbl: Label3D = refs.get("video_label")
+	if lbl != null:
+		lbl.text = "VIDEO   9 fps   (game data)" if mode == "stutter" else "VIDEO   24 fps   (game data)"
+		lbl.modulate = Color("ff9a7a") if mode == "stutter" else Color("8ae3a8")
+	# the class: while the video stutters a couple of students put a hand up; when it plays well they settle
+	var hands_up: Node3D = refs.get("class_hands_up")
+	var hands_down: Node3D = refs.get("class_hands_down")
+	if hands_up != null and hands_down != null:
+		hands_up.visible = mode == "stutter"
+		hands_down.visible = mode != "stutter"
+	# the PC's fan: roaring while the chip is hot, quiet once it is cool
+	var fan: AudioStreamPlayer3D = refs.get("pc_fan_snd")
+	if fan != null and is_instance_valid(fan):
+		fan.stream = Sfx._stream("fan_hot" if mode == "stutter" else "fan_soft")
+		fan.volume_db = -9.0 if mode == "stutter" else -19.0
+		fan.play()
+	var tl: Label3D = refs.get("pc_temp_label")
+	if tl != null:
+		tl.text = "CPU 95 C   (game data)" if mode == "stutter" else "CPU 52 C   (game data)"
+		tl.modulate = Color("ff9a7a") if mode == "stutter" else Color("8ae3a8")
+
+## Raghu cleans the vents and replays the video: it runs well for a few minutes, then the stutter comes back.
+static func _vents_retry(ctx: Node, refs: Dictionary) -> void:
+	var holder: Node3D = refs.get("world")
+	if holder == null:
+		return
+	Sfx.play("chime", -10.0)
+	var vent: Vector3 = refs.get("pc_vent_pos", Vector3.ZERO)
+	# the technician walks to the PC, works at it (hands busy), and walks back
+	var npcs: Variant = ctx.get("npcs")
+	if npcs is Dictionary and (npcs as Dictionary).has("raghu_tech") and refs.has("raghu_work_spot"):
+		var rg: Node3D = (npcs as Dictionary)["raghu_tech"]["node"]
+		var home: Vector3 = rg.position
+		var home_yaw: float = rg.rotation.y
+		var spot: Vector3 = refs["raghu_work_spot"]
+		var wtw := ctx.create_tween()
+		wtw.tween_callback(func() -> void:
+			rg.rotation.y = Kit.yaw_to(spot.x - rg.position.x, spot.z - rg.position.z)
+			rg.set("walk_amount", 1.0))
+		wtw.tween_property(rg, "position", spot, 1.4)
+		wtw.tween_callback(func() -> void:
+			rg.rotation.y = 0.0   # facing the PC (north)
+			rg.set("walk_amount", 0.0)
+			rg.set("talking", true))
+		wtw.tween_interval(5.0)
+		wtw.tween_callback(func() -> void:
+			rg.set("talking", false)
+			rg.rotation.y = Kit.yaw_to(home.x - rg.position.x, home.z - rg.position.z)
+			rg.set("walk_amount", 1.0))
+		wtw.tween_property(rg, "position", home, 1.4)
+		wtw.tween_callback(func() -> void:
+			rg.set("walk_amount", 0.0)
+			rg.rotation.y = home_yaw)
+	# a cloud of dust leaves the vents
+	for k in 16:
+		var puff := Kit.sphere(holder, vent, 0.035 + 0.015 * float(k % 3), Color("8a8478"), 1.0, 6)
+		puff.set_meta("no_merge", true)
+		var dir := Vector3(0.6 + float(k % 4) * 0.12, 0.25 + float(k % 5) * 0.1, -0.35 + float(k % 7) * 0.12)
+		var tw := ctx.create_tween().set_parallel(true)
+		tw.tween_property(puff, "position", vent + dir * 1.4, 2.6).set_delay(float(k) * 0.12)
+		tw.tween_property(puff, "scale", Vector3.ONE * 1.7, 2.6).set_delay(float(k) * 0.12)
+		tw.chain().tween_callback(puff.queue_free)
+	var seq := ctx.create_tween()
+	seq.tween_interval(4.0)
+	seq.tween_callback(func() -> void: video_mode(refs, "smooth"))   # clean and cool: it plays well
+	seq.tween_interval(7.0)
+	seq.tween_callback(func() -> void:
+		var cap: Label3D = refs.get("video_caption")
+		if cap != null:
+			cap.text = "7 minutes later..."
+			cap.visible = true)
+	seq.tween_interval(2.5)
+	seq.tween_callback(func() -> void:
+		video_mode(refs, "stutter")   # the processor is flat out again and slows itself down
+		var cap2: Label3D = refs.get("video_caption")
+		if cap2 != null:
+			cap2.text = "The PC is hot again."
+		Sfx.play("click", -6.0))
+	seq.tween_interval(3.0)
+	seq.tween_callback(func() -> void:
+		var cap3: Label3D = refs.get("video_caption")
+		if cap3 != null:
+			cap3.visible = false)
 
 static func _period_bell(ctx: Node, refs: Dictionary) -> void:
 	var holder: Node3D = refs.get("world")
@@ -382,7 +537,7 @@ static func _period_bell(ctx: Node, refs: Dictionary) -> void:
 	for k in 14:
 		spots.append(Vector3(-13.6 + float(k % 5) * 0.62, 0.12, -4.0 - float(k / 5) * 0.55))
 	var list: Array = refs.get("period_crowd", [])
-	_crowd_to(ctx, holder, list, 14, -18.0, spots, Vector3(-12.0, 0.12, -6.5), 4.5)
+	_crowd_to(ctx, holder, refs, list, 14, -18.0, spots, Vector3(-12.0, 0.12, -6.5), 4.5)
 	refs["period_crowd"] = list
 
 static func _lunch_rush(ctx: Node, refs: Dictionary) -> void:
@@ -395,7 +550,7 @@ static func _lunch_rush(ctx: Node, refs: Dictionary) -> void:
 	for k in 12:
 		spots.append(Vector3(16.6 + float(k % 6) * 0.9, 0.12, -5.0 - float(k / 6) * 0.5))
 	var list: Array = refs.get("lunch_queue", [])
-	_crowd_to(ctx, holder, list, 12, 12.0, spots, Vector3(15.8, 0.12, -6.9), 5.0)
+	_crowd_to(ctx, holder, refs, list, 12, 12.0, spots, Vector3(15.8, 0.12, -6.9), 5.0)
 	refs["lunch_queue"] = list
 	var trash: Node3D = refs.get("overflow_trash")
 	if trash != null:

@@ -105,3 +105,9 @@ Designed from the team's campus photos, not copied from them (`cmr_world.gd`, `c
 - Sports ground (open to the player): orange murram `#B5784F`, football pitch with nets, volleyball court, cricket nets, covered barrel-vault basketball court, round tan Dwani-style auditorium, stepped seating, scoreboard, palms all round.
 - Interiors (separate boxes at x = 300+, entered by a door with E): classrooms, labs, seminar hall, library, cafeteria. Roofed, lit by shadowless tube-light panels and three fill lights, daylight through bright windows. No road-side zone names; names appear inside.
 - Cheap tricks: rooms far from the street so merged chunks stay tight; roof casts no shadow so the sun still reaches the room; windows and tower bands are plain boxes; people inside are frozen into one mesh each.
+
+## UPDATE: the CMRIT audit pass (Loop 30)
+- Interiors: warm limewash walls (a step darker than the sunlit facades), even 60 cm satin floor tiles with quiet shade variation, large furniture in softened accents, three shadowless warm lamps under the tube lights. The rooms sit on render layer 20 and the sun skips that layer, so no daylight shines through the roofs; the windows only look bright.
+- Facades: entrances are recessed (ochre surround, lintel, glass set back, threshold), every ribbon window has a sill, the stair tower has mullions.
+- Sports field: all nets are see-through netting (white goals, green cricket lanes, a dark volleyball net with white tape). Palms keep clear of every structure; the crown is generated in code (`CmrWorld._crown`).
+- Camera: 2.5 m arm indoors, 4.4 m outside.

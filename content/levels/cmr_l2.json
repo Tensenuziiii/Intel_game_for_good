@@ -51,6 +51,10 @@
         "Namaskara, saar. Come, come. Lunch is almost ready, ask me anything.",
         "Hello. I am busy in the kitchen, but I can talk."
       ],
+      "barks": [
+        "Lunch ready, lunch ready! Come, take plates!",
+        "Tanker is coming again tomorrow, I hope the tank lasts."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_borewell_dropping",
@@ -102,6 +106,10 @@
         "Hello, sir. Maintenance office. How can I help?",
         "Namaskara. Ask me what you want, I am walking around anyway."
       ],
+      "barks": [
+        "Check the pump, check the tank!",
+        "The pump sucks air after twenty minutes now."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_wash_water_drained",
@@ -151,6 +159,10 @@
       "greetings": [
         "Hey! What's up? Ask away, I have time.",
         "Hi. Hostel life is boring, so talk to me."
+      ],
+      "barks": [
+        "Anyone seen my ID card?",
+        "When it rains, the courtyard becomes a river."
       ],
       "clue_reactions": [
         {

@@ -19,7 +19,7 @@ func _check(ok: bool, what: String) -> void:
 func _initialize() -> void:
 	await process_frame
 	var db: Node = root.get_node("ContentDB")
-	for id in ["krm_l1", "krm_l2", "krm_l3", "cmr_l1", "cmr_l2", "spr_l1"]:
+	for id in ["krm_l1", "krm_l2", "krm_l3", "cmr_l1", "cmr_l2", "cmr_l3", "spr_l1"]:
 		var level: Dictionary = db.get_level(id)
 		var sol: Dictionary = level["solution"]
 		var zones: Array = sol["zones"]

@@ -90,7 +90,7 @@ def check_level(path):
                     if textcheck.mentions_topic(s["text"], topic):
                         warnings.append(f"npc '{npc['id']}': shard '{s['id']}' touches its own will_not_say "
                                         f"topic '{topic}'")
-                for line in npc["scripted_lines"] + npc.get("greetings", []):
+                for line in npc["scripted_lines"] + npc.get("greetings", []) + npc.get("barks", []):
                     if textcheck.mentions_topic(line, topic):
                         warnings.append(f"npc '{npc['id']}': scripted line touches its own will_not_say "
                                         f"topic '{topic}': \"{line}\"")
@@ -162,6 +162,14 @@ def check_level(path):
     for clue in level["diagnosis"]["required_clues"]:
         if clue not in revealed:
             errors.append(f"required clue '{clue}' is never revealed by any shard or event")
+    any_of = level["diagnosis"].get("required_any_of", [])
+    plain = set(level["diagnosis"]["required_clues"])
+    for group in any_of:
+        for clue in group:
+            if clue not in revealed:
+                errors.append(f"required_any_of clue '{clue}' is never revealed by any shard or event")
+            if clue in plain:
+                errors.append(f"required_any_of clue '{clue}' is also in required_clues (it would not be a choice)")
 
     # Diagnosis
     correct = [c for c in level["diagnosis"]["causes"] if c["correct"]]
@@ -171,7 +179,7 @@ def check_level(path):
     # Cause chain (optional): the notebook's 3-step builder. A level without it keeps the single pick.
     chain = level["diagnosis"].get("chain_builder")
     if chain is not None:
-        required_clues = set(level["diagnosis"]["required_clues"])
+        required_clues = set(level["diagnosis"]["required_clues"]) | {c for g in any_of for c in g}
         for step in ("bottleneck", "symptom"):
             block = chain.get(step)
             if not block or not block.get("prompt") or not block.get("options"):
@@ -190,6 +198,12 @@ def check_level(path):
                     errors.append(f"chain_builder.{step}: the correct option must cite one of the required clues")
                 if not o.get("correct") and "clue" in o:
                     errors.append(f"chain_builder.{step}: option '{o['id']}' is wrong but cites a clue")
+
+    # Repair steps (optional): each one must name a real requirement
+    req_ids = {r["id"] for r in level["solution"]["requirements"]}
+    for step in level.get("repair_steps", []):
+        if step["requirement"] not in req_ids:
+            errors.append(f"repair_steps: unknown requirement '{step['requirement']}'")
 
     # Solution
     sol = level["solution"]

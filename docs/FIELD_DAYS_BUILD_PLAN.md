@@ -16,6 +16,8 @@
 | 2 Trust and confrontation | **Done** on krm_l1 (see the notes below) |
 | 4 to 8 | Not started |
 
+**Merge with `main` (done):** `main` had moved on by 47 commits (new people models, the KR Market boss level, the CMRIT Case A level `cmr_l3` with its repair bench, voices, campus kit and fixes). It is merged into this branch and every conflict resolved by keeping both sides (the schema's event fields, `hints.gd`, `level_scene.gd`). Field Days now uses `main`'s `missing_clues` (so "either/or" required clues work in its hints). Two test fixes were needed on our side: `mechanics_test.gd` forces the classic flow (it covers the classic timers and the lens), and `flow_test.gd` presses Space for the hands-on repair in `cmr_l3`, which used to stall it. Known on `main` and not ours: `boss_rules_test.gd` hangs, and `health_test.gd` does not compile when run as a script (it needs the autoloads).
+
 **Iteration 0 notes (what was built and what we found):**
 - Built: optional Field Days fields in `contracts/level.schema.json` (`flow`, `field_days`, npc `schedule` and `trust`, shard `min_trust`, `independent_of` and `unlocked_by`, event `day` and `slot`, `diagnosis.chain_links` and `max_checks`, `solution.shocks`, `solution.stakeholders`, card `effects`); logic scripts `flow_mode.gd`, `field_days.gd`, `evidence.gd`, `trust.gd` and a stress-test shell in `game/scripts/logic/`; a headless test `game/tests/logic_test.gd` (43 checks, all pass). No level file was changed, so every level still plays the classic flow.
 - Debug switch: `FIELD_DAYS=1` in the environment forces the new flow on any level that has a `field_days` block.

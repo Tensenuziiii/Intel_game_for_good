@@ -46,6 +46,10 @@
         "Hello, welcome. If it is a repair, leave it here. Otherwise, ask away.",
         "Hi, yes? Tell me what you need to know."
       ],
+      "barks": [
+        "Laptop repair, mobile repair! Free checkup!",
+        "Last rain I lost three laptops. The water came up from the lid."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_sewer_choked",
@@ -89,6 +93,10 @@
       "greetings": [
         "Hello, saar. I pull carts all day, but I can talk a little.",
         "Namaskara. Ask me, saar. My back needs a break anyway."
+      ],
+      "barks": [
+        "Side please, side please, cart coming!",
+        "No gutter on this side, all the water runs to the middle."
       ],
       "clue_reactions": [
         {
@@ -135,6 +143,10 @@
         "Namaskara, saar! Tea? Sit, sit, then ask me anything.",
         "Hello, hello. A cup of tea and a little talk, come."
       ],
+      "barks": [
+        "Tea, coffee, hot, hot! Come, saar, one cup!",
+        "That smell near the lid, even on dry days."
+      ],
       "clue_reactions": [
         {
           "when_presented": "clue_no_side_drain",
@@ -178,6 +190,10 @@
       "greetings": [
         "Hello. Make it quick, I have orders waiting.",
         "Namaskara. You want to buy, or only ask?"
+      ],
+      "barks": [
+        "Wholesale rate, wholesale rate, boxes ready!",
+        "When they dig the road, the vans cannot come."
       ],
       "clue_reactions": [
         {

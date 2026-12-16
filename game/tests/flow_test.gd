@@ -86,6 +86,9 @@ func _initialize() -> void:
 		scene.inspect_station(sid)
 		await _wait(2)
 		_check(str(scene.stations[sid]["data"]["reveals_clue"]) in gs.clues_found, "station %s gave its clue" % sid)
+		if scene.mode != scene.Mode.EXPLORE:   # a station with its own screen (a chart, spec sheets): the player closes it
+			scene._close_panel()
+			await _wait(2)
 	if not scene.stations.is_empty():
 		await _shot("02b_station")
 
@@ -95,7 +98,10 @@ func _initialize() -> void:
 		scene.debug_skip_event()
 		await _wait(4)
 	_check(scene.events.all(func(e: Dictionary) -> bool: return e["fired"]), "all %d timer events fired" % n_events)
-	await create_timer(9.0).timeout
+	var clue_wait := 0.0   # an event can hold its clue back until its scene has played (clue_delay)
+	for ev_def in level.get("events", []):
+		clue_wait = maxf(clue_wait, float((ev_def as Dictionary).get("clue_delay", 0.0)))
+	await create_timer(9.0 + clue_wait + 1.0).timeout
 	await _shot("03_event")
 	for c in level["diagnosis"]["required_clues"]:
 		_check(c in gs.clues_found, "clue %s found" % c)
@@ -216,6 +222,13 @@ func _initialize() -> void:
 	while scene.mode != scene.Mode.RESULTS and waited < 90.0:
 		await create_timer(0.5).timeout
 		waited += 0.5
+		# a level with a hands-on repair (cmr_l3) waits for the player: press Space, which finishes the repair
+		for ch in scene._ui.get_children():
+			if ch.get_script() != null and str(ch.get_script().resource_path).ends_with("repair_bench.gd"):
+				var key := InputEventKey.new()
+				key.keycode = KEY_SPACE
+				key.pressed = true
+				ch._unhandled_input(key)
 	await create_timer(1.0).timeout
 	_check(scene.mode == scene.Mode.RESULTS, "results screen opens")
 	await create_timer(4.5).timeout

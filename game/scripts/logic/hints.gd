@@ -6,9 +6,27 @@ extends RefCounted
 
 const FieldDaysLogic := preload("res://scripts/logic/field_days.gd")
 
+## The clues the player still needs: every plain required clue not held, plus, for each `required_any_of` group where
+## nothing is held yet, all members of that group (the player needs just one of them).
+static func missing_clues(level: Dictionary, clues_found: Array) -> Array:
+	var out: Array = []
+	var diag: Dictionary = level.get("diagnosis", {})
+	for c in diag.get("required_clues", []):
+		if not (str(c) in clues_found):
+			out.append(str(c))
+	for group in diag.get("required_any_of", []):
+		var held := false
+		for c2 in group:
+			if str(c2) in clues_found:
+				held = true
+		if not held:
+			for c3 in group:
+				out.append(str(c3))
+	return out
+
 static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array, events: Array,
 		elapsed: float, diagnosed: bool, attempts: int, best: int) -> String:
-	var required: Array = level.get("diagnosis", {}).get("required_clues", [])
+	var required: Array = missing_clues(level, clues_found)   # what is still needed (one clue per either/or group)
 	if not diagnosed:
 		# 1. someone you haven't talked to yet
 		for npc in level.get("npcs", []):
@@ -30,12 +48,13 @@ static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array,
 			var ec := str(ev.get("clue", ""))
 			if not bool(ev.get("fired", false)) and ec != "" and not (ec in clues_found):
 				var secs := maxi(1, int(ceil(float(ev.get("at", 0.0)) - elapsed)))
+				if str(ev.get("room", "")) != "":
+					if secs > 1:
+						return "Something is going to happen indoors, in about %d seconds. Be in the room where the work is being done." % secs
+					return "It is time. Be in the room where the problem shows, and keep watching."
 				return "Keep watching the street. Something will happen in about %d seconds." % secs
 		# 4. ready to name the problem
-		var have_all := true
-		for c in required:
-			if not (str(c) in clues_found):
-				have_all = false
+		var have_all: bool = required.is_empty()
 		if have_all:
 			return "You have all the clues you need. Open your notebook (N) and name the real problem."
 		return "Look around and talk to people again. Not every clue is something someone says."
@@ -55,18 +74,14 @@ static func field_days_hint(level: Dictionary, clock, talked: Dictionary, clues_
 		diagnosed: bool, attempts: int, best: int, guarded: Array = []) -> String:
 	if diagnosed:
 		return next_hint(level, talked, clues_found, [], 0.0, true, attempts, best)
-	var required: Array = level.get("diagnosis", {}).get("required_clues", [])
-	var have_all := true
-	for c in required:
-		if not (str(c) in clues_found):
-			have_all = false
-	if have_all:
+	var missing: Array = missing_clues(level, clues_found)   # plain required clues, and any-of groups that have nothing yet
+	if missing.is_empty():
 		return "You have all the clues you need. Open your notebook (N) and name the real problem."
 	var npcs: Array = level.get("npcs", [])
 	# 0. (urgent: the aftermath only lasts a little while) an event that already happened while you were away
 	for ev in level.get("events", []):
 		var ec := str(ev.get("reveals_clue", ""))
-		if ec != "" and ec in required and not (ec in clues_found) and bool(fired.get(str(ev.get("id", "")), false)):
+		if ec != "" and ec in missing and bool(fired.get(str(ev.get("id", "")), false)):
 			return "Something happened on the street while you were away. Go back to where it happened and look around."
 	# 1. someone here now who has not talked to you yet
 	for npc in npcs:
@@ -79,24 +94,24 @@ static func field_days_hint(level: Dictionary, clock, talked: Dictionary, clues_
 	# 2. someone you have met, here now, who still knows something you need
 	for npc in npcs:
 		var id2 := str((npc as Dictionary).get("id", ""))
-		if _present(npc, clock, clock.index()) and _knows_missing(npc, required, clues_found):
+		if _present(npc, clock, clock.index()) and _knows_missing(npc, missing):
 			return "Someone you have already spoken to knows more. Ask about their day, or what has changed lately."
 	# 3. something to inspect
 	for st in level.get("stations", []):
 		var sc := str(st.get("reveals_clue", ""))
-		if sc != "" and sc in required and not (sc in clues_found):
+		if sc != "" and sc in missing:
 			return "Not every clue is something someone says. Look for a teal dot above a board or a screen, walk up to it and press E."
 	# 5. someone who is not here now but will be later
 	for k in range(clock.index() + 1, clock.total_slots()):
 		for npc in npcs:
 			var id3 := str((npc as Dictionary).get("id", ""))
-			var needs := not bool(talked.get(id3, false)) or _knows_missing(npc, required, clues_found)
+			var needs := not bool(talked.get(id3, false)) or _knows_missing(npc, missing)
 			if needs and not _present(npc, clock, clock.index()) and _present(npc, clock, k):
 				return "Not everyone is here all day. Someone you still need to hear from is about in the %s." % FieldDaysLogic.SLOTS[k % 3]
 	# 6. an event that has not happened yet
 	for ev2 in level.get("events", []):
 		var ec2 := str(ev2.get("reveals_clue", ""))
-		if ec2 != "" and ec2 in required and not (ec2 in clues_found) and not bool(fired.get(str(ev2.get("id", "")), false)) and ev2.has("slot"):
+		if ec2 != "" and ec2 in missing and not bool(fired.get(str(ev2.get("id", "")), false)) and ev2.has("slot"):
 			return "Things happen on the street at set times of day. Be out on the street in the %s." % str(ev2["slot"])
 	return "Look around, and talk to people again in a different part of the day. Not every clue is something someone says."
 
@@ -111,9 +126,9 @@ static func _present(npc: Dictionary, clock, index: int) -> bool:
 	probe.slot = index % 3
 	return not probe.is_absent(sched)
 
-static func _knows_missing(npc: Dictionary, required: Array, clues_found: Array) -> bool:
+static func _knows_missing(npc: Dictionary, missing: Array) -> bool:
 	for shard in npc.get("knowledge_shards", []):
 		var c := str(shard.get("reveals_clue", ""))
-		if c != "" and c in required and not (c in clues_found):
+		if c != "" and c in missing:
 			return true
 	return false

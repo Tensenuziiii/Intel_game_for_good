@@ -21,7 +21,10 @@ func _wait(frames: int) -> void:
 	for i in frames:
 		await process_frame
 
+const FlowMode := preload("res://scripts/logic/flow_mode.gd")
+
 func _initialize() -> void:
+	FlowMode.force_classic = true   # this test covers the classic timers and the lens; Field Days has its own tests
 	await process_frame
 	await process_frame
 	WorldFx = load("res://scripts/world/world_fx.gd")

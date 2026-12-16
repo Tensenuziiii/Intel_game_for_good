@@ -7,6 +7,7 @@ extends RefCounted
 
 const Props := preload("res://scripts/world/props.gd")
 const Models := preload("res://scripts/world/models.gd")
+const WalkClear := preload("res://scripts/world/walk_clear.gd")
 
 const TROUSERS: Array[Color] = [Color("2a2d3a"), Color("3b4a6a"), Color("efe6d2"), Color("4a3a2e"), Color("30343c"), Color("5a6a8a"), Color("f3eadb"), Color("efe6d2")]   # dark trousers, and cream dhoti / pyjama
 ## Clothing from the references: saffron, magenta, teal and turmeric saris and kurtas, white shirts, indigo, maroon, rose.
@@ -27,19 +28,23 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 	var stalls: Array[Vector3] = Props.stall_points
 	var browsers := int(n * 0.3) if not stalls.is_empty() else 0
 	var pair_people := int(n * 0.05) * 2 if not stalls.is_empty() else 0
+	var boxes: Array = refs.get("blockers", [])   # solid boxes (walk_clear.gd): nobody stands in or walks through one
 	var ppl: Array = []
 	for i in browsers:
 		var s: Vector3 = stalls[i % stalls.size()]
 		var zs := signf(s.z)
-		ppl.append(_person(rng, 1, Vector2(s.x + rng.randf_range(-1.3, 1.3), s.z - zs * 1.6), 0.0, 0.0, rng.randf() * TAU))
+		var at := WalkClear.push_out(boxes, Vector2(s.x + rng.randf_range(-1.3, 1.3), s.z - zs * 1.6), 0.35)
+		ppl.append(_person(rng, 1, at, 0.0, 0.0, rng.randf() * TAU))
 	for k in int(pair_people * 0.5):
 		var s2: Vector3 = stalls[(k * 2 + 1) % stalls.size()]
-		var c := Vector2(s2.x + rng.randf_range(-0.8, 0.8), s2.z - signf(s2.z) * 2.0)
+		var c := WalkClear.push_out(boxes, Vector2(s2.x + rng.randf_range(-0.8, 0.8), s2.z - signf(s2.z) * 2.0), 0.7)
 		var ph := rng.randf() * TAU
 		ppl.append(_person(rng, 2, c + Vector2(-0.3, 0.0), 0.0, 0.0, ph))
 		ppl.append(_person(rng, 2, c + Vector2(0.3, 0.0), 0.0, 0.0, ph + PI))
 	var lanes: Array = refs.get("lanes", [])
-	while ppl.size() < n:
+	var tries := 0
+	while ppl.size() < n and tries < n * 12:
+		tries += 1
 		var side := -1.0 if rng.randf() < 0.5 else 1.0
 		var z := side * (rng.randf_range(3.0, 4.2) if rng.randf() < 0.15 else rng.randf_range(4.8, 7.4))
 		var x0 := -WALK_LIMIT
@@ -50,9 +55,18 @@ static func build(root: Node3D, refs: Dictionary, level_id: String) -> void:
 			x1 = float(ln["x1"])
 			z = rng.randf_range(float(ln["z0"]), float(ln["z1"]))
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0
-		var person := _person(rng, 0, Vector2(rng.randf_range(x0, x1), z), dir, rng.randf_range(0.5, 1.1), rng.randf() * TAU)
-		person["x0"] = x0
-		person["x1"] = x1
+		var px := rng.randf_range(x0, x1)
+		# keep to the free stretch of the line: it ends at a vehicle or a prop instead of running through it
+		var span := WalkClear.free_span(boxes, z, x0, x1, px, 0.35)
+		if span.y - span.x < 3.0:
+			continue
+		var whole := span.x <= x0 + 0.001 and span.y >= x1 - 0.001
+		if px < span.x or px > span.y:
+			px = rng.randf_range(span.x, span.y)
+		var person := _person(rng, 0, Vector2(px, z), dir, rng.randf_range(0.5, 1.1), rng.randf() * TAU)
+		person["x0"] = span.x
+		person["x1"] = span.y
+		person["bounce"] = not whole
 		ppl.append(person)
 
 	# the Blender person (tools/blender/build_crowd_person.py, about 400 triangles); the old shapes are the fallback
@@ -181,7 +195,11 @@ static func update(refs: Dictionary, delta: float, player_pos: Vector3) -> void:
 			base.x += float(p["dir"]) * float(p["speed"]) * delta
 			var lo := float(p.get("x0", -WALK_LIMIT))
 			var hi := float(p.get("x1", WALK_LIMIT))
-			if base.x > hi:
+			if bool(p.get("bounce", false)):   # a stretch cut short by a vehicle or a prop: turn round at its end
+				if base.x > hi or base.x < lo:
+					base.x = clampf(base.x, lo, hi)
+					p["dir"] = -float(p["dir"])
+			elif base.x > hi:
 				base.x = lo
 			elif base.x < lo:
 				base.x = hi

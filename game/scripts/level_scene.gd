@@ -21,6 +21,7 @@ const Crowd := preload("res://scripts/world/crowd.gd")
 const CaptureRig := preload("res://tools/capture_rig.gd")
 const PlayerScript := preload("res://scripts/world/player.gd")
 const LocalRules := preload("res://scripts/logic/local_rules.gd")
+const NpcVoice := preload("res://scripts/world/npc_voice.gd")
 const DialoguePanel := preload("res://scripts/ui/dialogue_panel.gd")
 const NotebookPanel := preload("res://scripts/ui/notebook_panel.gd")
 const DiagnosisPanel := preload("res://scripts/ui/diagnosis_panel.gd")
@@ -30,6 +31,9 @@ const TutorialGuide := preload("res://scripts/ui/tutorial_guide.gd")
 const PauseMenu := preload("res://scripts/ui/pause_menu.gd")
 const OptionsPanel := preload("res://scripts/ui/options_panel.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
+const PerfChartPanel := preload("res://scripts/ui/perf_chart_panel.gd")
+const SpecSheetPanel := preload("res://scripts/ui/spec_sheet_panel.gd")
+const RepairBench := preload("res://scripts/ui/repair_bench.gd")
 const WorldFx := preload("res://scripts/world/world_fx.gd")
 const CivicLens := preload("res://scripts/world/civic_lens.gd")
 
@@ -116,6 +120,7 @@ func _ready() -> void:
 	_show_intro()
 
 func _build_world() -> void:
+	Person.reset_rig_budget()
 	var world := Node3D.new()
 	world.name = "World"
 	add_child(world)
@@ -133,10 +138,15 @@ func _build_world() -> void:
 	WorldFx.build_after(level_id, world, refs)
 	WorldFx.seal(level, refs)
 	Batcher.merge_static(world, refs)
-	# The blank, faceless background crowd is left out of the two campuses: only real characters
-	# (named citizens, students, vendors) stand there. Crowd.update() does nothing when it is not built.
-	if not (level_id.begins_with("krm_") or level_id.begins_with("cmr_")):
-		Crowd.build(world, refs, level_id)
+	# Nobody walks through a vehicle or a prop: the walkers keep to the free part of their lane, and the crowd and the
+	# events' people (weather.gd) use the same boxes. The vans and tankers events bring are not built yet, so their spots are reserved.
+	var event_effects: Array = []
+	for ev in level.get("events", []):
+		event_effects.append(str((ev as Dictionary).get("effect", "")))
+	Layouts.keep_walkers_clear(world, refs, Weather.reserved(event_effects, refs))
+	# The blank, faceless background crowd is left out of every level (the KR and CMR campuses, and SP Road): only real
+	# characters (named citizens, students, vendors, the street's walkers) stand there. Crowd.update() does nothing when it
+	# is not built. Crowd.build(world, refs, level_id) still works if a level ever wants its crowd back.
 	var rain := Weather.make_rain(Settings.density())
 	add_child(rain)
 	refs["rain"] = rain
@@ -249,11 +259,14 @@ func _spawn_npc(world: Node3D, npc: Dictionary, spot: Dictionary) -> void:
 	var id := str(npc["id"])
 	var p := Person.new()
 	world.add_child(p)
-	p.build(Layouts.look_for(id))
+	var look: Dictionary = Layouts.look_for(id).duplicate()
+	look["priority"] = true      # named citizens always get the full model
+	p.build(look)
 	var pos: Vector3 = spot["pos"]
 	var face: Vector3 = spot["face"]
 	p.position = pos
 	p.rotation.y = Kit.yaw_to(face.x - pos.x, face.z - pos.z)
+	NpcVoice.attach(p, npc, Settings.quality)
 	var body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -304,7 +317,10 @@ func _prepare_clues() -> void:
 		var tag := str(v.get("reveals_tag", ""))
 		if tag != "":
 			clue_info[tag] = {"id": tag, "label": "Tagged: " + str(v.get("label", UI.pretty(tag))).to_lower(), "text": str(v.get("note", "")), "source": "What you saw"}
-	for cid3 in level.get("diagnosis", {}).get("required_clues", []):
+	var every_required: Array = (level.get("diagnosis", {}).get("required_clues", []) as Array).duplicate()
+	for grp in level.get("diagnosis", {}).get("required_any_of", []):
+		every_required.append_array(grp)
+	for cid3 in every_required:
 		if not clue_info.has(str(cid3)):
 			clue_info[str(cid3)] = {"id": str(cid3), "label": UI.pretty(str(cid3)), "text": UI.pretty(str(cid3)), "source": "What you saw"}
 
@@ -315,7 +331,8 @@ func _prepare_events() -> void:
 	for ev in level.get("events", []):
 		var trig: Dictionary = ev.get("trigger", {})
 		if str(trig.get("type", "")) == "timer":
-			events.append({"id": str(ev["id"]), "at": float(trig.get("seconds", 60)), "effect": str(ev.get("effect", "")), "clue": str(ev.get("reveals_clue", "")), "fired": false})
+			events.append({"id": str(ev["id"]), "at": float(trig.get("seconds", 60)), "effect": str(ev.get("effect", "")), "clue": str(ev.get("reveals_clue", "")), "fired": false,
+				"room": str(ev.get("room", "")), "clue_delay": float(ev.get("clue_delay", 0.0))})
 	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
 	if Settings.vary_rain and Settings.ai_enabled:
 		_apply_seed()
@@ -509,7 +526,20 @@ func _clock_running() -> bool:
 func _check_events() -> void:
 	for ev in events:
 		if not ev["fired"] and elapsed >= float(ev["at"]):
+			# an event tied to a room waits (armed) until the player is inside it, so they always see it
+			if str(ev.get("room", "")) != "" and not _player_in_room(str(ev["room"])):
+				ev["armed_hint"] = true
+				continue
 			_fire_event(ev)
+
+## True when the player stands inside the footprint of an interior room (see CmrInteriorScript.ROOMS).
+func _player_in_room(room_id: String) -> bool:
+	if player == null or not CmrInteriorScript.ROOMS.has(room_id):
+		return false
+	var o: Vector3 = CmrInteriorScript.origin(room_id)
+	var sz: Vector2 = CmrInteriorScript.ROOMS[room_id]["size"]
+	var d: Vector3 = player.global_position - o
+	return absf(d.x) < sz.x * 0.5 and absf(d.z) < sz.y * 0.5
 
 func _fire_event(ev: Dictionary, reveal: bool = true) -> void:
 	ev["fired"] = true
@@ -518,7 +548,12 @@ func _fire_event(ev: Dictionary, reveal: bool = true) -> void:
 	_show_banner(str(info.get("banner", "")))
 	tutorial.trigger("T4")
 	if reveal and str(ev["clue"]) != "":
-		_reveal_clue(str(ev["clue"]), "", true)
+		var delay := float(ev.get("clue_delay", 0.0))
+		if delay > 0.0:
+			var cid_later := str(ev["clue"])
+			get_tree().create_timer(delay * (0.02 if DisplayServer.get_name() == "headless" else 1.0)).timeout.connect(func() -> void: _reveal_clue(cid_later, "", true))
+		else:
+			_reveal_clue(str(ev["clue"]), "", true)
 	if lens != null and lens.activate_event(str(ev["id"])) > 0 and not _lens_hinted and not lens.on:
 		_lens_hinted = true
 		_toast("Something is moving out there. Press Q (or right-click) for the Civic Lens.", UI.TEAL)
@@ -549,6 +584,8 @@ func _clock_words(effect: String) -> Array:
 		return ["Period bell in", "Period change", "The bell has rung"]
 	if effect == "lunch_rush_overflow":
 		return ["Lunch break in", "Lunch break", "The courtyard is full"]
+	if effect == "vents_cleaned_retry":
+		return ["Raghu tries again at", "Retry", "The video stuttered again"]
 	if effect == "class_rush_at_gate":
 		return ["Nine o'clock rush in", "Class time", "The rush has come"]
 	return ["Rain expected in", "Monsoon clock", "The rain has come"]
@@ -874,10 +911,7 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 
 # ---- clues -----------------------------------------------------------------------------------------------------
 func _all_required() -> bool:
-	for c in level.get("diagnosis", {}).get("required_clues", []):
-		if not (str(c) in GameState.clues_found):
-			return false
-	return true
+	return Hints.missing_clues(level, GameState.clues_found).is_empty()
 
 func _reveal_clue(clue_id: String, source: String = "", seen: bool = false) -> void:
 	var better := false
@@ -960,7 +994,8 @@ func use_door(door_id: String) -> void:
 	tw.tween_property(_fade, "color:a", 1.0, t)
 	tw.tween_callback(func() -> void:
 		player.velocity = Vector3.ZERO
-		player.place(d["dest"], d["face"]))
+		player.place(d["dest"], d["face"])
+		player.set_indoor(str(d.get("room", "")) != ""))
 	tw.tween_property(_fade, "color:a", 0.0, t * 1.4)
 	tw.tween_callback(func() -> void: _door_busy = false)
 
@@ -974,6 +1009,16 @@ func inspect_station(station_id: String) -> void:
 		fd.on_inspect()
 	stn["done"] = true
 	Sfx.play("click")
+	if data.has("chart") or data.has("sheets"):
+		# a station with its own screen: a chart of what the machine says about itself, or the spec sheets side by side
+		var cid_panel := str(data.get("reveals_clue", ""))
+		if cid_panel != "":
+			_reveal_clue(cid_panel)
+		if data.has("chart"):
+			_open_chart(data)
+		else:
+			_open_sheets(data)
+		return
 	if is_instance_valid(_note):
 		_note.queue_free()
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.94), UI.TEAL, 14, 2, 16)
@@ -999,6 +1044,66 @@ func inspect_station(station_id: String) -> void:
 	var cid := str(data.get("reveals_clue", ""))
 	if cid != "":
 		_reveal_clue(cid, station_id, true)
+
+## Needs the player's plan has met in this visit (used for the chart's "After your plan" tab).
+var _met_ever: Array[String] = []
+
+func _open_chart(data: Dictionary) -> void:
+	var chart: Dictionary = data["chart"]
+	var states: Array = []
+	for st in chart.get("states", []):
+		var ok := true
+		var ne := str(st.get("needs_event", ""))
+		if ne != "":
+			ok = false
+			for ev in events:
+				if str(ev["id"]) == ne and bool(ev["fired"]):
+					ok = true
+		var nr := str(st.get("needs_requirement", ""))
+		if nr != "" and not (nr in _met_ever):
+			ok = false
+		if ok:
+			states.append(st)
+	var replay_id := str(chart.get("replay_event", ""))
+	var replay_ev: Dictionary = {}
+	for ev2 in events:
+		if str(ev2["id"]) == replay_id and bool(ev2["fired"]):
+			replay_ev = ev2
+	var pc := PerfChartPanel.new()
+	pc.setup(chart, states, not replay_ev.is_empty())
+	pc.closed.connect(_close_panel)
+	pc.replay_requested.connect(func() -> void:
+		_close_panel()
+		var info: Dictionary = Weather.run(str(replay_ev["effect"]), refs, self)   # the scene again; the clue is already in the notebook
+		_show_banner(str(info.get("banner", ""))))
+	_set_panel(pc, Mode.NOTEBOOK)
+
+func _open_sheets(data: Dictionary) -> void:
+	var sp := SpecSheetPanel.new()
+	sp.setup(data.get("sheets", []), str(data.get("name", "Specification sheets")))
+	sp.closed.connect(_close_panel)
+	_set_panel(sp, Mode.NOTEBOOK)
+	_fill_live_line(sp)
+
+## Only what is really measured on this laptop right now: the same values as the F3 demo overlay. Nothing is invented, and a
+## missing value is left out rather than guessed.
+func _fill_live_line(panel: Control) -> void:
+	var tele: Dictionary = {}
+	if AiClient.service_up:
+		var res: Dictionary = await AiClient.get_json("/telemetry", AiClient.OTHER_TIMEOUT)
+		if res.get("ok", false):
+			tele = res
+	var parts: Array[String] = ["game %d fps" % Engine.get_frames_per_second()]
+	var h: Dictionary = AiClient.last_health if AiClient.service_up else {}
+	if h.has("device"):
+		parts.append("the citizens' AI is running on %s" % str(h["device"]))
+	var tps := float(tele.get("tokens_per_sec", 0.0))
+	if tps > 0.0:
+		parts.append("%.1f tokens per second" % tps)
+	if not AiClient.service_up:
+		parts.append("AI service not running, so no AI reading")
+	if is_instance_valid(panel):
+		panel.call("set_live", "This laptop, measured now:  " + "  ·  ".join(parts))
 
 func _toast(msg: String, accent: Color = UI.SAFFRON) -> void:
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.9), accent, 12, 2, 12)
@@ -1144,6 +1249,9 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 	# local result first: always available, and what we fall back on
 	var result: Dictionary = LocalRules.evaluate(level, placements)
 	var decoy_used: bool = bool(result.get("decoy_used", false))
+	for mid in _met_ids(result):
+		if not (str(mid) in _met_ever):
+			_met_ever.append(str(mid))
 	var use_ai: bool = Settings.ai_enabled and AiClient.service_up
 	if use_ai:
 		var body := {"level_id": str(level["id"]), "placements": placements}
@@ -1160,6 +1268,7 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 		if is_instance_valid(board):
 			board.visible = false
 		_sweeping = true
+		await _run_repair(result)
 		await WorldFx.play(self, level, refs, _met_ids(result), placements)
 		_sweeping = false
 	if use_ai and _eval_pending:
@@ -1173,6 +1282,38 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 	if not is_instance_valid(_panel) or mode != Mode.PLAN:
 		return
 	_show_results(result, decoy_used)
+
+## The hands-on repair, for levels that list `repair_steps`: the camera goes to the machine and the player does one step for every
+## need the plan met. Skipped when there is no screen (tests) and when the level has no repair.
+func _run_repair(result: Dictionary) -> void:
+	var met := _met_ids(result)
+	var steps: Array = []
+	for st in level.get("repair_steps", []):
+		if str((st as Dictionary).get("requirement", "")) in met:
+			steps.append(st)
+	if steps.is_empty() or WorldFx.instant or DisplayServer.get_name() == "headless":
+		return
+	var pose: Dictionary = Layouts.bookmark(str(level["id"]), "teacher_pc")
+	if pose.is_empty():
+		return
+	var prev: Camera3D = player.cam if player != null else null
+	var cam := Camera3D.new()
+	add_child(cam)
+	cam.fov = 58.0
+	cam.look_at_from_position(pose["pos"], pose["target"], Vector3.UP)
+	cam.current = true
+	var rb := RepairBench.new()
+	rb.setup(steps, Callable(self, "_repair_apply"))
+	_ui.add_child(rb)
+	await rb.finished
+	rb.queue_free()
+	cam.queue_free()
+	if prev != null and is_instance_valid(prev):
+		prev.current = true
+
+func _repair_apply(step: Dictionary) -> void:
+	for e in WorldFx.effects_for(level, [str(step.get("requirement", ""))]):
+		WorldFx._apply(self, str(level["id"]), refs, e as Dictionary, false)
 
 func _fetch_evaluation(body: Dictionary) -> void:
 	_eval_res = await AiClient.post_json("/solution/evaluate", body, AiClient.OTHER_TIMEOUT)
@@ -1209,6 +1350,9 @@ func _try_again() -> void:
 func _play_next(level_id: String) -> void:
 	GameState.start_level(level_id)
 	Sfx.rain(false)
+	if GameState.is_action_level(level_id):
+		get_tree().change_scene_to_file(str(GameState.ACTION_LEVELS[level_id]["scene"]))
+		return
 	get_tree().change_scene_to_file(LEVEL_SCENE)
 
 # ---- pause ---------------------------------------------------------------------------------------------------------

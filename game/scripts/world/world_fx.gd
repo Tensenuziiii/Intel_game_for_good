@@ -144,6 +144,8 @@ static func reset(level_id: String, refs: Dictionary) -> void:
 			nd.position = nd.get_meta("fx_pos0")
 			nd.scale = nd.get_meta("fx_scale0")
 			Kit.set_solid(nd, nd.visible)
+	if level_id == "cmr_l3":
+		Weather.video_mode(refs, "stutter")
 	for req in (LABELS_AFTER.get(level_id, {}) as Dictionary).keys():
 		var pair: Array = LABELS_AFTER[level_id][req]
 		var lbl: Label3D = refs.get(pair[0])
@@ -173,6 +175,8 @@ static func _apply(scene: Node, level_id: String, refs: Dictionary, e: Dictionar
 			if not lbl.has_meta("fx_text0"):
 				lbl.set_meta("fx_text0", lbl.text)
 			lbl.text = str(pair[1])
+	if level_id == "cmr_l3" and str(e.get("requirement", "")) == "r3":
+		Weather.video_mode(refs, "smooth")   # the new machine plays the video cleanly
 
 static func _hide(scene: Node, n: Node3D, instant: bool) -> void:
 	_remember(n)

@@ -51,7 +51,7 @@ static func merge_frozen(root: Node3D) -> void:
 					continue
 				var key := "f%d" % mi.material_override.get_instance_id()
 				if not groups.has(key):
-					groups[key] = {"mat": mi.material_override, "parts": []}
+					groups[key] = {"mat": mi.material_override, "parts": [], "layers": mi.layers}
 				(groups[key]["parts"] as Array).append([mi.mesh, inv * mi.global_transform, mi])
 				victims.append(mi)
 	_emit(root, groups, victims)
@@ -70,6 +70,7 @@ static func _emit(into: Node3D, groups: Dictionary, victims: Array[Node]) -> voi
 		var merged := MeshInstance3D.new()
 		merged.mesh = st.commit()
 		merged.material_override = g["mat"]
+		merged.layers = int(g.get("layers", 1))
 		# the group keeps casting sun shadows; glowing or see-through groups do not
 		var gm: Material = g["mat"]
 		var glowing := gm is StandardMaterial3D and ((gm as StandardMaterial3D).emission_enabled or (gm as StandardMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED)
@@ -124,8 +125,9 @@ static func _add(groups: Dictionary, victims: Array[Node], mi: MeshInstance3D, t
 		key = "vc%d|%.2f|%d" % [1 if textured else 0, sm.roughness, chunk]
 	else:
 		key = "m%d|%d" % [mat.get_instance_id(), chunk]
+	key += "|L%d" % mi.layers   # meshes on another render layer (the rooms, which the sun must not light) stay together
 	if not groups.has(key):
-		groups[key] = {"mat": use_mat, "parts": []}
+		groups[key] = {"mat": use_mat, "parts": [], "layers": mi.layers}
 	(groups[key]["parts"] as Array).append([mesh, t, mi])
 	victims.append(mi)
 

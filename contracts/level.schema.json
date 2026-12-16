@@ -69,6 +69,19 @@
         "$ref": "#/$defs/event"
       }
     },
+    "repair_steps": {
+      "type": "array",
+      "description": "Optional. The hands-on repair played after Check my plan: one step per requirement the plan met. {requirement, label, callout}. The step applies that requirement's world_effects.",
+      "items": {
+        "type": "object",
+        "required": ["requirement", "label", "callout"],
+        "properties": {
+          "requirement": {"type": "string"},
+          "label": {"type": "string"},
+          "callout": {"type": "string"}
+        }
+      }
+    },
     "stations": {
       "type": "array",
       "description": "Optional. Things the player inspects with the E key; each reveals one clue.",
@@ -96,6 +109,14 @@
           },
           "reveals_clue": {
             "type": "string"
+          },
+          "chart": {
+            "type": "object",
+            "description": "Optional. Opens a small line chart instead of the plain text. {title, x_label, states: [{id, label, needs_event?, needs_requirement?, series: [{label, unit, color, points: [[x, y], ...]}]}]}. All numbers are game data."
+          },
+          "sheets": {
+            "type": "array",
+            "description": "Optional. Opens side-by-side spec sheets. [{title, kind: 'real'|'game', source?, rows: [[label, value], ...], note?}]."
           }
         }
       }
@@ -112,6 +133,18 @@
           "minItems": 1,
           "items": {
             "type": "string"
+          }
+        },
+        "required_any_of": {
+          "type": "array",
+          "description": "Optional groups of clues. The player needs at least ONE clue from each group, in addition to every clue in required_clues.",
+          "items": {
+            "type": "array",
+            "minItems": 2,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
           }
         },
         "causes": {
@@ -801,6 +834,14 @@
             "type": "string"
           }
         },
+        "barks": {
+          "type": "array",
+          "description": "Optional. Short lines this citizen calls out or mutters in the street, heard from a distance as ambient voice (cries of the trade, or a symptom they already describe). Never the cause or the fix.",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
         "greetings": {
           "type": "array",
           "description": "Optional. What this citizen says back to small talk (hi, hello, how are you). They take turns. Must not reveal clues. If absent, the scripted lines are used.",
@@ -920,6 +961,15 @@
               "minimum": 1
             }
           }
+        },
+        "room": {
+          "type": "string",
+          "description": "Optional. A room id (see game/scripts/world/cmr_interiors.gd). The event is armed when its timer runs out but only plays while the player is inside that room."
+        },
+        "clue_delay": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Optional. Seconds after the event starts before its clue reaches the notebook (the clue is what the player SEES at the end of the scene)."
         }
       }
     }

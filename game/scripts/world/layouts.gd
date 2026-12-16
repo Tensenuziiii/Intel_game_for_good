@@ -4,6 +4,7 @@ extends RefCounted
 ## to sensible defaults (an unknown citizen gets a generated look and a free spot).
 
 const Kit := preload("res://scripts/world/kit.gd")
+const Pal := preload("res://scripts/world/palette.gd")
 const CmrInterior := preload("res://scripts/world/cmr_interiors.gd")
 const Props := preload("res://scripts/world/props.gd")
 const Street := preload("res://scripts/world/street.gd")
@@ -11,6 +12,8 @@ const WorldFx := preload("res://scripts/world/world_fx.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const Scatter := preload("res://scripts/world/scatter.gd")
 const KrmBlock := preload("res://scripts/world/krm_block.gd")
+const WalkClear := preload("res://scripts/world/walk_clear.gd")
+const Weather := preload("res://scripts/world/weather.gd")
 
 ## How each citizen looks. Names and what they say come from the level files, never from here.
 const LOOKS: Dictionary = {
@@ -33,12 +36,16 @@ const LOOKS: Dictionary = {
 	"librarian": {"skin": Color("b98258"), "hair": Color("6b6b6b"), "hair_style": "bun", "top": Color("7d4fa3"), "bottom": Color("2a2d3a"), "outfit": "kurta", "female": true, "accessories": ["glasses", "dupatta", "lanyard"]},
 	"lab_assistant": {"skin": Color("96613c"), "hair": Color("15110e"), "hair_style": "short", "top": Color("3a6fd0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["lanyard"]},
 	"student_coordinator": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("e07aa0"), "bottom": Color("3b4a8a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "lanyard", "dupatta"]},
+	"prof_anita": {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "bun", "top": Color("5f7f8a"), "bottom": Color("2a2d3a"), "outfit": "saree", "female": true, "accessories": ["glasses", "lanyard", "bindi"]},
+	"raghu_tech": {"skin": Color("96613c"), "hair": Color("15110e"), "hair_style": "short", "top": Color("3a6fd0"), "bottom": Color("2a2d3a"), "outfit": "shirt", "accessories": ["lanyard", "towel"]},
+	"divya_student": {"skin": Color("c08a62"), "hair": Color("15110e"), "hair_style": "long", "top": Color("d8742a"), "bottom": Color("3b4a8a"), "outfit": "kurta", "female": true, "height": 0.95, "accessories": ["bag", "lanyard"]},
+	"prakash_purchase": {"skin": Color("a06b46"), "hair": Color("6b6b6b"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
 	"gate_guard": {"skin": Color("8a5a38"), "hair": Color("2a2420"), "hair_style": "cap", "top": Color("3a4f7a"), "bottom": Color("2a2d3a"), "outfit": "shirt", "stocky": true, "accessories": ["moustache", "lanyard"]},
 	"bus_driver": {"skin": Color("9a6440"), "hair": Color("15110e"), "hair_style": "short", "top": Color("b9a46a"), "bottom": Color("3a3f4a"), "outfit": "shirt", "accessories": ["moustache", "towel"]},
 	"wholesaler": {"skin": Color("b07850"), "hair": Color("222222"), "hair_style": "short", "top": Color("e8e4d6"), "bottom": Color("30343c"), "outfit": "shirt", "stocky": true, "accessories": ["glasses", "lanyard", "moustache"]},
 }
 
-const PLAYER_LOOK := {"skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("1f8f94"), "bottom": Color("2d3a5a"), "outfit": "kurta", "accessories": ["jhola", "glasses", "notebook"]}   # a field researcher: teal cotton kurta shirt, jeans, a cloth shoulder bag, round glasses, a notebook
+const PLAYER_LOOK := {"model": "male_adventurer", "priority": true, "skin": Color("b98258"), "hair": Color("15110e"), "hair_style": "short", "top": Color("1f8f94"), "bottom": Color("2d3a5a"), "outfit": "kurta", "accessories": ["jhola", "glasses", "notebook"]}   # a field researcher: teal cotton kurta shirt, jeans, a cloth shoulder bag, round glasses, a notebook
 
 const BG_LOOKS: Array = [
 	{"skin": Color("b07850"), "hair": Color("15110e"), "hair_style": "short", "top": Color("5a7ab0"), "bottom": Color("2a2d3a"), "outfit": "shirt"},
@@ -53,6 +60,11 @@ const BG_LOOKS: Array = [
 ## One per planning-board zone (zones with no requirement are used for a decoy that was placed there).
 ## Each pose was checked on screen: the camera stays on the street or plaza, never inside a building.
 const CAM_BOOKMARKS := {
+	"cmr_l3": {
+		"teacher_pc": {"pos": Vector3(304.0, 1.5, -4.5), "target": Vector3(302.7, 0.95, -6.45)},
+		"classroom": {"pos": Vector3(300.0, 2.4, 1.8), "target": Vector3(300.0, 1.6, -7.0)},
+		"purchase_office": {"pos": Vector3(309.6, 1.9, 7.2), "target": Vector3(312.0, 0.95, 5.0)},
+	},
 	"krm_l1": {
 		"market_street": {"pos": Vector3(-8, 5, 1), "target": Vector3(-12, 0.9, -8.5)},
 		"market_street:r3": {"pos": Vector3(-3, 4.5, 2), "target": Vector3(-6.5, 1.2, -9)},
@@ -118,6 +130,7 @@ static func build(level_id: String, root: Node3D, refs: Dictionary) -> Dictionar
 		"spr_l1": return _spr_l1(root, refs)
 		"cmr_l1": return _cmr_l1(root, refs)
 		"cmr_l2": return _cmr_l2(root, refs)
+		"cmr_l3": return _cmr_l3(root, refs)
 		_: return _krm_l1(root, refs)
 
 static func _spot(pos: Vector3, face: Vector3) -> Dictionary:
@@ -174,6 +187,8 @@ static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) ->
 			p.pose = "headload"
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var z := side * rng.randf_range(5.3, 6.0)
+		var z0 := minf(side * 5.3, side * 6.0)
+		var z1 := maxf(side * 5.3, side * 6.0)
 		var px := rng.randf_range(-22.0, 22.0)
 		var x0 := -23.0
 		var x1 := 23.0
@@ -183,22 +198,79 @@ static func _walkers(root: Node3D, refs: Dictionary, count: int, seed_i: int) ->
 			var ln: Dictionary = lanes[i % lanes.size()]
 			x0 = float(ln["x0"])
 			x1 = float(ln["x1"])
-			z = rng.randf_range(float(ln["z0"]), float(ln["z1"]))
+			z0 = float(ln["z0"])
+			z1 = float(ln["z1"])
+			z = rng.randf_range(z0, z1)
 			px = rng.randf_range(x0, x1)
 			y = 0.0
 		var dir := 1.0 if rng.randf() < 0.5 else -1.0
 		p.position = Vector3(px, y, z)
 		p.walk_amount = 1.0
-		list.append({"node": p, "speed": rng.randf_range(0.9, 1.4) * dir, "z": z, "x0": x0, "x1": x1})
+		list.append({"node": p, "speed": rng.randf_range(0.9, 1.4) * dir, "z": z, "x0": x0, "x1": x1, "z0": z0, "z1": z1})
 	refs["walkers"] = list
+
+## After the whole level is built: nobody walks through a vehicle, a stall or any other solid prop. Each walker keeps to the
+## free part of its lane (it turns round at a box instead of wrapping, so nobody pops out of thin air next to a vehicle),
+## a walker with no free line takes another lane, and one with none at all is dropped. Also leaves the boxes in
+## refs["blockers"] for the crowd. `reserved` is where the vehicles of the level's events will stand (Weather.reserved).
+static func keep_walkers_clear(root: Node3D, refs: Dictionary, reserved: Array) -> void:
+	var boxes: Array = WalkClear.collect(root, refs, reserved)
+	refs["blockers"] = boxes
+	var lanes: Array = refs.get("lanes", [])
+	if lanes.is_empty():
+		lanes = [{"x0": -23.0, "x1": 23.0, "z0": 5.3, "z1": 6.0}, {"x0": -23.0, "x1": 23.0, "z0": -6.0, "z1": -5.3}]
+	var kept: Array = []
+	var idx := 0
+	for w in refs.get("walkers", []):
+		var n: Node3D = w["node"]
+		var x0 := float(w["x0"])
+		var x1 := float(w["x1"])
+		var zr := float(w["z"])
+		var pick := WalkClear.pick_lane(boxes, x0, x1, float(w.get("z0", zr)), float(w.get("z1", zr)), n.position.x, zr, 3.0)
+		if pick.is_empty() and w.has("z0"):   # a street walker whose own lane is blocked everywhere: try the other lanes
+			for k in lanes.size():
+				var ln: Dictionary = lanes[(idx + k) % lanes.size()]
+				pick = WalkClear.pick_lane(boxes, float(ln["x0"]), float(ln["x1"]), float(ln["z0"]), float(ln["z1"]), n.position.x, 0.5 * (float(ln["z0"]) + float(ln["z1"])), 6.0)
+				if not pick.is_empty():
+					break
+		idx += 1
+		if pick.is_empty():
+			n.queue_free()
+			continue
+		var lo := float(pick["lo"])
+		var hi := float(pick["hi"])
+		w["z"] = float(pick["z"])
+		w["x0"] = lo
+		w["x1"] = hi
+		w["bounce"] = not bool(pick["full"])
+		if n.position.x < lo or n.position.x > hi:
+			n.position.x = lerpf(lo, hi, fposmod(float(idx) * 0.37, 1.0))
+		n.position.z = float(pick["z"])
+		kept.append(w)
+	refs["walkers"] = kept
 
 static func update_walkers(refs: Dictionary, delta: float) -> void:
 	for w in refs.get("walkers", []):
 		var n: Node3D = w["node"]
+		var wait := float(w.get("wait", 0.0))
+		if wait > 0.0:   # stopped at a vehicle: stands a moment, then turns and walks back
+			wait -= delta
+			w["wait"] = wait
+			if wait <= 0.0:
+				n.walk_amount = 1.0
+				n.rotation.y = Kit.yaw_to(signf(float(w["speed"])), 0.0)
+			continue
 		n.position.x += float(w["speed"]) * delta
 		var lo := float(w.get("x0", -23.0))
 		var hi := float(w.get("x1", 23.0))
-		if n.position.x > hi:
+		if bool(w.get("bounce", false)):
+			if n.position.x > hi or n.position.x < lo:
+				n.position.x = clampf(n.position.x, lo, hi)
+				w["speed"] = -float(w["speed"])
+				w["wait"] = 0.7
+				n.walk_amount = 0.0
+				continue
+		elif n.position.x > hi:
 			n.position.x = lo
 		elif n.position.x < lo:
 			n.position.x = hi
@@ -269,10 +341,12 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		_bg_vendor(root, v, -1.0, int(v.x) % 6, refs)
 	for v in [Vector3(22.0, 0.0, -4.8), Vector3(13.0, 0.0, -4.8), Vector3(4.0, 0.0, -4.8)]:
 		_bg_vendor(root, v, 1.0, (int(v.x) + 2) % 6, refs)
-	Props.auto(root, Vector3(5.5, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))      # nose-in to the south side
-	Props.auto(root, Vector3(10.9, 0.0, -1.9), 0.0, Color("e8a817"), Color("2f7a4a"))   # and to the north side
-	Props.auto(root, Vector3(15.2, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))
-	extra.append_array([Vector2(5.5, 1.9), Vector2(10.9, -1.9), Vector2(15.2, 1.9)])
+	var boss: bool = bool(refs.get("boss_level", false))   # the boss fight keeps the lane clear: no autos, no cart in the road
+	if not boss:
+		Props.auto(root, Vector3(5.5, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))      # nose-in to the south side
+		Props.auto(root, Vector3(10.9, 0.0, -1.9), 0.0, Color("e8a817"), Color("2f7a4a"))   # and to the north side
+		Props.auto(root, Vector3(15.2, 0.0, 1.9), PI, Color("f0b21a"), Color("2f7a4a"))
+		extra.append_array([Vector2(5.5, 1.9), Vector2(10.9, -1.9), Vector2(15.2, 1.9)])
 	for lx in [19.75, 15.25, 6.25]:
 		KrmBlock.lean_to(root, Vector3(lx, 0.0, -5.4), 0.0, 1.6, rng3)     # north wall: front toward +Z (the lane)
 		extra.append(Vector2(lx, -4.4))
@@ -281,7 +355,8 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		extra.append(Vector2(lx, 4.4))
 	Props.van(root, Vector3(-4.6, 0.0, -7.9), PI / 2.0, Color("eceff4"), "")           # a white goods van on the plaza's north side
 	Props.tempo(root, Vector3(2.6, 0.0, 17.6), PI / 2.0)                                # a three-wheel goods tempo at the market lane's end
-	Props.cart(root, Vector3(18.2, 0.0, 0.2), 0.3, "cargo", 31)          # a goods carrier with a load, parked in the lane
+	if not boss:
+		Props.cart(root, Vector3(18.2, 0.0, 0.2), 0.3, "cargo", 31)      # a goods carrier with a load, parked in the lane
 	Props.scooter(root, Vector3(24.2, 0.0, 3.0), 0.4, Color("2f9e8f"))
 	Scatter.street(root, extra, 21)
 	# the flower market under the flyover: two rows of stalls, sacks and crates
@@ -320,8 +395,9 @@ static func _krm_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 		_bg_vendor(root, Vector3(hx, 0.0, -7.5), 1.0, k, refs)
 		Props.stall(root, Vector3(hx, 0.0, 6.6), 0.0, "fruit", 40 + k)
 		_bg_vendor(root, Vector3(hx, 0.0, 7.5), -1.0, k + 3, refs)
-	_jam_krm(root, refs)
-	_walkers(root, refs, 7, 11)
+	if not boss:
+		_jam_krm(root, refs)
+		_walkers(root, refs, 7, 11)
 	return {"npc_spots": spots, "spawn": Vector3(23.0, 0.0, 0.5), "spawn_face": Vector3(-1, 0, 0)}
 
 # ---- KR Market levels 2 and 3 share the market, gate forecourt and hall with level 1 ----------------------------------------
@@ -379,7 +455,7 @@ static func _krm_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	lane_label.rotation_degrees = Vector3(-90, 0, 0)
 	lane_label.double_sided = true
 	Props.tempo(WorldFx.group(root, refs, "tempo_in_lane"), Vector3(17.5, 0.0, -2.4), PI / 2.0)   # Manjunath's tempo in the service lane
-	spots["tempo_driver"] = _spot(Vector3(20.5, 0.0, -2.0), Vector3(17.5, 0.0, -2.4))
+	spots["tempo_driver"] = _spot(Vector3(20.5, 0.0, -2.7), Vector3(17.5, 0.0, -2.4))   # beside the tempo, clear of the queue that drives in along the lane
 	extra.append(Vector2(17.5, -2.4))
 	Props.bus_stop(root, Vector3(0.5, 0.0, 6.9), 0.0)                                    # Kavya at the bus stop
 	spots["student_shopper"] = _spot(Vector3(0.5, 0.0, 5.6), Vector3(0.5, 0.0, 0.0))
@@ -526,33 +602,33 @@ static func _kiosk(root: Node3D, pos: Vector3, facing_z: float, title: String, g
 static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
 	var stations: Dictionary = {}
-	var wood := Color("8a6a46")
+	var wood := Pal.WEATHERED_WOOD
 	var inner: Dictionary = CmrInterior.story_props(root, refs, "cmr_l1")   # timetable, lecture screen, terminal, lab bench: in their rooms
 
 	# --- academic corridor -------------------------------------------------------------------
 	# the one staircase (north side) that every block uses
 	for k in 6:
-		Kit.box(root, Vector3(-12.0, Street.KERB_H + 0.12 * float(k + 1) * 0.5, -5.6 - 0.28 * float(k)), Vector3(2.6, 0.12 * float(k + 1), 0.28), Color("b9b2a0"))
+		Kit.box(root, Vector3(-12.0, Street.KERB_H + 0.12 * float(k + 1) * 0.5, -5.6 - 0.28 * float(k)), Vector3(2.6, 0.12 * float(k + 1), 0.28), Pal.LIMEWASH.darkened(0.08))
 	Kit.collider(root, Vector3(-12.0, 0.8, -6.3), Vector3(2.6, 1.6, 1.6))
 	stations["timetable_board"] = (inner["stations"] as Dictionary)["timetable_board"]
 	spots["faculty_advisor"] = _spot(Vector3(-15.0, 0.12, -6.3), Vector3(-15.0, 0, -3.0))
 	# noticeboards and a few benches
 	for i in 3:
 		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.3, 6.8), Vector3(1.4, 0.08, 0.45), wood)
-		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.15, 6.8), Vector3(1.3, 0.3, 0.38), Color("4a4f5c"))
+		Kit.box(root, Vector3(-21.0 + i * 1.9, 0.15, 6.8), Vector3(1.3, 0.3, 0.38), Pal.SHUTTER_GREY)
 
 	# --- central library ------------------------------------------------------------------------
 	for i in 4:
 		var bx := -8.0 + i * 2.2
 		Kit.box(root, Vector3(bx, 1.15, -7.35), Vector3(1.8, 2.3, 0.5), wood)
 		for row in 4:
-			Kit.box(root, Vector3(bx, 0.45 + row * 0.55, -7.08), Vector3(1.7, 0.4, 0.06), [Color("c0392b"), Color("2563b8"), Color("d8a02a"), Color("2f9e8f")][(i + row) % 4])
+			Kit.box(root, Vector3(bx, 0.45 + row * 0.55, -7.08), Vector3(1.7, 0.4, 0.06), Pal.soften([Pal.TOMATO, Pal.TARP_BLUE, Pal.MARIGOLD, Color("5f8f86")][(i + row) % 4]))
 	Kit.collider(root, Vector3(-4.0, 1.2, -7.35), Vector3(9.0, 2.4, 0.6))
 	for i in 3:
-		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.5, 6.3), 0.45, 0.07, Color("d9c9a4"), -1.0, 10)
-		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.25, 6.3), 0.06, 0.5, Color("5a606c"), -1.0, 6)
+		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.5, 6.3), 0.45, 0.07, Pal.LIMEWASH, -1.0, 10)
+		Kit.cyl(root, Vector3(-7.5 + i * 2.6, 0.25, 6.3), 0.06, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
 		for ang in [0.0, PI]:
-			Kit.box(root, Vector3(-7.5 + i * 2.6 + cos(ang) * 0.75, 0.3, 6.3), Vector3(0.4, 0.06, 0.4), Color("2563b8"))
+			Kit.box(root, Vector3(-7.5 + i * 2.6 + cos(ang) * 0.75, 0.3, 6.3), Vector3(0.4, 0.06, 0.4), Pal.TARP_BLUE)
 	stations["library_terminal"] = (inner["stations"] as Dictionary)["library_terminal"]
 	spots["librarian"] = _spot(Vector3(-5.8, 0.12, 6.0), Vector3(-5.8, 0, 3.0))
 	# new access points: hidden until the plan fixes the network
@@ -560,7 +636,7 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	aps.visible = false
 	root.add_child(aps)
 	for ax in [-7.0, -3.0, 0.5]:
-		Kit.box(aps, Vector3(ax, 1.7, 4.2), Vector3(0.07, 3.4, 0.07), Color("5a606c"))
+		Kit.box(aps, Vector3(ax, 1.7, 4.2), Vector3(0.07, 3.4, 0.07), Pal.SHUTTER_GREY)
 		Kit.cyl(aps, Vector3(ax, 3.4, 4.2), 0.3, 0.09, Color("f2f4f8"), -1.0, 10)
 		Kit.cyl(aps, Vector3(ax, 3.33, 4.2), 0.12, 0.05, Color("45e08a"), -1.0, 8, 0.9, 1.4)
 	refs["fix_aps"] = aps
@@ -568,13 +644,13 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	# --- makerspace lab ---------------------------------------------------------------------------
 	for i in 3:
 		var bx2 := 5.0 + i * 2.6
-		Kit.box(root, Vector3(bx2, 0.8, 6.4), Vector3(2.2, 0.08, 1.0), Color("b9b2a0"))
-		Kit.box(root, Vector3(bx2, 0.4, 6.4), Vector3(2.0, 0.8, 0.9), Color("4a4f5c"))
+		Kit.box(root, Vector3(bx2, 0.8, 6.4), Vector3(2.2, 0.08, 1.0), Pal.LIMEWASH.darkened(0.08))
+		Kit.box(root, Vector3(bx2, 0.4, 6.4), Vector3(2.0, 0.8, 0.9), Pal.SHUTTER_GREY)
 		for pcx in [-0.6, 0.6]:
 			Kit.box(root, Vector3(bx2 + pcx, 1.15, 6.3), Vector3(0.55, 0.4, 0.05), Color("9ad7ff"), 0.0, 0.5, 0.8)
 	spots["lab_assistant"] = _spot(Vector3(8.0, 0.12, -6.3), Vector3(8.0, 0, -3.0))
-	Kit.box(root, Vector3(9.8, 0.55, -7.0), Vector3(1.2, 1.1, 0.8), Color("b9b2a0"))   # table with a 3D printer
-	Kit.box(root, Vector3(9.8, 1.35, -7.0), Vector3(0.6, 0.5, 0.6), Color("e8873a"))
+	Kit.box(root, Vector3(9.8, 0.55, -7.0), Vector3(1.2, 1.1, 0.8), Pal.LIMEWASH.darkened(0.08))   # table with a 3D printer
+	Kit.box(root, Vector3(9.8, 1.35, -7.0), Vector3(0.6, 0.5, 0.6), Pal.FADED_OCHRE)
 	stations["lab_power_strip"] = (inner["stations"] as Dictionary)["lab_power_strip"]
 	refs["net_warn"] = refs.get("net_warn", [])
 
@@ -582,23 +658,23 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	for i in 3:
 		var cx := 15.8 + i * 3.6
 		Kit.box(root, Vector3(cx, 0.55, -6.9), Vector3(2.6, 1.1, 0.8), wood)
-		Kit.box(root, Vector3(cx, 1.12, -6.9), Vector3(2.7, 0.06, 0.9), Color("d9c9a4"))
-		Kit.box(root, Vector3(cx, 2.3, -7.1), Vector3(2.9, 0.1, 1.3), Color("c0392b") if i == 0 else Color("6a6a74"))
+		Kit.box(root, Vector3(cx, 1.12, -6.9), Vector3(2.7, 0.06, 0.9), Pal.LIMEWASH)
+		Kit.box(root, Vector3(cx, 2.3, -7.1), Vector3(2.9, 0.1, 1.3), Pal.TOMATO if i == 0 else Pal.SHUTTER_GREY)
 	Kit.collider(root, Vector3(19.4, 0.6, -6.9), Vector3(10.6, 1.2, 0.9))
 	var opened := Kit.box(root, Vector3(19.4, 2.05, -6.4), Vector3(0.9, 0.22, 0.06), Color("45e08a"), 0.0, 0.5, 1.2)   # a green lamp: the second counter is open
 	opened.visible = false
 	refs["counter2_open"] = opened
 	for i in 4:
-		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.5, 6.0), 0.4, 0.06, Color("d8d2c0"), -1.0, 8)
-		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
+		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.5, 6.0), 0.4, 0.06, Pal.LIMEWASH, -1.0, 8)
+		Kit.cyl(root, Vector3(15.5 + i * 1.9, 0.25, 6.0), 0.05, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
 	spots["student_coordinator"] = _spot(Vector3(18.0, 0.12, 6.0), Vector3(18.0, 0, 3.0))
 	for bx3 in [14.8, 18.0, 21.2]:   # the ordinary bins
-		Kit.cyl(root, Vector3(bx3, 0.4, -5.6), 0.28, 0.8, Color("3d6b8a"), -1.0, 8)
+		Kit.cyl(root, Vector3(bx3, 0.4, -5.6), 0.28, 0.8, Pal.TARP_BLUE, -1.0, 8)
 	# overflowing rubbish (shown by the lunch rush), and sorting bins (shown once the plan fixes lunch)
 	var trash := Node3D.new()
 	trash.visible = false
 	root.add_child(trash)
-	var junk: Array[Color] = [Color("d8d2c0"), Color("c0392b"), Color("2563b8"), Color("d8a02a")]
+	var junk: Array[Color] = [Pal.LIMEWASH, Pal.TOMATO, Pal.TARP_BLUE, Pal.MARIGOLD]
 	for k in 18:
 		Kit.box(trash, Vector3(14.4 + (k % 9) * 0.95, 0.14, -5.1 + float(k % 3) * 0.3), Vector3(0.3, 0.2, 0.26), junk[k % 4], 0.5 * float(k % 5))
 	refs["overflow_trash"] = trash
@@ -606,12 +682,33 @@ static func _cmr_l1(root: Node3D, refs: Dictionary) -> Dictionary:
 	sorting.visible = false
 	root.add_child(sorting)
 	for k in 4:
-		Kit.cyl(sorting, Vector3(15.6 + k * 0.6, 0.45, 5.0), 0.25, 0.9, [Color("2f7a3a"), Color("2563b8"), Color("d8a02a"), Color("c0392b")][k], -1.0, 8)
+		Kit.cyl(sorting, Vector3(15.6 + k * 0.6, 0.45, 5.0), 0.25, 0.9, [Pal.AUTO_GREEN, Pal.TARP_BLUE, Pal.MARIGOLD, Pal.TOMATO][k], -1.0, 8)
 	refs["fix_bins"] = sorting
 	for i in 4:
-		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f")][i])
+		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Color("5f8f86")][i])
 	_walkers(root, refs, 6, 61)
 	CmrInterior.add_people(root, refs, BG_LOOKS)
+	return {"npc_spots": spots, "station_spots": stations, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
+
+## The classroom PC that gets hot: the story happens in the middle classroom and the Purchase desk in the corridor beside it;
+## the campus street outside is just the way in (the player starts there).
+static func _cmr_l3(root: Node3D, refs: Dictionary) -> Dictionary:
+	var spots: Dictionary = {}
+	var inner: Dictionary = CmrInterior.story_props(root, refs, "cmr_l3")
+	var o: Vector3 = CmrInterior.origin("classrooms")
+	spots["prof_anita"] = _spot(o + Vector3(-1.0, 0.0, -5.7), o + Vector3(-1.0, 0.0, -2.0))
+	spots["raghu_tech"] = _spot(o + Vector3(1.0, 0.0, -5.7), o + Vector3(1.0, 0.0, -2.0))
+	spots["divya_student"] = _spot(o + Vector3(-2.0, 0.0, -0.3), o + Vector3(-2.0, 0.0, -6.0))
+	spots["prakash_purchase"] = _spot(o + Vector3(12.2, 0.0, 3.95), o + Vector3(12.2, 0.0, 6.0))
+	var stations: Dictionary = inner["stations"]
+	CmrInterior.class_students(root, refs, BG_LOOKS)   # a full class in the classroom
+	Weather.video_mode(refs, "stutter")                # the video starts out struggling: some hands up, the fan loud
+	# daily life on the street outside: a few bikes in the shade and students walking
+	var bike_cols: Array[Color] = [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Pal.AUTO_GREEN]
+	for i in 4:
+		Props.scooter(root, Vector3(-21.0 + i * 1.2, Street.KERB_H, -6.0), 0.2 * float(i % 2), bike_cols[i])
+	_walkers(root, refs, 6, 93)
+	CmrInterior.add_people(root, refs, BG_LOOKS, false)
 	return {"npc_spots": spots, "station_spots": stations, "spawn": Vector3(-20.0, 0.0, 0.5), "spawn_face": Vector3(1, 0, 0)}
 
 ## Show what the plan fixed on the campus. `met` is the list of requirement ids that were met.
@@ -625,16 +722,16 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	var spots: Dictionary = {}
 	# Janaki at the canteen counter (south side)
 	spots["canteen_cook"] = _spot(Vector3(9.0, 0.12, 6.7), Vector3(9.0, 0, 3.0))
-	Kit.box(root, Vector3(9.0, 0.62, 7.45), Vector3(3.2, 0.9, 0.7), Color("8a6a46"))   # counter
-	Kit.box(root, Vector3(9.0, 1.1, 7.45), Vector3(3.3, 0.06, 0.8), Color("d9c9a4"))
-	Kit.box(root, Vector3(9.0, 2.1, 7.2), Vector3(3.6, 0.1, 1.2), Color("c0392b"))   # awning
+	Kit.box(root, Vector3(9.0, 0.62, 7.45), Vector3(3.2, 0.9, 0.7), Pal.WEATHERED_WOOD)   # counter
+	Kit.box(root, Vector3(9.0, 1.1, 7.45), Vector3(3.3, 0.06, 0.8), Pal.LIMEWASH)
+	Kit.box(root, Vector3(9.0, 2.1, 7.2), Vector3(3.6, 0.1, 1.2), Pal.TOMATO)   # awning
 	for i in 3:
-		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.5, 6.0), 0.3, 0.06, Color("d8d2c0"), -1.0, 8)   # tables
-		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.25, 6.0), 0.05, 0.5, Color("5a606c"), -1.0, 6)
+		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.5, 6.0), 0.3, 0.06, Pal.LIMEWASH, -1.0, 8)   # tables
+		Kit.cyl(root, Vector3(7.6 + i * 1.4, 0.25, 6.0), 0.05, 0.5, Pal.SHUTTER_GREY, -1.0, 6)
 	CmrInterior.story_props(root, refs, "cmr_l2")   # the hand-written water notice hangs in the cafeteria
 	# Prasad by the borewell pump house (north side)
 	spots["maintenance_supervisor"] = _spot(Vector3(-9.0, 0.12, -6.7), Vector3(-9.0, 0, -3.0))
-	Kit.box(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6), Color("b9b2a0"))   # pump house
+	Kit.box(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6), Pal.LIMEWASH.darkened(0.08))   # pump house
 	Kit.box(root, Vector3(-11.8, 2.3, -6.6), Vector3(2.0, 0.12, 1.8), Color("6a5a4a"))
 	Kit.cyl(root, Vector3(-10.4, 0.5, -6.2), 0.08, 1.0, Color("9aa0ac"), -1.0, 6)
 	Kit.collider(root, Vector3(-11.8, 1.1, -6.6), Vector3(1.8, 2.2, 1.6))
@@ -654,7 +751,7 @@ static func _cmr_l2(root: Node3D, refs: Dictionary) -> Dictionary:
 	for i in 6:
 		Kit.box(root, Vector3(15.0 + i * 0.35, Street.KERB_H + 0.004, -4.4), Vector3(0.12, 0.012, 0.5), Color("14161c"))
 	# daily life: students walking, a few bikes parked in the shade
-	var bike_cols: Array[Color] = [Color("c0392b"), Color("2563b8"), Color("e8e4d6"), Color("2f9e8f")]
+	var bike_cols: Array[Color] = [Pal.TOMATO, Pal.TARP_BLUE, Pal.JASMINE, Color("5f8f86")]
 	for i in 4:
 		Props.scooter(root, Vector3(-18.0 + i * 1.3, Street.KERB_H, 5.6), PI + 0.2 * float(i % 2), bike_cols[i % bike_cols.size()])
 	_walkers(root, refs, 8, 77)
