@@ -52,7 +52,7 @@ static func next_hint(level: Dictionary, talked: Dictionary, clues_found: Array,
 ## The hint in the Field Days flow. It says WHERE or WHEN to be, never who holds a clue and never what a clue says.
 ## `talked` is {npc id: true}; `fired` is {event id: true}.
 static func field_days_hint(level: Dictionary, clock, talked: Dictionary, clues_found: Array, fired: Dictionary,
-		diagnosed: bool, attempts: int, best: int) -> String:
+		diagnosed: bool, attempts: int, best: int, guarded: Array = []) -> String:
 	if diagnosed:
 		return next_hint(level, talked, clues_found, [], 0.0, true, attempts, best)
 	var required: Array = level.get("diagnosis", {}).get("required_clues", [])
@@ -73,6 +73,9 @@ static func field_days_hint(level: Dictionary, clock, talked: Dictionary, clues_
 		var id := str((npc as Dictionary).get("id", ""))
 		if not bool(talked.get(id, false)) and _present(npc, clock, clock.index()):
 			return "Someone here has not talked to you yet. Look for an orange dot above their head and press E."
+	# 1b. someone you have met is holding something back
+	if not guarded.is_empty():
+		return "Someone is holding something back. Be polite and patient, come back another day, or show them something you have found."
 	# 2. someone you have met, here now, who still knows something you need
 	for npc in npcs:
 		var id2 := str((npc as Dictionary).get("id", ""))

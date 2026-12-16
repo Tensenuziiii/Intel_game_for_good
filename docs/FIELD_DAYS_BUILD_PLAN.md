@@ -13,7 +13,8 @@
 | 0 Foundations | **Done** (see the notes below) |
 | 1 Field days and schedules | **Done** on krm_l1 (see the notes below) |
 | 3 The evidence board | **Done** on krm_l1 (built before iteration 2, see the notes below) |
-| 2 and 4 to 8 | Not started |
+| 2 Trust and confrontation | **Done** on krm_l1 (see the notes below) |
+| 4 to 8 | Not started |
 
 **Iteration 0 notes (what was built and what we found):**
 - Built: optional Field Days fields in `contracts/level.schema.json` (`flow`, `field_days`, npc `schedule` and `trust`, shard `min_trust`, `independent_of` and `unlocked_by`, event `day` and `slot`, `diagnosis.chain_links` and `max_checks`, `solution.shocks`, `solution.stakeholders`, card `effects`); logic scripts `flow_mode.gd`, `field_days.gd`, `evidence.gd`, `trust.gd` and a stress-test shell in `game/scripts/logic/`; a headless test `game/tests/logic_test.gd` (43 checks, all pass). No level file was changed, so every level still plays the classic flow.
@@ -45,6 +46,14 @@
 - Design choice to confirm: completing the chain needs the clues to be *known* (heard or confirmed), not necessarily *confirmed*, because krm_l1 has few second sources. Confirmed clues will count for the Insight score in iteration 5.
 - Tests: `fd_flow_test.gd` now also plays the board (rumour, second source, wrong guess, partial, complete, checks granted); `logic_test.gd` covers grants. `flow_test` is unchanged and passes on all six levels (classic flow).
 - Not done: the correct cause is no longer separately "chosen" in Field Days; the chain's first clue is the root.
+
+**Iteration 2 notes (trust and confrontation):**
+- Each citizen has trust (0 to 100). The tone of what the player types changes it by plain keyword rules (`Trust.classify`): polite +4, pushy -8, accusing -15, neutral 0; showing a clue the citizen has a reaction to +10; coming back on a later day +3. The same rules run online and offline.
+- A fact with `min_trust` is held back until trust is high enough, **or** the player has shown the clue named in `unlocked_by`. In krm_l1 Suresh starts at 25 and holds back what he does with the leftovers (needs 45, or showing him the flooded road). Asking plainly gets nothing; being rude drops trust; patience (polite questions and coming back another day) or evidence both work.
+- The citizen says a short line about how it went (frowns, seems at ease, trusts you); the hint says "someone is holding something back" without naming anyone or the fact.
+- **AI service:** `POST /npc/chat` accepts two optional fields, `withheld_shards` (ids the citizen must not share; the model never sees them and the scripted fallback cannot say them) and `trust` (guarded below 35, warm from 65, tone only). Documented in `contracts/API.md`; 4 new tests in `ai/tests/test_trust_gating.py`; all 165 service tests pass. Anirudh should read this change, since `ai/` is his.
+- Not done: favours (a small task that raises trust) and saving trust between visits.
+- Tests: `fd_flow_test.gd` plays the wrong way (asking plainly, accusing), the evidence way (showing the flooded road) and the patient way; `logic_test.gd` covers the tone rules and the hint.
 
 ## 1. What exists today that we reuse
 

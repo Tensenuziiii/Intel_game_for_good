@@ -108,6 +108,14 @@ class Service:
         presented = body.get("presented_clue_id")
         if presented is not None and not isinstance(presented, str):
             return 400, {"error": "presented_clue_id must be a string"}, None, None
+        withheld = body.get("withheld_shards")
+        if withheld is not None and (not isinstance(withheld, list) or not all(isinstance(w, str) for w in withheld)):
+            return 400, {"error": "withheld_shards must be a list of shard ids"}, None, None
+        trust = body.get("trust")
+        if trust is not None and (isinstance(trust, bool) or not isinstance(trust, (int, float))):
+            return 400, {"error": "trust must be a number"}, None, None
+        if withheld:
+            npc = npc_mod.without_shards(npc, withheld)   # a fact the citizen does not trust the visitor with yet
         if presented and presented not in clues:
             log.info("%s/%s: presented clue %r is not in clues_found; ignored", level["id"], npc["id"], presented)
             presented = None   # you cannot show what you have not found
@@ -118,7 +126,7 @@ class Service:
         gen, note = None, None
         if self.engine.ready and player_text.strip():
             try:
-                messages, tag_map = npc_mod.build_messages(level, npc, player_text, history, clues)
+                messages, tag_map = npc_mod.build_messages(level, npc, player_text, history, clues, trust)
                 gen = self.engine.generate(messages, self.settings.chat_max_new_tokens,
                                            self.settings.chat_timeout_s,
                                            stop_strings={"\nVisitor:", "\nUser:", "\nPlayer:"})

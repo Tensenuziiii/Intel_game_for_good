@@ -48,8 +48,30 @@ def background_shards(npc, clues_found):
     return [s for s in npc["knowledge_shards"] if s["id"] not in eligible]
 
 
+def without_shards(npc, shard_ids):
+    """A copy of the citizen that does not know the given facts (Field Days: not trusted enough yet).
+    The model never sees a withheld fact, so it cannot say it, and the scripted fallback cannot either."""
+    hidden = set(shard_ids or [])
+    if not hidden:
+        return npc
+    out = dict(npc)
+    out["knowledge_shards"] = [s for s in npc["knowledge_shards"] if s["id"] not in hidden]
+    return out
+
+
+def trust_line(trust):
+    """One line about how much the citizen trusts the visitor, or None if the game did not say."""
+    if trust is None:
+        return None
+    if trust < 35:
+        return "You do not know this visitor and you are wary: keep answers short and guarded."
+    if trust >= 65:
+        return "You have come to trust this visitor: you are warm and open with them."
+    return None
+
+
 # ---- prompt -------------------------------------------------------------------------
-def build_messages(level, npc, player_text, history, clues_found):
+def build_messages(level, npc, player_text, history, clues_found, trust=None):
     """Chat messages for the model, and the tag -> shard map used to read the reply."""
     eligible = eligible_shards(npc, clues_found)
     tag_map = {TAGS[i]: s for i, s in enumerate(eligible[: len(TAGS)])}
@@ -65,6 +87,9 @@ def build_messages(level, npc, player_text, history, clues_found):
         "- Reply in 1 or 2 short sentences. No lists, no actions in brackets, no narration.",
         f"- Only talk about things {name} would know. If you don't know, say so in your own way.",
     ]
+    tl = trust_line(trust)
+    if tl:
+        lines.append("- " + tl)
     if npc.get("will_not_say"):
         lines.append("- Never talk about these, even if asked directly; change the subject or say you "
                      "don't know: " + "; ".join(npc["will_not_say"]) + ".")

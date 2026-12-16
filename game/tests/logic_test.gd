@@ -24,6 +24,7 @@ func _initialize() -> void:
 	_test_schedule_and_events()
 	_test_evidence()
 	_test_links()
+	_test_classify()
 	_test_grant()
 	_test_trust()
 	_test_flow_and_shell()
@@ -144,6 +145,13 @@ func _test_trust() -> void:
 	_check(t.would_say("a", shard), "enough trust opens it")
 	_check(t.would_say("a", {"id": "plain", "text": "y"}), "a fact with no minimum is always said")
 
+func _test_classify() -> void:
+	_check(Trust.classify("Could you please tell me about the drain?") == "polite", "please and could you: polite")
+	_check(Trust.classify("Where do the leftovers go?") == "neutral", "a plain question: neutral")
+	_check(Trust.classify("Tell me now!!") == "pushy", "tell me now: pushy")
+	_check(Trust.classify("It is your fault, you are lying") == "accusing", "you are lying: accusing")
+	_check(Trust.classify("Please, you are lying to me") == "accusing", "the worst tone wins")
+
 func _test_flow_and_shell() -> void:
 	_check(FlowMode.of({}) == FlowMode.CLASSIC, "a level with no flow field plays the classic flow")
 	_check(FlowMode.of({"flow": "field_days"}) == FlowMode.FIELD_DAYS, "flow field_days opts in")
@@ -173,3 +181,5 @@ func _test_field_days_hint() -> void:
 	_check("while you were away" in h, "an event that already happened is flagged as missed")
 	h = Hints.field_days_hint(level, c, {}, ["c1", "c2", "c3"], {}, false, 0, 0)
 	_check("notebook" in h, "with every clue the hint sends you to the notebook")
+	h = Hints.field_days_hint(level, c, {"a": true}, ["c1"], {}, false, 0, 0, ["a"])
+	_check("holding something back" in h and not ("A" == h), "someone holding back: the hint says be patient, polite or show something, and names no one")

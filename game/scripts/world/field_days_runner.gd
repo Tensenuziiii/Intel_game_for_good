@@ -9,6 +9,7 @@ extends Node
 const FieldDays := preload("res://scripts/logic/field_days.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
 const Evidence := preload("res://scripts/logic/evidence.gd")
+const Trust := preload("res://scripts/logic/trust.gd")
 const Kit := preload("res://scripts/world/kit.gd")
 
 const SLOT_SUN := {
@@ -21,11 +22,14 @@ const SLOT_WORDS := {"morning": "Morning", "noon": "Noon", "evening": "Evening"}
 var scene: Node                      # the level scene
 var level: Dictionary
 var clock := FieldDays.new()
+var trust := Trust.new()              # how much each citizen trusts the player
 var evidence := Evidence.new()       # how well each clue is known, and the checks left on the evidence board
 var busy := false                    # a slot change is playing
 var run_over := false
 
 var _pending := 0                    # time units to spend as soon as the player is back in the street
+var _shown: Dictionary = {}          # npc id -> clue ids the player has held up to them
+var _last_day_talked: Dictionary = {}   # npc id -> the last day the player spoke to them
 var _talked_this_slot: Dictionary = {}
 var _talked_ever: Dictionary = {}
 var _fired: Dictionary = {}          # event id -> true
@@ -42,6 +46,7 @@ func setup(scene_: Node) -> void:
 	level = scene_.level
 	clock.setup(level.get("field_days", {}))
 	evidence.setup(level.get("diagnosis", {}))
+	trust.setup(level.get("npcs", []))
 	clock.day_changed.connect(func(_d: int) -> void: evidence.grant(2))
 	clock.slot_changed.connect(_on_slot_changed)
 	clock.finished.connect(_on_finished)
@@ -62,6 +67,10 @@ func briefing() -> String:
 
 # ---- what the level scene tells us ---------------------------------------------------------------------------
 func on_talk(npc_id: String) -> void:
+	# coming back on a later day shows you are serious: a little more trust
+	if _last_day_talked.has(npc_id) and int(_last_day_talked[npc_id]) < clock.day:
+		trust.change(npc_id, 3)
+	_last_day_talked[npc_id] = clock.day
 	_talked_ever[npc_id] = true
 	if _talked_this_slot.has(npc_id):
 		return
@@ -70,6 +79,74 @@ func on_talk(npc_id: String) -> void:
 
 func on_inspect() -> void:
 	_pending += 1
+
+## The player says something to a citizen. Works out the tone, and whether showing a clue counts as evidence
+## (it does if the citizen has a reaction to it), and changes trust. Returns {"kind", "before", "after"}.
+func on_question(npc_id: String, text: String, presented: String) -> Dictionary:
+	var before := trust.value(npc_id)
+	var kind := Trust.classify(text)
+	if presented != "":
+		var list: Array = _shown.get(npc_id, [])
+		if not (presented in list):
+			list.append(presented)
+		_shown[npc_id] = list
+		for r in _npc_data(npc_id).get("clue_reactions", []):
+			if str((r as Dictionary).get("when_presented", "")) == presented:
+				kind = "evidence"
+	trust.apply(npc_id, kind)
+	return {"kind": kind, "before": before, "after": trust.value(npc_id)}
+
+func _npc_data(npc_id: String) -> Dictionary:
+	return (scene.npcs[npc_id]["data"] as Dictionary) if scene.npcs.has(npc_id) else {}
+
+## The shard ids this citizen will not share right now: a `min_trust` above their trust, unless the player has shown
+## the clue that unlocks it. Facts the player already has are never withheld.
+func withheld_for(npc_id: String) -> Array:
+	var out: Array = []
+	for shard in _npc_data(npc_id).get("knowledge_shards", []):
+		var sd: Dictionary = shard
+		if not sd.has("min_trust"):
+			continue
+		if not trust.would_say(npc_id, sd, _shown.get(npc_id, [])):
+			out.append(str(sd["id"]))
+	return out
+
+## The citizen as the scripted dialogue should see them: without the facts they are holding back.
+func filtered_npc(npc_id: String, data: Dictionary) -> Dictionary:
+	var hidden := withheld_for(npc_id)
+	if hidden.is_empty():
+		return data
+	var out := data.duplicate()
+	var keep: Array = []
+	for shard in data.get("knowledge_shards", []):
+		if not (str((shard as Dictionary).get("id", "")) in hidden):
+			keep.append(shard)
+	out["knowledge_shards"] = keep
+	return out
+
+## True if this citizen is holding back something the player does not have yet.
+func holding_back(npc_id: String) -> bool:
+	for shard in _npc_data(npc_id).get("knowledge_shards", []):
+		var c := str((shard as Dictionary).get("reveals_clue", ""))
+		if c != "" and not (c in GameState.clues_found) and str(shard["id"]) in withheld_for(npc_id):
+			return true
+	return false
+
+## A short line about how the citizen took it, or "" if nothing worth saying.
+func trust_note(npc_id: String, info: Dictionary) -> String:
+	var name := str(_npc_data(npc_id).get("name", "They"))
+	var kind := str(info.get("kind", ""))
+	var before := int(info.get("before", 0))
+	var after := int(info.get("after", 0))
+	if kind == "accusing" or kind == "pushy":
+		return "%s frowns. That did not help." % name
+	if before < 65 and after >= 65:
+		return "%s seems to trust you now." % name
+	if kind == "evidence":
+		return "%s looks at what you showed them." % name
+	if before < 45 and after >= 45 and holding_back(npc_id):
+		return "%s seems a little more at ease." % name
+	return ""
 
 ## A clue came in (again). Records where it came from. Returns true if the clue is better known than before.
 ## A clue found after the first check on the board gives one more check.
@@ -284,7 +361,11 @@ func _refresh() -> void:
 func hint() -> String:
 	var talked: Dictionary = _talked_ever.duplicate()
 	var clue_ids: Array = GameState.clues_found
-	return Hints.field_days_hint(level, clock, talked, clue_ids, _fired, scene.diagnosed, GameState.attempts, GameState.best_score(str(level["id"])))
+	var guarded: Array = []
+	for id in scene.npcs.keys():
+		if _talked_ever.has(id) and holding_back(str(id)):
+			guarded.append(str(id))
+	return Hints.field_days_hint(level, clock, talked, clue_ids, _fired, scene.diagnosed, GameState.attempts, GameState.best_score(str(level["id"])), guarded)
 
 # ---- the end of the run ----------------------------------------------------------------------------------------
 func _end_of_run() -> void:

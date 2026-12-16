@@ -818,6 +818,11 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 	person.talking = true
 	var res: Dictionary = {}
 	var used_ai := false
+	var tinfo: Dictionary = {}
+	var data_use: Dictionary = data
+	if fd != null:   # Field Days: tone changes trust; a citizen who does not trust you yet holds some facts back
+		tinfo = fd.on_question(npc_id, text, presented)
+		data_use = fd.filtered_npc(npc_id, data)
 	if Settings.ai_enabled and AiClient.service_up:
 		var recent: Array = hist.slice(maxi(0, hist.size() - 6))
 		var body := {
@@ -829,6 +834,9 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 		}
 		if presented != "":
 			body["presented_clue_id"] = presented
+		if fd != null:
+			body["withheld_shards"] = fd.withheld_for(npc_id)
+			body["trust"] = fd.trust.value(npc_id)
 		res = await AiClient.post_json("/npc/chat", body, AiClient.CHAT_TIMEOUT)
 		used_ai = bool(res.get("ok", false)) and str(res.get("reply", "")).strip_edges() != ""
 		if not bool(res.get("ok", false)):
@@ -839,7 +847,7 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 		if presented != "" and presented in GameState.clues_found:
 			res = LocalRules.presented_chat(data, GameState.clues_found, hist, presented)
 		else:
-			res = LocalRules.scripted_chat(data, GameState.clues_found, hist, text)
+			res = LocalRules.scripted_chat(data_use, GameState.clues_found, hist, text)
 	# think for at least Settings.min_reply_seconds, even when the answer came back faster.
 	# Checked against the real clock: a SceneTreeTimer can fire up to a frame early.
 	while float(Time.get_ticks_msec() - asked_at) / 1000.0 < Settings.min_reply_seconds:
@@ -853,6 +861,10 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 	panel.set_thinking(false)
 	panel.add_npc_line(reply)
 	panel.set_status(str(res.get("source", "scripted")))
+	if fd != null:
+		var tnote: String = fd.trust_note(npc_id, tinfo)
+		if tnote != "":
+			panel.add_note(tnote)
 	var cl: Variant = res.get("reveals_clues", [])
 	if cl is Array:
 		for c in cl:

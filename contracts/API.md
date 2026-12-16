@@ -52,6 +52,12 @@ Response:
 - `presented_matched` (boolean) is only present when the request had a valid `presented_clue_id`: `true` if the citizen had a reaction to it, `false` if not.
 - An unknown `level_id` or `npc_id` returns HTTP 404 `{"error": "..."}`.
 
+### Field Days fields (optional)
+`POST /npc/chat` also accepts, for levels that use the Field Days flow:
+- `withheld_shards`: a list of shard ids the citizen does not trust the visitor with yet. The service treats the citizen as not knowing those facts: they never reach the model and the scripted fallback cannot say them. The game decides which shards are withheld (`min_trust` in the level file, minus anything unlocked by showing a clue). A wrong type gets HTTP 400.
+- `trust`: a number, the visitor's trust with this citizen (0 to 100). Below 35 the citizen is guarded, from 65 up warm and open; in between nothing changes. It only changes tone, never which facts are available.
+Both are ignored when absent, so older clients work unchanged.
+
 ### Plan reaction (planning board counter-argument)
 
 `POST /npc/chat` also accepts `{"level_id": "krm_l1", "plan_reaction": {"card": "widen_road", "zone": "junction"}}`

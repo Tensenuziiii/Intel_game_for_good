@@ -85,6 +85,10 @@
         "evening": {
           "absent": true
         }
+      },
+      "trust": {
+        "start": 45,
+        "stake": "She is worried the market will lose its customers for good."
       }
     },
     {
@@ -158,6 +162,10 @@
           "face_x": 5.0,
           "face_z": 1.8
         }
+      },
+      "trust": {
+        "start": 30,
+        "stake": "He is tired of being blamed for the jam."
       }
     },
     {
@@ -168,7 +176,9 @@
         {
           "id": "s1",
           "text": "End of the day, what do I do with the rotten tomatoes and leaves? There is no bin here. We all push it to the side, near the drain by the wall.",
-          "reveals_clue": "clue_waste_near_drains"
+          "reveals_clue": "clue_waste_near_drains",
+          "min_trust": 45,
+          "unlocked_by": "clue_road_floods"
         },
         {
           "id": "s2",
@@ -215,6 +225,10 @@
           "face_x": -9.0,
           "face_z": -4.0
         }
+      },
+      "trust": {
+        "start": 25,
+        "stake": "He is afraid of being blamed for the mess by the drain, and of losing his spot."
       }
     }
   ],
