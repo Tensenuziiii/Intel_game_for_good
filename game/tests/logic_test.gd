@@ -29,6 +29,7 @@ func _initialize() -> void:
 	_test_trust()
 	_test_flow_and_shell()
 	_test_field_days_hint()
+	_test_stress()
 	print("failures: ", _fails)
 	quit(1 if _fails > 0 else 0)
 
@@ -156,7 +157,7 @@ func _test_flow_and_shell() -> void:
 	_check(FlowMode.of({}) == FlowMode.CLASSIC, "a level with no flow field plays the classic flow")
 	_check(FlowMode.of({"flow": "field_days"}) == FlowMode.FIELD_DAYS, "flow field_days opts in")
 	_check(FlowMode.of({"flow": "nonsense"}) == FlowMode.CLASSIC, "an unknown flow falls back to classic")
-	_check(StressTest.run({}, {}).is_empty() and not StressTest.is_ready(), "the stress test is a shell until iteration 4")
+	_check(StressTest.run({}, {}).is_empty(), "a level with no shocks has no stress test")
 
 func _test_field_days_hint() -> void:
 	var level := {
@@ -183,3 +184,23 @@ func _test_field_days_hint() -> void:
 	_check("notebook" in h, "with every clue the hint sends you to the notebook")
 	h = Hints.field_days_hint(level, c, {"a": true}, ["c1"], {}, false, 0, 0, ["a"])
 	_check("holding something back" in h and not ("A" == h), "someone holding back: the hint says be patient, polite or show something, and names no one")
+
+func _test_stress() -> void:
+	var f := FileAccess.open("res://data/levels/krm_l1.json", FileAccess.READ)
+	if f == null:
+		_check(false, "krm_l1 data is there (run tools/sync_content.py)")
+		return
+	var level: Dictionary = JSON.parse_string(f.get_as_text())
+	_check(StressTest.has_shocks(level), "krm_l1 has shocks")
+	var perfect: Dictionary = StressTest.run(level, {"clear_drains": "market_street", "vendor_waste_plan": "vendor_area", "monsoon_plan": "market_street"})
+	_check(perfect["held"] == 3 and perfect["all_ok"], "the root-cause plan holds against all three shocks and keeps everyone content")
+	var decoys: Dictionary = StressTest.run(level, {"widen_road": "junction", "more_police": "market_street"})
+	_check(decoys["held"] == 0, "a plan of decoys breaks under every shock")
+	var none: Dictionary = StressTest.run(level, {})
+	_check(none["held"] == 0 and none["meters_ok"], "no plan breaks under every shock (and nobody is upset yet)")
+	var half: Dictionary = StressTest.run(level, {"clear_drains": "market_street"})
+	_check(half["held"] < 3, "one root-cause card is not enough for the hardest shocks")
+	var rich: Dictionary = StressTest.run(level, {"widen_road": "junction", "clear_drains": "market_street"})
+	_check(not rich["meters_ok"], "widening the road upsets the officials below their floor")
+	var again: Dictionary = StressTest.run(level, {"clear_drains": "market_street", "vendor_waste_plan": "vendor_area", "monsoon_plan": "market_street"})
+	_check(again["shocks"][0]["worst"] == perfect["shocks"][0]["worst"], "the same plan gives the same result every time")

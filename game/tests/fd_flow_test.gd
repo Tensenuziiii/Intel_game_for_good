@@ -172,6 +172,35 @@ func _initialize() -> void:
 	_check(r3["right"] == 3 and r3["complete"], "the true chain is accepted")
 	await create_timer(2.8).timeout
 	_check(scene3.diagnosed and scene3.mode == scene3.Mode.PLAN, "completing the chain opens the planning board")
+	# --- the plan and the stress test --------------------------------------------------------------------------------
+	var pb: Control = scene3._panel
+	pb.place("widen_road", "junction")
+	pb.place("more_police", "market_street")
+	pb.submit()
+	await _wait(5)
+	var sp: Control = scene3._panel
+	_check(sp.has_signal("patch_requested") and scene3.mode == scene3.Mode.PLAN, "submitting a plan opens the stress test first")
+	_check(int(sp._result["held"]) == 0, "a plan of decoys breaks under every shock")
+	sp.patch_requested.emit()
+	await _wait(5)
+	var pb2: Control = scene3._panel
+	_check(pb2.has_method("place") and pb2.placements.size() == 2, "patching goes back to the board with the cards still in place")
+	pb2.remove("widen_road")
+	pb2.remove("more_police")
+	pb2.place("clear_drains", "market_street")
+	pb2.place("vendor_waste_plan", "vendor_area")
+	pb2.place("monsoon_plan", "market_street")
+	pb2.submit()
+	await _wait(5)
+	var sp2: Control = scene3._panel
+	_check(bool(sp2._result["all_ok"]), "the root-cause plan holds and keeps everyone content")
+	sp2.accepted.emit()
+	var waited := 0.0
+	while scene3.mode != scene3.Mode.RESULTS and waited < 90.0:
+		await create_timer(0.5).timeout
+		waited += 0.5
+	_check(scene3.mode == scene3.Mode.RESULTS, "accepting the plan goes on to the results")
+	_check(gs.best_score("krm_l1") == 500, "the full plan still scores 500")
 	# more checks come from new days and the end of the run
 	var ev2 = scene3.fd.evidence
 	var before: int = ev2.checks_left()

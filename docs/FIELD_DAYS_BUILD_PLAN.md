@@ -14,7 +14,16 @@
 | 1 Field days and schedules | **Done** on krm_l1 (see the notes below) |
 | 3 The evidence board | **Done** on krm_l1 (built before iteration 2, see the notes below) |
 | 2 Trust and confrontation | **Done** on krm_l1 (see the notes below) |
-| 4 to 8 | Not started |
+| 4 The plan and the stress test | **Done** on krm_l1 (see the notes below) |
+| 5 to 8 | Not started |
+
+**Iteration 4 notes (the plan and the stress test):**
+- In Field Days, "submit" on the planning board first opens the **stress test** (`game/scripts/ui/stress_panel.gd`, rules in `game/scripts/logic/stress_test.gd`). It runs the day with the plan (the existing `ripple.gd`), then three shocks: a heavy monsoon night, a festival-day rush, a waste-collection strike. A shock multiplies a place's stress at one hour; a place over the limit (70) breaks. The screen shows, per shock, where it held or broke, and how three groups feel (vendors, commuters, ward officials), each with a floor.
+- The player can **patch** (back to the board with the cards still in place, test again as often as they like) or **accept**, which goes on to the real check, the camera sweep and the results exactly as before. The stress test never says which card would fix a break and never gives points.
+- Checked on krm_l1: the root-cause plan holds all three shocks and keeps everyone content; a plan of decoys breaks under all three (the decoys backfire in the evening); one root-cause card is not enough for the hardest shocks; widening the road drops the officials below their floor.
+- Level data: `solution.stress_limit`, `solution.shocks`, `solution.stakeholders` and per-card `effects` (all optional, in the schema).
+- Not done (iteration 5): the stress result does not change the score yet, and the emergency-budget idea from the design was replaced by "patch and test again".
+- Tests: `logic_test.gd` (7 stress checks, uses the synced krm_l1 data), `fd_flow_test.gd` (submit, stress test, patch, accept, results, score 500).
 
 **Merge with `main` (done):** `main` had moved on by 47 commits (new people models, the KR Market boss level, the CMRIT Case A level `cmr_l3` with its repair bench, voices, campus kit and fixes). It is merged into this branch and every conflict resolved by keeping both sides (the schema's event fields, `hints.gd`, `level_scene.gd`). Field Days now uses `main`'s `missing_clues` (so "either/or" required clues work in its hints). Two test fixes were needed on our side: `mechanics_test.gd` forces the classic flow (it covers the classic timers and the lens), and `flow_test.gd` presses Space for the hands-on repair in `cmr_l3`, which used to stall it. Known on `main` and not ours: `boss_rules_test.gd` hangs, and `health_test.gd` does not compile when run as a script (it needs the autoloads).
 

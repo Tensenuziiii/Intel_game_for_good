@@ -7,6 +7,8 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const StressPanel := preload("res://scripts/ui/stress_panel.gd")
+const StressTest := preload("res://scripts/logic/stress_test.gd")
 const EvidenceBoard := preload("res://scripts/ui/evidence_board.gd")
 const FlowMode := preload("res://scripts/logic/flow_mode.gd")
 const FieldDaysRunner := preload("res://scripts/world/field_days_runner.gd")
@@ -1233,11 +1235,36 @@ func _open_board() -> void:
 	var board := PlanningBoard.new()
 	board.setup(level)
 	board.closed.connect(_close_panel)
-	board.submitted.connect(_on_plan_submitted)
+	if fd != null and StressTest.has_shocks(level):
+		board.submitted.connect(_fd_review_plan)   # Field Days: the plan is stress-tested before it goes to the real check
+	else:
+		board.submitted.connect(_on_plan_submitted)
 	board.first_card_placed.connect(func() -> void: tutorial.trigger("T8"))
 	board.rationale_focused.connect(func() -> void: tutorial.trigger("T9"))
 	_set_panel(board, Mode.PLAN)
 	tutorial.trigger("T7")
+
+## Field Days: show how the plan holds up against the shocks, then either patch it or accept it.
+func _fd_review_plan(placements: Array, rationale: String) -> void:
+	var map: Dictionary = {}
+	for p in placements:
+		map[str((p as Dictionary)["card"])] = str((p as Dictionary)["zone"])
+	var result: Dictionary = StressTest.run(level, map)
+	if result.is_empty():
+		_on_plan_submitted(placements, rationale)
+		return
+	var sp := StressPanel.new()
+	sp.setup(result, func(z: String) -> String: return UI.pretty(z))
+	sp.patch_requested.connect(func() -> void:
+		_open_board()
+		var b := _panel as PlanningBoard
+		for p in placements:
+			b.place(str((p as Dictionary)["card"]), str((p as Dictionary)["zone"])))
+	sp.accepted.connect(func() -> void:
+		sp.visible = false
+		_on_plan_submitted(placements, rationale))
+	_set_panel(sp, Mode.PLAN)
+	Sfx.play("click")
 
 signal _evaluation_ready
 var _eval_res: Dictionary = {}

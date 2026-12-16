@@ -365,17 +365,32 @@
       {
         "id": "clear_drains",
         "label": "Clear and desilt the storm drains",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "vendors": 4,
+          "commuters": 8,
+          "officials": -2
+        }
       },
       {
         "id": "vendor_waste_plan",
         "label": "Bins and an evening pickup for vendors",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "vendors": -2,
+          "commuters": 3,
+          "officials": -3
+        }
       },
       {
         "id": "monsoon_plan",
         "label": "Monsoon readiness plan (check drains before the rains)",
-        "cost": 2
+        "cost": 2,
+        "effects": {
+          "vendors": 3,
+          "commuters": 5,
+          "officials": -2
+        }
       },
       {
         "id": "widen_road",
@@ -388,6 +403,11 @@
           "relief": 0.45,
           "relief_until": 14,
           "rebound": 0.35
+        },
+        "effects": {
+          "vendors": -8,
+          "commuters": 2,
+          "officials": -12
         }
       },
       {
@@ -401,6 +421,11 @@
           "relief": 0.3,
           "relief_until": 17,
           "rebound": 0.25
+        },
+        "effects": {
+          "vendors": -3,
+          "commuters": 1,
+          "officials": -4
         }
       }
     ],
@@ -504,6 +529,59 @@
         "kind": "wrong_zone",
         "card": "monsoon_plan",
         "says": "Getting ready before the rains is wise, but I am not sure you put it in the right spot."
+      }
+    ],
+    "stress_limit": 70,
+    "shocks": [
+      {
+        "id": "monsoon_night",
+        "label": "A heavy monsoon night",
+        "hour": 20,
+        "tests": "How the drains and the corner cope when the rain is heavy.",
+        "zone_mult": {
+          "market_street": 1.3,
+          "junction": 1.2,
+          "vendor_area": 1.1
+        }
+      },
+      {
+        "id": "festival_rush",
+        "label": "A festival-day rush",
+        "hour": 18,
+        "tests": "How the stalls, the street and the corner cope with a crowd and a lot of waste.",
+        "zone_mult": {
+          "vendor_area": 1.7,
+          "market_street": 1.25,
+          "junction": 1.2
+        }
+      },
+      {
+        "id": "collection_strike",
+        "label": "A waste-collection strike",
+        "hour": 17,
+        "tests": "What happens when the truck does not come.",
+        "zone_mult": {
+          "vendor_area": 1.6,
+          "market_street": 1.45,
+          "junction": 1.2
+        }
+      }
+    ],
+    "stakeholders": [
+      {
+        "id": "vendors",
+        "label": "Vendors",
+        "floor": 35
+      },
+      {
+        "id": "commuters",
+        "label": "Commuters",
+        "floor": 35
+      },
+      {
+        "id": "officials",
+        "label": "Ward officials",
+        "floor": 40
       }
     ]
   },
