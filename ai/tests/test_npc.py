@@ -148,6 +148,8 @@ def test_every_citizen_can_say_their_own_facts(level_id):
     or that clue could only ever come from the scripted path."""
     level = load_level(level_id)
     for npc in level["npcs"]:
+        # a fact told only after an event is sayable once that event has happened (the server lifts the mark then)
+        npc = npc_mod.with_events(npc, [s["after_event"] for s in npc["knowledge_shards"] if s.get("after_event")])
         for shard in npc["knowledge_shards"]:
             if not shard.get("reveals_clue"):
                 continue

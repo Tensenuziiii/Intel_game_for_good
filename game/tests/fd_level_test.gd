@@ -27,6 +27,8 @@ func _initialize() -> void:
 	var settings: Node = root.get_node("Settings")
 	settings.tutorial_done = true
 	settings.min_reply_seconds = 0.0
+	root.get_node("SaveGame").save_path = "user://test_save.json"   # never touch a real save
+	gs.best_scores.clear()
 	gs.patterns.clear()
 	gs.unlocked_levels.assign([lid])
 	gs.start_level(lid)
@@ -81,6 +83,51 @@ func _initialize() -> void:
 		s2.fd.trust.apply(gated_npc, "polite")
 		polite += 1
 	_check(not (str(gated_shard["id"]) in s2.fd.withheld_for(gated_npc)) and polite <= 8, "patience also opens it (%d polite questions from %d)" % [polite, t0])
+	# --- a missed event is never lost for good: a second-hand telling covers it ------------------------------------------
+	var late_shard: Dictionary = {}
+	var late_npc := ""
+	var late_event: Dictionary = {}
+	for n in level["npcs"]:
+		for sh in n["knowledge_shards"]:
+			if sh.has("after_event"):
+				for ev in level["events"]:
+					if str(ev["id"]) == str(sh["after_event"]) and str(ev.get("reveals_clue", "")) in level["diagnosis"]["required_clues"] and late_shard.is_empty():
+						late_shard = sh
+						late_npc = str(n["id"])
+						late_event = ev
+	_check(not late_shard.is_empty(), "an event clue has a second-hand telling (after_event)")
+	_check(str(late_shard["id"]) in s2.fd.withheld_for(late_npc), "the second-hand telling is not told before the event")
+	s2.player.global_position = Vector3(-60.0, 0.1, 40.0)   # far from every event place
+	var guard := 0
+	while not s2.fd.fired(str(late_event["id"])) and guard < 12:
+		s2.fd.pass_time()
+		await _wait(50)
+		guard += 1
+	_check(s2.fd.fired(str(late_event["id"])), "the event happened while the player was elsewhere")
+	for k in 3:
+		s2.fd.pass_time()
+		await _wait(50)
+	_check(not (str(late_event["reveals_clue"]) in gs.clues_found), "the player did not see it, and its aftermath has passed")
+	_check(not (str(late_shard["id"]) in s2.fd.withheld_for(late_npc)), "but now the citizen can tell it second-hand")
+	s2._open_dialogue(late_npc)
+	await _wait(3)
+	var asks := 0
+	while not (str(late_event["reveals_clue"]) in gs.clues_found) and asks < 8:
+		await s2._ask(late_npc, "What has been happening?")
+		asks += 1
+	_check(str(late_event["reveals_clue"]) in gs.clues_found, "asking gets the clue after %d question(s)" % asks)
+	_check(s2.fd.evidence.state(str(late_event["reveals_clue"])) == "heard", "it is only heard once, not confirmed")
+	s2._close_panel()
+	await _wait(3)
+	# the run goes on from a fresh scene for the rest of the checks
+	s2.queue_free()
+	await _wait(5)
+	gs.start_level(lid)
+	s2 = load("res://scenes/level_scene.tscn").instantiate()
+	root.add_child(s2)
+	await _wait(30)
+	if is_instance_valid(s2._intro):
+		s2._intro.queue_free()
 	# --- the event window ---------------------------------------------------------------------------------------------------
 	var ev_clue := ""
 	for ev in level["events"]:

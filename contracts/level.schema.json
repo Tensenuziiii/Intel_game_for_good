@@ -945,6 +945,10 @@
               "rumour": {
                 "type": "boolean",
                 "description": "Optional (field_days). The shard is hearsay: the clue it gives is a rumour on the evidence board and can never be part of the true chain."
+              },
+              "after_event": {
+                "type": "string",
+                "description": "Optional (field_days). An event id. The citizen only says this fact once that event has happened: a second-hand telling for a player who missed the event, so a clue that comes from an event is never lost for good. Never said in the classic flow."
               }
             }
           }

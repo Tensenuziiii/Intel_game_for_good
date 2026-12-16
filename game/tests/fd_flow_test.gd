@@ -27,6 +27,8 @@ func _initialize() -> void:
 	settings.tutorial_done = true
 	settings.min_reply_seconds = 0.0
 	gs.unlocked_levels.assign(["krm_l1"])
+	root.get_node("SaveGame").save_path = "user://test_save.json"   # never touch a real save
+	gs.best_scores.clear()
 	gs.patterns.clear()   # a fresh player: what was learned in an earlier run must not change this one
 	gs.start_level("krm_l1")
 	var level: Dictionary = root.get_node("ContentDB").get_level("krm_l1")

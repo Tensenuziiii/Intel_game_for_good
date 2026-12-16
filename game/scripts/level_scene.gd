@@ -839,6 +839,21 @@ func _open_dialogue(npc_id: String) -> void:
 	panel.add_note("Ask anything, in your own words, or pick a question.")
 	Sfx.play("click")
 
+## A copy of a citizen without the facts that are only said after an event (those belong to Field Days).
+func _without_after_event(data: Dictionary) -> Dictionary:
+	var keep: Array = []
+	var changed := false
+	for shard in data.get("knowledge_shards", []):
+		if (shard as Dictionary).has("after_event"):
+			changed = true
+		else:
+			keep.append(shard)
+	if not changed:
+		return data
+	var out := data.duplicate()
+	out["knowledge_shards"] = keep
+	return out
+
 func _on_said(npc_id: String, text: String) -> void:
 	_ask(npc_id, text)
 
@@ -871,6 +886,8 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 	if fd != null:   # Field Days: tone changes trust; a citizen who does not trust you yet holds some facts back
 		tinfo = fd.on_question(npc_id, text, presented)
 		data_use = fd.filtered_npc(npc_id, data)
+	else:   # the classic flow: facts that are only told after an event (Field Days second-hand tellings) are never said
+		data_use = _without_after_event(data)
 	if Settings.ai_enabled and AiClient.service_up:
 		var recent: Array = hist.slice(maxi(0, hist.size() - 6))
 		var body := {
@@ -885,6 +902,7 @@ func _ask(npc_id: String, text: String, presented: String = "") -> void:
 		if fd != null:
 			body["withheld_shards"] = fd.withheld_for(npc_id)
 			body["trust"] = fd.trust.value(npc_id)
+			body["fired_events"] = fd.fired_events()
 		res = await AiClient.post_json("/npc/chat", body, AiClient.CHAT_TIMEOUT)
 		used_ai = bool(res.get("ok", false)) and str(res.get("reply", "")).strip_edges() != ""
 		if not bool(res.get("ok", false)):

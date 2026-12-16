@@ -20,6 +20,8 @@ porting a level (it is how `krm_l1` to `cmr_l2` were done). All fields are optio
 | Aftermath | each card: `aftermath`; `epilogue: {good, mixed, bad}` | What became of the card; the closing paragraph. |
 | Lessons | `patterns[]` | Four lessons with `earned_by`: `chain_complete`, `decoy_patched`, `strong_answers` (min 2), `stakeholders_ok`. |
 
+**Event clues:** if a required clue comes only from an event, add a shard on a citizen who is around after the event, with `"after_event": "<event id>"` and `reveals_clue` set to that clue (a second-hand telling). Without it, a player who was away is stuck. The citizen must not also have a `clue_reaction` to that same clue.
+
 ## 2. Tuning the shocks (so the numbers are fair)
 
 Run the plan in `scripts/logic/ripple.gd` and check, for each level:
@@ -32,9 +34,11 @@ Run the plan in `scripts/logic/ripple.gd` and check, for each level:
 ## 3. Test it
 
 ```bash
+python tools/validate_content.py          # the repo's rules and the schema (install jsonschema to check the schema)
+python tools/validate_field_days.py       # the Field Days rules: soft-locks, time budget, trust gate, chain, texts, numbers
 python tools/sync_content.py
 godot --path game --headless -s res://tests/logic_test.gd
 xvfb-run -a godot --path game -s res://tests/fd_level_test.gd -- <level_id>
 ```
-`fd_level_test.gd` plays any ported level from its own data (schedules, the trust gate, an event, the board, the stress test, the
+`fd_bot_test.gd` plays the level like a player (real conversations, the time budget, stations, events) and checks every required clue can be had; `fd_monkey_test.gd` sends random input and fails on any script error. `fd_level_test.gd` plays any ported level from its own data (schedules, the trust gate, an event, the board, the stress test, the
 meeting, the score, the unlock). `flow_test.gd`, `hint_test.gd` and `mechanics_test.gd` force the classic flow on purpose.

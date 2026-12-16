@@ -186,6 +186,12 @@
           "text": "People in the hostel say the borewell is dry because the new block uses too much water. I do not know. I only know the taps run dry.",
           "reveals_clue": "clue_rumour_new_block",
           "rumour": true
+        },
+        {
+          "id": "s_dry_second",
+          "text": "At lunch the taps ran dry again, and the tanker was only just arriving.",
+          "reveals_clue": "clue_taps_dry_at_noon",
+          "after_event": "tanker_at_lunch"
         }
       ],
       "will_not_say": [
@@ -790,7 +796,7 @@
           "clue_rain_runs_off"
         ],
         "replies": {
-          "strong": "So the borewell is dropping because nothing refills it. Then drilling deeper only delays it. I can take that to the board.",
+          "strong": "So the borewell is dropping because nothing refills it, and drilling deeper only delays that. I can take it to the board.",
           "weak": "Someone told you that. I would want the pump records before I agree.",
           "hearsay": "Everyone has an answer about the water. An answer is not evidence.",
           "none": "You have not said why a deeper borewell is not enough. I am still waiting."
@@ -807,7 +813,7 @@
           "clue_taps_dry_at_noon"
         ],
         "replies": {
-          "strong": "So the tankers cost us every month and still the taps run dry at lunch. If the pits and the meter cut that, they pay for themselves. I will look at it.",
+          "strong": "So the tankers cost us every month and the taps still run dry at lunch. If the pits and the meter cut that, they pay for themselves.",
           "weak": "One person said so. I would want the tanker bills before I agree.",
           "hearsay": "That is what people say about the estate. It is not fair without proof.",
           "none": "You have not told me why it should be the estate. That does not help me."

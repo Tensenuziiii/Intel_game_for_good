@@ -104,6 +104,12 @@
         {
           "id": "s2",
           "text": "Most of what I throw is leaves and rotten vegetables. Plastic is only a little."
+        },
+        {
+          "id": "s_spill_second",
+          "text": "This morning the heap spilled out over the road, right up to the drain. The sweepers could not keep up.",
+          "reveals_clue": "clue_heap_spills",
+          "after_event": "heap_spills"
         }
       ],
       "will_not_say": [
@@ -860,7 +866,7 @@
           "clue_mixed_rejected"
         ],
         "replies": {
-          "strong": "So the trucks just carry mixed waste far away, again and again. Then more trucks only means more of the same. I take the point.",
+          "strong": "So the trucks just carry mixed waste far away, again and again, and more trucks only means more of the same. I accept that.",
           "weak": "Someone told you that. I would want to see the trips for myself.",
           "hearsay": "Everyone has a view on the heap. A view is not evidence.",
           "none": "You have not said why trucks are not enough. I am still waiting."
@@ -877,7 +883,7 @@
           "clue_mixed_rejected"
         ],
         "replies": {
-          "strong": "One bin for everything, and the load comes back. So it is the lack of a second bin, not carelessness. With two bins and a pickup, my members can live with that.",
+          "strong": "One bin for everything, and the load comes back, so it is the lack of a second bin and not carelessness. With two bins and a pickup, my members can live with that.",
           "weak": "One vendor said so. I will ask the others before I agree.",
           "hearsay": "That is what people say about vendors. It is not fair without proof.",
           "none": "You have not told me why it should be us. That does not help me."
@@ -894,7 +900,7 @@
           "clue_heap_spills"
         ],
         "replies": {
-          "strong": "The heap builds after the rush and then spills. A pickup then, and sorting at the stall, means we stop clearing it at the worst time. That could be less work, not more.",
+          "strong": "The heap builds after the rush and then spills, so a pickup then and sorting at the stall could mean less work for us, not more.",
           "weak": "One of us said so. I would like to hear it from more people.",
           "hearsay": "I have heard that too. It does not tell me it will help us.",
           "none": "That did not answer me. Will it be more work or not?"

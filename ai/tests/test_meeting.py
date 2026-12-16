@@ -53,9 +53,14 @@ def test_bad_requests():
     assert post(e, dict(BASE, player_text=5)).status_code == 400
 
 
-def test_every_written_reply_is_safe_to_say_word_for_word():
-    level = load_level("krm_l1")
+FIELD_DAYS_LEVELS = ["krm_l1", "krm_l2", "krm_l3", "cmr_l1", "cmr_l2"]
+
+
+@pytest.mark.parametrize("level_id", FIELD_DAYS_LEVELS)
+def test_every_written_reply_is_safe_to_say_word_for_word(level_id):
+    level = load_level(level_id)
+    assert level["ward_meeting"]["members"]
     for m in level["ward_meeting"]["members"]:
         for v in mt.VERDICTS:
             text = mt.scripted_reply(m, v)
-            assert mt.check_reply(text, m) == text, (m["id"], v)
+            assert mt.check_reply(text, m) == text, (level_id, m["id"], v)

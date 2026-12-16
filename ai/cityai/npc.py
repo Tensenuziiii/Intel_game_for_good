@@ -36,16 +36,33 @@ class Rejected(Exception):
 
 
 # ---- which facts the citizen may share ------------------------------------------
+def _tellable(npc):
+    """The citizen's facts that can be told now. A fact marked after_event (a Field Days second-hand telling) is only
+    tellable once the server has taken the mark off, which it does when that event has happened."""
+    return [s for s in npc["knowledge_shards"] if not s.get("after_event")]
+
+
 def eligible_shards(npc, clues_found):
     """Facts that reveal a clue the player does not have yet."""
     found = set(clues_found or [])
-    return [s for s in npc["knowledge_shards"] if s.get("reveals_clue") and s["reveals_clue"] not in found]
+    return [s for s in _tellable(npc) if s.get("reveals_clue") and s["reveals_clue"] not in found]
 
 
 def background_shards(npc, clues_found):
     """Everything else the citizen knows and may repeat freely (no new clue)."""
     eligible = {s["id"] for s in eligible_shards(npc, clues_found)}
-    return [s for s in npc["knowledge_shards"] if s["id"] not in eligible]
+    return [s for s in _tellable(npc) if s["id"] not in eligible]
+
+
+def with_events(npc, fired_events):
+    """A copy of the citizen where the second-hand tellings of events that have happened are tellable (mark removed)."""
+    fired = set(fired_events or [])
+    if not any(s.get("after_event") in fired for s in npc["knowledge_shards"]):
+        return npc
+    out = dict(npc)
+    out["knowledge_shards"] = [({k: v for k, v in s.items() if k != "after_event"} if s.get("after_event") in fired else s)
+                               for s in npc["knowledge_shards"]]
+    return out
 
 
 def without_shards(npc, shard_ids):

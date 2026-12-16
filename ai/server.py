@@ -115,8 +115,15 @@ class Service:
         trust = body.get("trust")
         if trust is not None and (isinstance(trust, bool) or not isinstance(trust, (int, float))):
             return 400, {"error": "trust must be a number"}, None, None
-        if withheld:
-            npc = npc_mod.without_shards(npc, withheld)   # a fact the citizen does not trust the visitor with yet
+        fired = body.get("fired_events")
+        if fired is not None and (not isinstance(fired, list) or not all(isinstance(f, str) for f in fired)):
+            return 400, {"error": "fired_events must be a list of event ids"}, None, None
+        # a fact told only after an event (Field Days second-hand tellings) stays unsaid until that event has happened;
+        # the classic flow never sends fired_events, so it never hears them (npc_mod ignores shards still marked after_event)
+        npc = npc_mod.with_events(npc, fired)
+        hidden = list(withheld or [])
+        if hidden:
+            npc = npc_mod.without_shards(npc, hidden)   # facts the citizen will not share (yet)
         if presented and presented not in clues:
             log.info("%s/%s: presented clue %r is not in clues_found; ignored", level["id"], npc["id"], presented)
             presented = None   # you cannot show what you have not found

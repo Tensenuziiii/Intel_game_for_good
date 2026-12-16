@@ -187,6 +187,12 @@
         {
           "id": "s3",
           "text": "I come at five-thirty because that's when I finish class. Same as everyone."
+        },
+        {
+          "id": "s_lane_second",
+          "text": "Yesterday evening a van stopped right in the lane to unload. The whole road was one lane until it left.",
+          "reveals_clue": "clue_lane_blocked",
+          "after_event": "van_unloads_in_lane"
         }
       ],
       "will_not_say": [
@@ -507,7 +513,7 @@
           "rebound": 0.4
         },
         "effects": {
-          "goods_drivers": -15,
+          "goods_drivers": -12,
           "shoppers": -3,
           "officials": -1
         },
@@ -873,7 +879,7 @@
           "clue_lane_blocked"
         ],
         "replies": {
-          "strong": "So the vans stop in the lane because there is nowhere else. Then a bay takes the problem off the road. That I can explain to the ward.",
+          "strong": "So the vans stop in the lane because there is nowhere else, and a bay takes them off the road. That I can explain to the ward.",
           "weak": "Someone told you the vans have nowhere to go. I want to see it for myself.",
           "hearsay": "Everyone has a reason for the jam. A reason is not evidence.",
           "none": "You have not told me why a bay would help the road. I am still waiting."
@@ -907,7 +913,7 @@
           "clue_lane_blocked"
         ],
         "replies": {
-          "strong": "With the parking shut, everyone parks on the road and the lane is gone. Opening it again takes the bikes off the road. That makes sense to me.",
+          "strong": "With the parking shut, everyone parks on the road and the lane is gone, so opening it takes the bikes off the road. That makes sense to me.",
           "weak": "One shopper said so. I would like to hear it from more people.",
           "hearsay": "I have heard that too. It does not tell me it will work.",
           "none": "That did not answer me. Why bring it back?"

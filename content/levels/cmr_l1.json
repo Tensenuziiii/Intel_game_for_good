@@ -39,6 +39,12 @@
         {
           "id": "s3",
           "text": "Check the notice board by the stairs if you want to see what the students see every day."
+        },
+        {
+          "id": "s_lunch_second",
+          "text": "At lunch the courtyard overflowed: one open counter, and the queue ran back to the stairs.",
+          "reveals_clue": "clue_lunch_overflow",
+          "after_event": "lunch_rush"
         }
       ],
       "will_not_say": [
@@ -182,6 +188,12 @@
           "text": "Some students say the Wi-Fi is slow only because too many laptops are charging in the library. I have not seen that.",
           "reveals_clue": "clue_rumour_laptops",
           "rumour": true
+        },
+        {
+          "id": "s_crush_second",
+          "text": "Every time the bell goes, the staircase outside the lab is solid with students. Half of them are late for the next class.",
+          "reveals_clue": "clue_bell_crush",
+          "after_event": "period_bell"
         }
       ],
       "will_not_say": [
@@ -886,7 +898,7 @@
           "clue_bell_crush"
         ],
         "replies": {
-          "strong": "One bell for everyone sends all of them out at once. Then staggering it addresses the cause, not a symptom. I can take that to the board.",
+          "strong": "One bell for everyone sends them all out at once, so staggering it deals with the cause and not a symptom. I can take that to the board.",
           "weak": "Someone told you that. I would like to see the crush for myself.",
           "hearsay": "Everyone has a theory about the bell. A theory is not evidence.",
           "none": "You have not said why the timetable is the problem. I am still waiting."
@@ -920,7 +932,7 @@
           "clue_lunch_overflow"
         ],
         "replies": {
-          "strong": "The portal and lunch both land after the bell. So spreading the bell could ease both. That is the first thing that sounds like it.",
+          "strong": "The portal and lunch both land right after the bell, so spreading the bell could ease both. That is the first thing that sounds like it.",
           "weak": "One student said so. I would like to hear it from more people.",
           "hearsay": "I have heard that too. It does not tell me it will work.",
           "none": "That did not answer me. Will we still be late?"

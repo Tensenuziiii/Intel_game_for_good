@@ -37,6 +37,12 @@
         {
           "id": "s3",
           "text": "People say they cannot reach the market. They phone and say 'the road is closed, amma'. I don't go and see, I have to sit here."
+        },
+        {
+          "id": "s_flood_second",
+          "text": "The drizzle came yesterday evening, they say, and within minutes the road was a river. People ran past my stall with their shoes in their hands.",
+          "reveals_clue": "clue_road_floods",
+          "after_event": "drizzle"
         }
       ],
       "will_not_say": [

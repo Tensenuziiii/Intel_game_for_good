@@ -107,11 +107,19 @@ func withheld_for(npc_id: String) -> Array:
 	var out: Array = []
 	for shard in _npc_data(npc_id).get("knowledge_shards", []):
 		var sd: Dictionary = shard
+		# a second-hand telling of an event: the citizen only knows it once the event has happened
+		if sd.has("after_event") and not _fired.has(str(sd["after_event"])):
+			out.append(str(sd["id"]))
+			continue
 		if not sd.has("min_trust"):
 			continue
 		if not trust.would_say(npc_id, sd, _shown.get(npc_id, [])):
 			out.append(str(sd["id"]))
 	return out
+
+## Ids of the events that have happened (sent to the AI service so it knows which second-hand facts are fair).
+func fired_events() -> Array:
+	return _fired.keys()
 
 ## The citizen as the scripted dialogue should see them: without the facts they are holding back.
 func filtered_npc(npc_id: String, data: Dictionary) -> Dictionary:
@@ -130,7 +138,7 @@ func filtered_npc(npc_id: String, data: Dictionary) -> Dictionary:
 func holding_back(npc_id: String) -> bool:
 	for shard in _npc_data(npc_id).get("knowledge_shards", []):
 		var c := str((shard as Dictionary).get("reveals_clue", ""))
-		if c != "" and not (c in GameState.clues_found) and str(shard["id"]) in withheld_for(npc_id):
+		if c != "" and not (c in GameState.clues_found) and (shard as Dictionary).has("min_trust") and str(shard["id"]) in withheld_for(npc_id):
 			return true
 	return false
 

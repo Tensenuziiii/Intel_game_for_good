@@ -88,7 +88,11 @@ def npc_chat(body):
                              "source": "scripted", "presented_matched": True}
         return 200, {"reply": "I don't see what that has to do with me. Ask me about what I know.",
                      "reveals_clues": [], "source": "scripted", "presented_matched": False}
+    withheld = set(body.get("withheld_shards") or [])          # Field Days: facts not to share yet
+    fired = set(body.get("fired_events") or [])                # Field Days: events that have happened
     for shard in npc["knowledge_shards"]:
+        if shard["id"] in withheld or (shard.get("after_event") and shard["after_event"] not in fired):
+            continue
         clue = shard.get("reveals_clue")
         if clue and clue not in found:
             return 200, {"reply": shard["text"], "reveals_clues": [clue], "source": "scripted"}
@@ -161,7 +165,22 @@ def scenario_seed(body):
     return 200, {"seed": seed, "event_seconds": event_seconds}
 
 
+def meeting_reply(body):
+    """Field Days: a ward-meeting member reacts to the player's answer. The mock always uses the written reply."""
+    level = load_level(body.get("level_id", ""))
+    if level is None:
+        return 404, {"error": "unknown level_id"}
+    member = next((m for m in level.get("ward_meeting", {}).get("members", []) if m["id"] == body.get("member_id")), None)
+    if member is None:
+        return 404, {"error": "unknown member_id"}
+    verdict = body.get("verdict")
+    if verdict not in ("strong", "weak", "hearsay", "none"):
+        return 400, {"error": "verdict must be one of strong, weak, hearsay, none"}
+    return 200, {"reply": (member.get("replies") or {}).get(verdict, "I see."), "source": "scripted"}
+
+
 POST_ROUTES = {
+    "/meeting/reply": meeting_reply,
     "/npc/chat": npc_chat,
     "/solution/evaluate": solution_evaluate,
     "/scenario/seed": scenario_seed,

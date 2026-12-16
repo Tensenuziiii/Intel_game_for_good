@@ -75,6 +75,11 @@ func _initialize() -> void:
 		scene._close_panel()
 		await _wait(2)
 	print("clues after talking: ", gs.clues_found)
+	# a fact that is only told after an event (a Field Days second-hand telling) must never be said in the classic flow
+	for n in level["npcs"]:
+		for sh in n["knowledge_shards"]:
+			if sh.has("after_event"):
+				_check(not (str(sh["reveals_clue"]) in gs.clues_found), "%s's second-hand telling of %s is not said in the classic flow" % [n["id"], sh["after_event"]])
 
 	# --- stations: walk up and press E, as a player would ---------------------------------
 	for sid in scene.stations.keys():

@@ -96,7 +96,7 @@ static func field_days_hint(level: Dictionary, clock, talked: Dictionary, clues_
 	# 2. someone you have met, here now, who still knows something you need
 	for npc in npcs:
 		var id2 := str((npc as Dictionary).get("id", ""))
-		if _present(npc, clock, clock.index()) and _knows_missing(npc, missing):
+		if _present(npc, clock, clock.index()) and _knows_missing(npc, missing, fired):
 			return "Someone you have already spoken to knows more. Ask about their day, or what has changed lately."
 	# 3. something to inspect
 	for st in level.get("stations", []):
@@ -107,7 +107,7 @@ static func field_days_hint(level: Dictionary, clock, talked: Dictionary, clues_
 	for k in range(clock.index() + 1, clock.total_slots()):
 		for npc in npcs:
 			var id3 := str((npc as Dictionary).get("id", ""))
-			var needs := not bool(talked.get(id3, false)) or _knows_missing(npc, missing)
+			var needs := not bool(talked.get(id3, false)) or _knows_missing(npc, missing, fired)
 			if needs and not _present(npc, clock, clock.index()) and _present(npc, clock, k):
 				return "Not everyone is here all day. Someone you still need to hear from is about in the %s." % FieldDaysLogic.SLOTS[k % 3]
 	# 6. an event that has not happened yet
@@ -128,8 +128,11 @@ static func _present(npc: Dictionary, clock, index: int) -> bool:
 	probe.slot = index % 3
 	return not probe.is_absent(sched)
 
-static func _knows_missing(npc: Dictionary, missing: Array) -> bool:
+static func _knows_missing(npc: Dictionary, missing: Array, fired: Dictionary = {}) -> bool:
 	for shard in npc.get("knowledge_shards", []):
+		var ae := str(shard.get("after_event", ""))
+		if ae != "" and not bool(fired.get(ae, false)):
+			continue   # they will only know this once the event has happened
 		var c := str(shard.get("reveals_clue", ""))
 		if c != "" and c in missing:
 			return true

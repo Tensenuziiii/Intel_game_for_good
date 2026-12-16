@@ -20,6 +20,16 @@
 | 7 Aftermath and carried patterns | **Done** on krm_l1, except equippable lenses (see the notes below) |
 | 8 Port the other levels and polish | **Done** for the four levels in the menu (see the notes below); `cmr_l3` and the boss level keep their own flows |
 
+**Validation pass (after iteration 8): failing cases found and fixed**
+Checked against the design constraints with new tools: `tools/validate_field_days.py` (static rules), `game/tests/fd_level_test.gd` (a level from its own data), `game/tests/fd_bot_test.gd` (a bot that plays through real conversations under the time budget) and `game/tests/fd_monkey_test.gd` (random input), plus jsonschema validation of every level and the service tests.
+- **Soft-lock: a clue that comes only from an event was lost for good** to a player who was away when it happened and missed the next slot (6 required clues on 5 levels). Fixed with a new optional shard field `after_event`: a citizen tells it second-hand once the event has happened (as "heard once", never "confirmed"). The classic flow and the AI service never say these (the service only says them when the game sends `fired_events`); the mock server follows the same rule. The static validator now errors on any event-only required clue without one.
+- **Meeting replies broke the service's own rules** (9 "strong" replies had 3 sentences; one used the word "point", which the service reads as score talk). Rewritten; the validator now checks every written reply the way the service does, and the service test checks all five levels.
+- **A card effect was outside the allowed range** (`ban_goods_vehicles` -15): now -12; the validator checks the range.
+- **Tests were writing into a real save file**, so an earlier run's higher best score failed a later run. Tests now save to their own file (`SaveGame.save_path`).
+- **The mock AI server lacked `/meeting/reply` and the Field Days fields**: added.
+- Found by the bot and fixed in the test, not the game: it had never inspected the stations (the timetable board, the library terminal). With stations it finishes `cmr_l1` on day 2.
+- Result on all five Field Days levels: static validator clean, schema clean, the data-driven playthrough passes, the bot finds every required clue by playing (the days it needs: krm_l1 day 3 morning, krm_l2 day 2 evening, krm_l3 day 2 morning, cmr_l1 day 2 evening, cmr_l2 day 2 evening, out of 3), 250 random inputs on krm_l1 and cmr_l1 raise no script error, classic `flow_test` passes on all seven levels, 190 service tests pass.
+
 **Iteration 8 notes (the other levels):**
 - Ported to Field Days: `krm_l2` (the jam that stayed), `krm_l3` (seventy tonnes a day), `cmr_l1` (the campus hub) and `cmr_l2` (the dry tap). Each has its own schedules, a wary citizen with a gated fact, a rumour, slot-timed events, a 3 or 4 link chain, three shocks, three stakeholder groups, a ward meeting, aftermath texts, an epilogue and four patterns, all written from that level's own story. How to do it: `docs/FIELD_DAYS_CONTENT_GUIDE.md`.
 - The shock numbers were tuned with the stress test itself. On every Field Days level (krm_l1 to cmr_l2): the root-cause plan holds all three shocks and keeps every group content; a plan of decoys, and no plan, break all three; and one root-cause card alone holds at most one.
