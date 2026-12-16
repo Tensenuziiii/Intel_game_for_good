@@ -1,0 +1,162 @@
+# Field Days: build plan in iterations
+
+**What this is:** the plan for rebuilding the play flow of the KR Market levels (then the CMRIT levels) as "Field Days". Design intent is in the earlier proposal; this file is how we build it, in small steps that each leave the game working.
+**Status:** plan for approval. No code has been written for it.
+**Assumption:** we build version **B (Core)** first (field days, trust, evidence board, stress test with stakeholder meters). The ward meeting, aftermath and carried patterns (version A extras) come after, as iterations 6 and 7. The time loop (version C) is not planned.
+
+---
+
+## 1. What exists today that we reuse
+
+| Piece | Where | Reuse |
+|---|---|---|
+| Level modes (explore, talk, notebook, diagnose, plan, results) | `game/scripts/level_scene.gd` (`enum Mode`) | Extended with new modes, old ones kept |
+| Clues, saved progress | `game/autoload/game_state.gd` | Clue records gain a "source" list and a state |
+| Citizens, their facts, `will_not_say`, and `clue_reactions` (what they say when shown a clue; some reveal `link_*` clues) | `content/levels/*.json`, `dialogue_panel.gd` | Becomes the confrontation mechanic and the first version of chain links |
+| Timed events | `level_scene.gd` `_check_events` | Events get a day and a slot |
+| Stress preview by hour and zone, with links between zones | `game/scripts/logic/ripple.gd` | Core of the stress test |
+| Civic Lens | `game/scripts/world/civic_lens.gd` | Becomes one of the "lenses" the player can equip |
+| Camera sweep and the "after" scene | `game/scripts/world/world_fx.gd` | Plays back the stress test visually |
+| Scoring rules in code | `game/scripts/logic/local_rules.gd` and `ai/cityai/rules.py` | See decision D4 |
+| Fade and place the player | `level_scene.gd` `use_door` | Reused for changing slots and days |
+| Hints | `game/scripts/logic/hints.gd` | Rewritten: tells where and when to be, never who to talk to |
+
+## 2. Principles for the build
+
+1. **Always shippable.** Every iteration ends with a game that runs, passes the tests, and can be demoed.
+2. **Old flow stays.** A level opts in with `"flow": "field_days"` in its JSON. Levels without it play exactly as today. We port one level at a time.
+3. **Logic apart from screens.** Rules live in plain `RefCounted` scripts under `game/scripts/logic/` (like `ripple.gd`), so they can be tested without a screen. Panels only draw and send input.
+4. **Plain code scores. The AI never does.** AI writes dialogue and feedback only, and every AI feature has a scripted fallback.
+5. **Deterministic.** Same choices give the same result (important for tests and for the demo).
+6. **Data, not code, for content.** New ideas (schedules, chains, shocks, effects) are new optional fields in the level JSON, validated by `contracts/level.schema.json`.
+
+## 3. Decisions we need to make (my recommendation first)
+
+| # | Decision | Recommendation | Why |
+|---|---|---|---|
+| D1 | How does time pass? | **By actions, not a timer.** Each conversation, inspection or observation uses 1 time unit; a day has 3 slots (morning, noon, evening) of 2 units each; 3 days. | Deterministic, testable, and never rushes a player who is reading. |
+| D2 | What is a "clue" now? | A clue keeps its id but gains `sources` (who or what said or showed it) and a state: *heard* (one source), *confirmed* (two independent sources, or seen with your own eyes), *rumour* (a source that was wrong). | Needed for the evidence board. |
+| D3 | How are chains checked? | The level lists the true chain as links (`from` clue, `to` clue, optional `why`). The player draws links. The game checks them **three at a time** and says only how many are right. | Prevents guessing one link at a time. |
+| D4 | Where does the new scoring live? | **In the game only** (`local_rules.gd` plus new logic scripts) for the new flow. The Python service keeps the old rules for old levels. | Two copies of scoring drift apart. Needs Anirudh's agreement, since `ai/cityai/rules.py` is his. |
+| D5 | Where are people during a slot? | Each citizen has a schedule in the level JSON (slot to zone and position). They are moved there with a short fade when the slot changes. | Keeps the 3D world simple (no pathfinding). |
+| D6 | How many days? | 3 days for KR Market level 1 (shorter for the tutorial level). | Enough to make choices matter. |
+
+## 4. The iterations
+
+Sizes: **S** small, **M** medium, **L** large. Owner suggestion in brackets, from the team split in the PRD (Hitesh: content, Vignesh: game, Anirudh: AI and build).
+
+### Iteration 0: foundations (S) [Vignesh]
+**Goal:** prepare without changing what players see.
+- Add the optional `flow` field, and the optional new fields to `level.schema.json` (all optional, so old levels still validate).
+- Create the logic scripts as empty shells with tests: `field_days.gd` (day and slot clock), `evidence.gd` (clue states, chains), `trust.gd`, `stress_test.gd`.
+- Add a test runner script that plays a level through the game's own methods (like `flow_test.gd`) for the new flow.
+- Add a debug switch to start any level in Field Days mode.
+
+**Done when:** all current tests still pass, and the new tests run (even if they test almost nothing yet).
+
+### Iteration 1: field days and schedules (M) [Vignesh, Hitesh]
+**Goal:** the player lives through days and slots, and has to choose where to be.
+- A small day panel: day number, slot, time units left. A "pass the time" action and a "go home for the day" action.
+- When a slot changes: fade, move citizens to their scheduled places, set light and weather for that slot.
+- Events fire in the right (day, slot); if the player is not there, the clue is missed (but a later day can repeat or hint at it).
+- New hints: "Someone is at the market early. Mornings are when stalls open." Never names who to talk to.
+- Port **krm_l1** with a schedule (see section 5).
+
+**Done when:** you can play three days of krm_l1, see different people at different times, and the old notebook and board still work at the end.
+
+### Iteration 2: trust and confrontation (M) [Vignesh, Anirudh, Hitesh]
+**Goal:** conversation becomes a decision.
+- Each citizen has trust (0 to 100) and something at stake. Pushy or accusing questions lower it. Helping (a short favour or showing you saw something) raises it.
+- `will_not_say` topics open only with enough trust **or** when the player shows a clue they hold (`clue_reactions`, which exist).
+- The AI is told the trust level and the day and slot, so replies match the mood. Scripted fallback gives the same facts at the same trust.
+- The notebook now shows clue state: *heard*, *confirmed*, *rumour*.
+
+**Done when:** a citizen who refuses on day 1 opens up on day 2 after the right evidence, and this works with the AI off.
+
+### Iteration 3: the evidence board (L) [Vignesh, Hitesh]
+**Goal:** replace "pick the cause from a list" with building the chain.
+- A corkboard panel: clue cards on a board; the player draws links between them.
+- "Check my links" verifies the links **three at a time** and says only "2 of 3 are right". A limit on checks per level, so guessing does not pay.
+- Rumours can be placed on the board but fail the check.
+- Gate to planning: the core chain must be confirmed.
+- Port the existing `hidden_problem.chain` and `link_*` clues into the data.
+
+**Done when:** a player can reach the planning stage only by building the true chain, and a player who guesses runs out of checks.
+
+### Iteration 4: the plan and the live stress test (L) [Vignesh, Hitesh]
+**Goal:** replace "drag, submit, score" with "drag, watch it run, patch it".
+- Cards keep zones and budget. Cards gain side effects on stakeholders (vendors, commuters, officials).
+- After placing: play the day with the plan (reusing `ripple.gd` and the sweep), then three shocks in a row (heavy monsoon night, festival rush, a strike), defined in the level JSON.
+- The player sees where the plan breaks, and can spend a small emergency budget to patch.
+- Three stakeholder meters: each must stay above its floor. Winning one metric by sacrificing another fails.
+
+**Done when:** a plan that only treats symptoms visibly fails a shock, and a root-cause plan survives all three.
+
+### Iteration 5: scoring, results and progress (M) [Vignesh, Hitesh]
+**Goal:** one honest score from the whole run.
+- **Insight score** (evidence quality: confirmed clues, chain correct, few checks used) and **Plan score** (the three hidden requirements, as today, plus surviving the shocks). Points in plain code.
+- New results screen showing both, with the real-world card.
+- Unlock rule uses the combined score. Save the new fields.
+
+**Done when:** the whole krm_l1 run, from briefing to results, works end to end and passes automated tests.
+
+### Iteration 6: the ward meeting (M) [Anirudh, Vignesh]
+**Goal:** the finale. An AI panel questions the player's plan.
+- Panel members (a councillor, a vendor leader, a commuter) ask questions; the player answers by pointing to board evidence.
+- Points come from which evidence was cited (code). The AI writes the questions' wording and the feedback only.
+- Scripted fallback questions for the AI-off case.
+
+### Iteration 7: aftermath and carried patterns (S to M) [Hitesh, Vignesh]
+- An epilogue "months later" showing side effects.
+- What you learned becomes pattern cards (for example "relief that rebounds") that show up as hints and options in later levels.
+- Equippable lenses (the Civic Lens is the first). Slots are limited.
+
+### Iteration 8: port and polish (L) [all]
+- Port krm_l2, krm_l3, then cmr_l1 and cmr_l2 (and the CMRIT interiors fit naturally as field-day places).
+- Playtests with people who have not seen the game. Tune days, budgets and shocks.
+- Check AI reply times, load, and fallback. Update docs, the pitch and the demo script.
+
+## 5. A worked example: how krm_l1 would look
+
+(This is a draft for Hitesh to improve, built only from facts already in `krm_l1.json`.)
+
+**Citizens and where they are:**
+
+| Slot | Flower seller (Lakshmi) | Auto driver (Ravi) | Vegetable vendor (Suresh) |
+|---|---|---|---|
+| Day 1 morning | at her stall | not here | setting up |
+| Day 1 noon | at her stall | resting at the stand | at his stall |
+| Day 1 evening | packing up | stuck at the corner | clearing leftovers near the wall |
+
+**Events:** the drizzle is placed on **day 2 evening**. A player who is at the market that evening sees the road flood. A player who was elsewhere hears about it second-hand (a *heard* clue, not *confirmed*), which is the point of choosing where to be.
+
+**Chain on the board** (from the file's `hidden_problem.chain`): no bins, so leftovers go by the drain; drain blocks with waste; light rain floods the street; autos and vans lock up at the corner; customers stop coming.
+
+**Shocks:** monsoon night (tests drains and the corner), festival rush (tests the vendor area and bins), strike (tests the collection plan). A "widen the road" card does nothing in any of them.
+
+**Stakeholders:** vendors, commuters, officials. For example, "clear drains" helps commuters and vendors, costs officials some budget; "more police" helps nobody's real problem and costs budget.
+
+## 6. Testing and quality gates
+
+- Every logic script has headless tests (clock, trust, evidence checks, stress test).
+- `flow_test` gets a Field Days mode that plays a full level through the game's own methods.
+- Old tests (`walk_check`, `hint_test`, old flow) must keep passing for old levels every time.
+- Screenshots of each new screen at 1280x720 and 1920x1080 before an iteration is called done.
+- **Known problem:** `flow_test` on `main` already fails 6 results-screen checks (the camera sweep takes about 7 to 8 seconds, but the test waits 1 second). Fix that first, in iteration 0, so the new tests are not buried under old failures.
+
+## 7. Risks
+
+| Risk | What we do |
+|---|---|
+| Too much at once | Iterations are small, the old flow stays, and each one can ship alone. |
+| Boring or confusing time system | Keep days to 3, slots to 3, and show clearly what is left. Playtest after iteration 1. |
+| Evidence board too hard | The check says how many are right, and the hint system explains the board. Tune after playtest. |
+| AI too slow with the extra context | Calls stay asynchronous; the scripted fallback covers every line; measure reply time on the Intel laptop. |
+| Scoring written in two languages drifts | Decision D4: new flow scored in the game only. |
+| Content takes longer than code | Port krm_l1 first and polish it before touching the others. |
+
+## 8. What I need from you
+
+1. Approve this order, or move things (for example, put the ward meeting before the stress test).
+2. Confirm D1 (time by actions) and D4 (new scoring in the game only; Anirudh to agree).
+3. Say when to start. I would begin with iteration 0 on a new branch off `claude/sharp-fermat-xo8mxm`, and not touch `main`.
