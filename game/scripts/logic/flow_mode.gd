@@ -5,7 +5,12 @@ extends RefCounted
 const CLASSIC := "classic"
 const FIELD_DAYS := "field_days"
 
+## Tests that cover the classic flow on a level that now uses Field Days set this.
+static var force_classic := false
+
 static func of(level: Dictionary) -> String:
+	if force_classic:
+		return CLASSIC
 	var f := str(level.get("flow", CLASSIC))
 	if f == FIELD_DAYS:
 		return FIELD_DAYS

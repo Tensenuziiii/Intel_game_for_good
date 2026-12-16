@@ -900,6 +900,22 @@
             "evening"
           ],
           "description": "Optional (field_days). The slot the event happens in."
+        },
+        "near": {
+          "type": "object",
+          "description": "Optional (field_days). {x, z, radius}: the place where the event can be witnessed. A player outside it does not see the clue at once, but can still walk up to the aftermath during the next slot.",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "z": {
+              "type": "number"
+            },
+            "radius": {
+              "type": "number",
+              "minimum": 1
+            }
+          }
         }
       }
     }

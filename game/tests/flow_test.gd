@@ -3,6 +3,8 @@ extends SceneTree
 ## Run: xvfb-run ... godot --path game -s res://tests/flow_test.gd -- <level_id> <shots_dir> [perfect|partial]
 ## Prints PASS / FAIL lines and exits non-zero if anything failed.
 
+const FlowMode := preload("res://scripts/logic/flow_mode.gd")
+
 var _fails := 0
 var _shots := ""
 
@@ -31,6 +33,7 @@ func _initialize() -> void:
 	var level_id: String = args[0] if args.size() > 0 else "krm_l1"
 	_shots = args[1] if args.size() > 1 else ""
 	var mode: String = args[2] if args.size() > 2 else "perfect"
+	FlowMode.force_classic = true   # this test covers the classic flow; fd_flow_test.gd covers Field Days
 	var gs: Node = root.get_node("GameState")
 	var cdb: Node = root.get_node("ContentDB")
 	var ai: Node = root.get_node("AiClient")

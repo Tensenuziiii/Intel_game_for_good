@@ -7,6 +7,8 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const FlowMode := preload("res://scripts/logic/flow_mode.gd")
+const FieldDaysRunner := preload("res://scripts/world/field_days_runner.gd")
 const CmrInteriorScript := preload("res://scripts/world/cmr_interiors.gd")
 const Surface := preload("res://scripts/world/surface_shader.gd")
 const Layouts := preload("res://scripts/world/layouts.gd")
@@ -68,6 +70,8 @@ var _chat_token := 0
 var _near_npc := ""
 var _near_station := ""
 var _near_door := ""
+var fd: Node = null               # the Field Days runner, only when the level uses that flow
+var _clock_panel: Control
 var _door_busy := false
 var doors: Dictionary = {}       # door_id -> {"data", "marker"}   (campus entrances and exits, used with E)
 var _fade: ColorRect
@@ -96,6 +100,10 @@ func _ready() -> void:
 	_build_ui()
 	_prepare_clues()
 	_prepare_events()
+	if FlowMode.is_field_days(level):
+		fd = FieldDaysRunner.new()
+		add_child(fd)
+		fd.setup(self)
 	Sfx.market(true, -26.0)   # the global murmur is now only a quiet bed; the stalls carry the rest
 	Sfx.rain(false)
 	_build_soundscape()
@@ -298,6 +306,8 @@ func _prepare_clues() -> void:
 
 func _prepare_events() -> void:
 	events.clear()
+	if FlowMode.is_field_days(level):
+		return   # events belong to a day and a slot, run by the Field Days clock
 	for ev in level.get("events", []):
 		var trig: Dictionary = ev.get("trigger", {})
 		if str(trig.get("type", "")) == "timer":
@@ -364,6 +374,7 @@ func _build_ui() -> void:
 	clock.offset_right = 130
 	clock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud_root.add_child(clock)
+	_clock_panel = clock
 	var cv := UI.vbox(3)
 	clock.add_child(cv)
 	_clock_title = UI.label("Monsoon clock", 13, UI.MIST)
@@ -448,13 +459,17 @@ func _show_intro() -> void:
 	_hud_root.add_child(_intro)
 	var v := UI.vbox(6)
 	_intro.add_child(v)
-	var t := UI.label(str(level.get("intro_text", "")), 20, UI.JASMINE)
+	var intro_text := str(level.get("intro_text", ""))
+	if fd != null:
+		intro_text += "\n\n" + str(fd.briefing())
+		_intro.offset_top = -330
+	var t := UI.label(intro_text, 20, UI.JASMINE)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
 	_intro.modulate.a = 0.0
 	var tw := create_tween()
 	tw.tween_property(_intro, "modulate:a", 1.0, 0.8)
-	tw.tween_interval(9.0)
+	tw.tween_interval(9.0 if fd == null else 16.0)
 	tw.tween_property(_intro, "modulate:a", 0.0, 1.2)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(_intro):
@@ -492,13 +507,13 @@ func _check_events() -> void:
 		if not ev["fired"] and elapsed >= float(ev["at"]):
 			_fire_event(ev)
 
-func _fire_event(ev: Dictionary) -> void:
+func _fire_event(ev: Dictionary, reveal: bool = true) -> void:
 	ev["fired"] = true
 	_last_event_at = float(ev["at"])
 	var info: Dictionary = Weather.run(str(ev["effect"]), refs, self)
 	_show_banner(str(info.get("banner", "")))
 	tutorial.trigger("T4")
-	if str(ev["clue"]) != "":
+	if reveal and str(ev["clue"]) != "":
 		_reveal_clue(str(ev["clue"]))
 	if lens != null and lens.activate_event(str(ev["id"])) > 0 and not _lens_hinted and not lens.on:
 		_lens_hinted = true
@@ -547,6 +562,8 @@ func _update_npcs(delta: float) -> void:
 	for id in npcs.keys():
 		var n: Dictionary = npcs[id]
 		var node: Node3D = n["node"]
+		if not node.visible:   # away in this part of the day (Field Days)
+			continue
 		var d: float = node.global_position.distance_to(player.global_position)
 		(n["marker"] as Node3D).position.y = 2.42 + sin(_bob_t * 3.0 + float(hash(id) % 7)) * 0.05
 		(n["marker"] as Node3D).visible = not bool(n["talked"])
@@ -712,6 +729,9 @@ func _on_escape() -> void:
 
 ## F9 in a build for demos: jump the monsoon clock to the next event.
 func debug_skip_event() -> void:
+	if fd != null:
+		fd.debug_skip_to_event()
+		return
 	for ev in events:
 		if not ev["fired"]:
 			elapsed = maxf(elapsed, float(ev["at"]))
@@ -751,6 +771,8 @@ func _open_dialogue(npc_id: String) -> void:
 	var data: Dictionary = n["data"]
 	_talk_npc = npc_id
 	n["talked"] = true
+	if fd != null:
+		fd.on_talk(npc_id)
 	var panel := DialoguePanel.new()
 	panel.setup(str(data.get("name", "")), "", Layouts.look_for(npc_id), str(level.get("id", "")))
 	panel.said.connect(func(t: String) -> void: _on_said(npc_id, t))
@@ -881,21 +903,36 @@ func _door_has_open_clue(room: String) -> bool:
 			return true
 	return false
 
+func _ensure_fade() -> void:
+	if _fade != null:
+		return
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	add_child(layer)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.05, 0.05, 0.06, 0.0)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(_fade)
+
+## Fade to dark, run `mid` while the screen is dark, then fade back. Awaitable.
+func fade_then(mid: Callable) -> void:
+	_ensure_fade()
+	var instant := WorldFx.instant or DisplayServer.get_name() == "headless"
+	var t := 0.0 if instant else 0.3
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, t)
+	tw.tween_callback(mid)
+	tw.tween_property(_fade, "color:a", 0.0, t * 1.5)
+	await tw.finished
+
 ## E at a door: a quick fade, then the player stands on the other side.
 func use_door(door_id: String) -> void:
 	if _door_busy or not doors.has(door_id):
 		return
 	_door_busy = true
 	var d: Dictionary = doors[door_id]["data"]
-	if _fade == null:
-		var layer := CanvasLayer.new()
-		layer.layer = 90
-		add_child(layer)
-		_fade = ColorRect.new()
-		_fade.color = Color(0.05, 0.05, 0.06, 0.0)
-		_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-		layer.add_child(_fade)
+	_ensure_fade()
 	var instant := WorldFx.instant or DisplayServer.get_name() == "headless"
 	var t := 0.0 if instant else 0.18
 	var tw := create_tween()
@@ -912,6 +949,8 @@ func inspect_station(station_id: String) -> void:
 		return
 	var stn: Dictionary = stations[station_id]
 	var data: Dictionary = stn["data"]
+	if fd != null and not bool(stn["done"]):
+		fd.on_inspect()
 	stn["done"] = true
 	Sfx.play("click")
 	if is_instance_valid(_note):
@@ -955,8 +994,12 @@ func show_hint() -> String:
 	var talked: Dictionary = {}
 	for id in npcs.keys():
 		talked[id] = bool(npcs[id]["talked"])
-	var text := Hints.next_hint(level, talked, GameState.clues_found, events, elapsed, diagnosed,
-		GameState.attempts, GameState.best_score(str(level["id"])))
+	var text := ""
+	if fd != null:
+		text = str(fd.hint())
+	else:
+		text = Hints.next_hint(level, talked, GameState.clues_found, events, elapsed, diagnosed,
+			GameState.attempts, GameState.best_score(str(level["id"])))
 	if is_instance_valid(_hint_popup):
 		_hint_popup.queue_free()
 	var p := UI.panel(Color(0.04, 0.07, 0.13, 0.94), UI.TEAL, 12, 2, 14)

@@ -11,7 +11,8 @@
 | Iteration | Status |
 |---|---|
 | 0 Foundations | **Done** (see the notes below) |
-| 1 to 8 | Not started |
+| 1 Field days and schedules | **Done** on krm_l1 (see the notes below) |
+| 2 to 8 | Not started |
 
 **Iteration 0 notes (what was built and what we found):**
 - Built: optional Field Days fields in `contracts/level.schema.json` (`flow`, `field_days`, npc `schedule` and `trust`, shard `min_trust`, `independent_of` and `unlocked_by`, event `day` and `slot`, `diagnosis.chain_links` and `max_checks`, `solution.shocks`, `solution.stakeholders`, card `effects`); logic scripts `flow_mode.gd`, `field_days.gd`, `evidence.gd`, `trust.gd` and a stress-test shell in `game/scripts/logic/`; a headless test `game/tests/logic_test.gd` (43 checks, all pass). No level file was changed, so every level still plays the classic flow.
@@ -20,6 +21,18 @@
 - **Correction to the plan above:** the diagnosis step is not a plain multiple-choice list. `content/levels/*.json` already has a three-step cause chain (`chain_builder`: cause, bottleneck, symptom) and `diagnosis_panel.gd` plays it. Iteration 3 therefore *extends* that chain into the evidence board, it does not start from a bare list.
 - **Gotcha for everyone:** `game/data/levels/` is a generated, git-ignored copy of `content/levels/`. If you do not run `python tools/sync_content.py`, the game plays stale data (without `chain_builder`). Always sync before running the game or the tests.
 - Known, not ours: `walk_check` on krm_l1 reports one 1.2 m2 closed-off area at x -5.2..-2.4, z -9.6..-9.4. It is the same on `main`.
+
+**Iteration 1 notes:**
+- `krm_l1` now plays Field Days: 3 days, 3 slots a day, 2 time units a slot. The classic flow is unchanged for every other level.
+- Time units are spent when a conversation ends (once per person per slot), when something new is inspected, or with "Pass the time" (T). Nothing is spent in the middle of a conversation.
+- Lakshmi is away in the evenings; Ravi is away in the mornings and moves from the auto stand (noon) to the corner (evening); Suresh is at his stall all day. The drizzle happens on day 2 in the evening.
+- A player who is far from the market when the drizzle comes does not see the clue at once, but can still walk up to the aftermath during the next slot. The hint says "something happened while you were away".
+- The sun changes through the day (low and warm in the morning and evening, high at noon). The old monsoon clock is hidden in this flow.
+- If the three days run out and the player has not collected the required clues, they are offered a fresh start.
+- Hints in this flow say where or when to be, never who holds a clue.
+- Tests: `fd_flow_test.gd` (a full Field Days run of krm_l1, 35 checks), more checks in `logic_test.gd`. `flow_test.gd` and `hint_test.gd` now force the classic flow on purpose (`FlowMode.force_classic`) so they keep covering it.
+- Known: the level title is still "KR Market after the rain", which sits oddly with a drizzle on day 2. Hitesh to retitle in iteration 8.
+- Not done yet (as planned): trust and "show a clue" openings (iteration 2), clue states and the evidence board (iteration 3).
 
 ## 1. What exists today that we reuse
 

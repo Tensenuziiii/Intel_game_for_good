@@ -1,6 +1,12 @@
 {
   "id": "krm_l1",
   "society": "markets_general",
+  "flow": "field_days",
+  "field_days": {
+    "days": 3,
+    "units_per_slot": 2,
+    "briefing": "A ward volunteer meets you at the gate: \"The shopkeepers keep complaining about this market, but everyone tells me a different reason. Spend a few days here and see for yourself. I will not tell you what to look at.\""
+  },
   "title": "KR Market after the rain",
   "intro_text": "Evening at KR Market. Jasmine, diesel and shouting, all at once. Nobody here is going to tell you what is wrong, so talk to people and keep your eyes open.",
   "hidden_problem": {
@@ -62,7 +68,24 @@
           "says": "So the customers are not staying away from me. They are stuck at the corner, and the road is full of water before they reach me.",
           "reveals_clue": "link_customers_are_stuck"
         }
-      ]
+      ],
+      "schedule": {
+        "morning": {
+          "x": -4.0,
+          "z": 15.2,
+          "face_x": -4.0,
+          "face_z": 9.0
+        },
+        "noon": {
+          "x": -4.0,
+          "z": 15.2,
+          "face_x": -4.0,
+          "face_z": 9.0
+        },
+        "evening": {
+          "absent": true
+        }
+      }
     },
     {
       "id": "auto_driver",
@@ -112,7 +135,24 @@
           "says": "That is exactly where I get stuck. The water backs up there and the whole line stops behind it.",
           "reveals_clue": "link_backup_is_the_jam"
         }
-      ]
+      ],
+      "schedule": {
+        "morning": {
+          "absent": true
+        },
+        "noon": {
+          "x": 0.9,
+          "z": 3.5,
+          "face_x": 0.9,
+          "face_z": 0.0
+        },
+        "evening": {
+          "x": 9.0,
+          "z": 1.8,
+          "face_x": 5.0,
+          "face_z": 1.8
+        }
+      }
     },
     {
       "id": "vegetable_vendor",
@@ -161,7 +201,15 @@
           "says": "If people cannot walk through the water, my sales go down too. I never thought my leftovers had anything to do with it.",
           "reveals_clue": "link_no_customers_no_sales"
         }
-      ]
+      ],
+      "schedule": {
+        "default": {
+          "x": -9.0,
+          "z": -9.3,
+          "face_x": -9.0,
+          "face_z": -4.0
+        }
+      }
     }
   ],
   "events": [
@@ -172,7 +220,14 @@
         "seconds": 120
       },
       "effect": "road_floods",
-      "reveals_clue": "clue_road_floods"
+      "reveals_clue": "clue_road_floods",
+      "day": 2,
+      "slot": "evening",
+      "near": {
+        "x": -4.0,
+        "z": 0.0,
+        "radius": 18.0
+      }
     }
   ],
   "diagnosis": {

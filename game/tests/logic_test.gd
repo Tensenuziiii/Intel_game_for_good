@@ -8,6 +8,7 @@ const Evidence := preload("res://scripts/logic/evidence.gd")
 const Trust := preload("res://scripts/logic/trust.gd")
 const FlowMode := preload("res://scripts/logic/flow_mode.gd")
 const StressTest := preload("res://scripts/logic/stress_test.gd")
+const Hints := preload("res://scripts/logic/hints.gd")
 
 var _fails := 0
 
@@ -25,6 +26,7 @@ func _initialize() -> void:
 	_test_links()
 	_test_trust()
 	_test_flow_and_shell()
+	_test_field_days_hint()
 	print("failures: ", _fails)
 	quit(1 if _fails > 0 else 0)
 
@@ -134,3 +136,27 @@ func _test_flow_and_shell() -> void:
 	_check(FlowMode.of({"flow": "field_days"}) == FlowMode.FIELD_DAYS, "flow field_days opts in")
 	_check(FlowMode.of({"flow": "nonsense"}) == FlowMode.CLASSIC, "an unknown flow falls back to classic")
 	_check(StressTest.run({}, {}).is_empty() and not StressTest.is_ready(), "the stress test is a shell until iteration 4")
+
+func _test_field_days_hint() -> void:
+	var level := {
+		"npcs": [
+			{"id": "a", "name": "A", "schedule": {"morning": {"x": 0, "z": 0}, "evening": {"absent": true}}, "knowledge_shards": [{"id": "s1", "text": "x", "reveals_clue": "c1"}]},
+			{"id": "b", "name": "B", "schedule": {"default": {"absent": true}, "evening": {"x": 1, "z": 1}}, "knowledge_shards": [{"id": "s2", "text": "y", "reveals_clue": "c2"}]},
+		],
+		"events": [{"id": "e1", "slot": "evening", "day": 2, "reveals_clue": "c3"}],
+		"diagnosis": {"required_clues": ["c1", "c2", "c3"]},
+		"stations": [],
+		"scoring": {"x": 100, "y": 150, "z": 250},
+	}
+	var c := FieldDays.new()
+	c.setup({"days": 3, "units_per_slot": 2})
+	var h := Hints.field_days_hint(level, c, {}, [], {}, false, 0, 0)
+	_check("has not talked to you yet" in h and not ("A" == h), "morning: someone here has not talked to you yet (and is not named)")
+	h = Hints.field_days_hint(level, c, {"a": true}, ["c1"], {}, false, 0, 0)
+	_check("evening" in h and "Not everyone is here all day" in h, "morning, after meeting A: B is about in the evening")
+	h = Hints.field_days_hint(level, c, {"a": true, "b": true}, ["c1", "c2"], {}, false, 0, 0)
+	_check("set times of day" in h and "evening" in h, "with only the event left, the hint names the slot, not the day or the cause")
+	h = Hints.field_days_hint(level, c, {"a": true, "b": true}, ["c1", "c2"], {"e1": true}, false, 0, 0)
+	_check("while you were away" in h, "an event that already happened is flagged as missed")
+	h = Hints.field_days_hint(level, c, {}, ["c1", "c2", "c3"], {}, false, 0, 0)
+	_check("notebook" in h, "with every clue the hint sends you to the notebook")

@@ -3,6 +3,8 @@ extends SceneTree
 ## Run: xvfb-run -a godot --path game --rendering-method gl_compatibility -s res://tests/hint_test.gd -- <level_id>
 ## Prints PASS / FAIL lines and exits with the number of failures.
 
+const FlowMode := preload("res://scripts/logic/flow_mode.gd")
+
 var _fails := 0
 
 func _check(cond: bool, what: String) -> void:
@@ -26,6 +28,7 @@ func _no_spoilers(text: String, level: Dictionary) -> bool:
 func _initialize() -> void:
 	await process_frame
 	await process_frame
+	FlowMode.force_classic = true   # these are the classic-flow hints; the Field Days hints are tested in fd_flow_test.gd and logic_test.gd
 	var args := OS.get_cmdline_user_args()
 	var level_id: String = args[0] if args.size() > 0 else "krm_l1"
 	var settings: Node = root.get_node("Settings")
