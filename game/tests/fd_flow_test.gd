@@ -3,6 +3,8 @@ extends SceneTree
 ## Run: xvfb-run ... godot --path game -s res://tests/fd_flow_test.gd
 ## Needs the level data synced: python tools/sync_content.py
 
+const FieldScore := preload("res://scripts/logic/field_score.gd")
+
 var _fails := 0
 
 func _check(cond: bool, what: String) -> void:
@@ -200,7 +202,10 @@ func _initialize() -> void:
 		await create_timer(0.5).timeout
 		waited += 0.5
 	_check(scene3.mode == scene3.Mode.RESULTS, "accepting the plan goes on to the results")
-	_check(gs.best_score("krm_l1") == 500, "the full plan still scores 500")
+	var ins_pts: int = int(FieldScore.insight(scene3.fd.evidence, level["diagnosis"]["chain_links"], true)["points"])
+	_check(gs.best_score("krm_l1") == 500 + 100 + ins_pts, "the full plan scores plan 500 + resilience 100 + insight %d" % ins_pts)
+	_check(scene3._panel.find_child("ScoreBreakdown", true, false) != null, "the results show how the score adds up")
+	_check(gs.is_unlocked("krm_l2"), "500 plan points unlock the next level")
 	# more checks come from new days and the end of the run
 	var ev2 = scene3.fd.evidence
 	var before: int = ev2.checks_left()

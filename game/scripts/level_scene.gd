@@ -7,6 +7,7 @@ const Kit := preload("res://scripts/world/kit.gd")
 const Street := preload("res://scripts/world/street.gd")
 const KrmWorld := preload("res://scripts/world/krm_world.gd")
 const CmrWorld := preload("res://scripts/world/cmr_world.gd")
+const FieldScore := preload("res://scripts/logic/field_score.gd")
 const StressPanel := preload("res://scripts/ui/stress_panel.gd")
 const StressTest := preload("res://scripts/logic/stress_test.gd")
 const EvidenceBoard := preload("res://scripts/ui/evidence_board.gd")
@@ -79,6 +80,7 @@ var _near_station := ""
 var _near_door := ""
 var fd: Node = null               # the Field Days runner, only when the level uses that flow
 var _clock_panel: Control
+var _fd_stress: Dictionary = {}     # the stress test of the plan the player accepted (Field Days)
 var rumour_clues: Dictionary = {}   # clue id -> true: the shard is hearsay (Field Days evidence board)
 var _door_busy := false
 var doors: Dictionary = {}       # door_id -> {"data", "marker"}   (campus entrances and exits, used with E)
@@ -1262,6 +1264,7 @@ func _fd_review_plan(placements: Array, rationale: String) -> void:
 			b.place(str((p as Dictionary)["card"]), str((p as Dictionary)["zone"])))
 	sp.accepted.connect(func() -> void:
 		sp.visible = false
+		_fd_stress = result
 		_on_plan_submitted(placements, rationale))
 	_set_panel(sp, Mode.PLAN)
 	Sfx.play("click")
@@ -1354,15 +1357,32 @@ func _met_ids(result: Dictionary) -> Array:
 			met_ids.append(str((r as Dictionary).get("id", "")))
 	return met_ids
 
+## Field Days: Plan + Resilience + Insight for the attempt that was just evaluated (see scripts/logic/field_score.gd).
+func fd_score_extra(result: Dictionary) -> Dictionary:
+	var plan := int(result.get("points", 0))
+	var met := int(result.get("met_count", 0))
+	var ins: Dictionary = FieldScore.insight(fd.evidence, level.get("diagnosis", {}).get("chain_links", []), diagnosed)
+	var res: Dictionary = FieldScore.resilience(_fd_stress)
+	return {"plan_points": plan, "met_count": met, "insight": ins, "resilience": res,
+		"total": FieldScore.total(plan, met, int(ins["points"]), int(res["points"]))}
+
 func _show_results(result: Dictionary, decoy_used: bool) -> void:
 	var id := str(level["id"])
 	var valid: bool = bool(result.get("valid", false))
 	var newly: Array[String] = []
+	var extra: Dictionary = {}
 	if valid:
 		GameState.attempts += 1
-		newly = GameState.record_score(id, int(result.get("points", 0)))
+		if fd != null:
+			extra = fd_score_extra(result)
+			result = result.duplicate()
+			result["plan_points"] = extra["plan_points"]
+			result["points"] = extra["total"]   # the screen and the saved best show the whole attempt
+			newly = GameState.record_score(id, int(extra["total"]), int(extra["plan_points"]))
+		else:
+			newly = GameState.record_score(id, int(result.get("points", 0)))
 	var rs := ResultsScreen.new()
-	rs.setup(level, result, GameState.best_score(id), newly, GameState.attempts <= 1, decoy_used)
+	rs.setup(level, result, GameState.best_score(id), newly, GameState.attempts <= 1, decoy_used, extra)
 	rs.retry.connect(_try_again)
 	rs.back_to_map.connect(_leave)
 	rs.play_next.connect(_play_next)

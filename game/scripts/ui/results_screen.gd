@@ -28,7 +28,8 @@ var _sources_box: RichTextLabel
 var _chain_nodes: Array = []
 
 ## result: the /solution/evaluate shape. `used_decoy` is computed by the level from its own data.
-func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Array, first_try: bool, used_decoy: bool) -> void:
+## `extra` is only given in Field Days: {plan_points, met_count, insight, resilience, total} (see scripts/logic/field_score.gd).
+func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Array, first_try: bool, used_decoy: bool, extra: Dictionary = {}) -> void:
 	_level = level
 	UI.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -84,7 +85,11 @@ func setup(level: Dictionary, result: Dictionary, best: int, newly_unlocked: Arr
 		var pts := UI.label("points this attempt", 18, UI.MIST)
 		pts.size_flags_vertical = Control.SIZE_SHRINK_END
 		score_row.add_child(pts)
-		v.add_child(_progress(level, best))
+		if not extra.is_empty():
+			v.add_child(_breakdown(extra))
+			v.add_child(_progress_fd(level, int(extra.get("plan_points", 0))))
+		else:
+			v.add_child(_progress(level, best))
 		if newly_unlocked.size() > 0:
 			var titles: Array = []
 			for id in newly_unlocked:
@@ -169,6 +174,40 @@ func _zero_waste_badge() -> Control:
 	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	col.add_child(sub)
 	return badge
+
+## Field Days: how the points add up (Plan, Resilience, Insight), with the evidence lines under Insight.
+func _breakdown(extra: Dictionary) -> Control:
+	var card := UI.panel(Color("182138"), UI.SLATE, 12, 1, 14)
+	card.name = "ScoreBreakdown"
+	var v := UI.vbox(6)
+	card.add_child(v)
+	v.add_child(UI.label("How the score adds up", 20, UI.SAFFRON, true))
+	var plan := int(extra.get("plan_points", 0))
+	v.add_child(UI.label("Plan: %d   (the needs your plan met)" % plan, 17, UI.JASMINE))
+	var res: Dictionary = extra.get("resilience", {})
+	if int(res.get("max", 0)) > 0:
+		v.add_child(UI.label("Resilience: %d of %d   (held %d of %d shocks)" % [int(res["points"]), int(res["max"]), int(res["held"]), int(res["total"])], 17, UI.JASMINE))
+	var ins: Dictionary = extra.get("insight", {})
+	v.add_child(UI.label("Insight: %d of %d   (how good your evidence was)" % [int(ins.get("points", 0)), int(ins.get("max", 0))], 17, UI.JASMINE))
+	for p in ins.get("parts", []):
+		var line := UI.label("   %s: %d of %d" % [str(p["label"]), int(p["points"]), int(p["max"])], 14, UI.MIST)
+		v.add_child(line)
+	if int(extra.get("met_count", 0)) <= 0:
+		v.add_child(UI.label("Resilience and Insight are only paid on a plan that fixes at least one need.", 14, UI.BRICK))
+	return card
+
+## Field Days: unlocking the next level depends on the Plan points of this attempt alone.
+func _progress_fd(level: Dictionary, plan_points: int) -> Control:
+	var threshold: int = int(level.get("scoring", {}).get("unlock_next_at", 0))
+	var v := UI.vbox(4)
+	if threshold <= 0 or not GameState.UNLOCK_AFTER.values().has(str(level.get("id", ""))):
+		return v
+	var done := plan_points >= threshold
+	var line := "Plan points this attempt: %d.  %s" % [plan_points, "That is enough to unlock the next level." if done else "You need %d plan points in one attempt to unlock the next level." % threshold]
+	var l := UI.label(line, 17, UI.TEAL if done else UI.MIST)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(l)
+	return v
 
 func _progress(level: Dictionary, best: int) -> Control:
 	var threshold: int = int(level.get("scoring", {}).get("unlock_next_at", 0))

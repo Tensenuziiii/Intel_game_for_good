@@ -55,13 +55,16 @@ func add_clue(clue_id: String) -> bool:
 	return true
 
 ## Remember the best single attempt (never a sum). Returns the levels newly unlocked by it.
-func record_score(level_id: String, points: int) -> Array[String]:
+func record_score(level_id: String, points: int, unlock_points: int = -1) -> Array[String]:
 	var newly: Array[String] = []
 	if points > int(best_scores.get(level_id, 0)):
 		best_scores[level_id] = points
 	var level: Dictionary = ContentDB.get_level(level_id)
 	var threshold: int = int(level.get("scoring", {}).get("unlock_next_at", 0))
-	if threshold > 0 and int(best_scores.get(level_id, 0)) >= threshold:
+	# Classic: the best attempt counts. Field Days passes this attempt's plan points alone, so insight and
+	# resilience bonuses can never unlock a level by themselves.
+	var counted: int = int(best_scores.get(level_id, 0)) if unlock_points < 0 else unlock_points
+	if threshold > 0 and counted >= threshold:
 		for target in UNLOCK_AFTER.keys():
 			if UNLOCK_AFTER[target] == level_id and not (target in unlocked_levels):
 				unlocked_levels.append(target)

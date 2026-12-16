@@ -9,6 +9,7 @@ const Trust := preload("res://scripts/logic/trust.gd")
 const FlowMode := preload("res://scripts/logic/flow_mode.gd")
 const StressTest := preload("res://scripts/logic/stress_test.gd")
 const Hints := preload("res://scripts/logic/hints.gd")
+const FieldScore := preload("res://scripts/logic/field_score.gd")
 
 var _fails := 0
 
@@ -30,6 +31,7 @@ func _initialize() -> void:
 	_test_flow_and_shell()
 	_test_field_days_hint()
 	_test_stress()
+	_test_field_score()
 	print("failures: ", _fails)
 	quit(1 if _fails > 0 else 0)
 
@@ -204,3 +206,38 @@ func _test_stress() -> void:
 	_check(not rich["meters_ok"], "widening the road upsets the officials below their floor")
 	var again: Dictionary = StressTest.run(level, {"clear_drains": "market_street", "vendor_waste_plan": "vendor_area", "monsoon_plan": "market_street"})
 	_check(again["shocks"][0]["worst"] == perfect["shocks"][0]["worst"], "the same plan gives the same result every time")
+
+func _test_field_score() -> void:
+	var links := [{"from": "a", "to": "b"}, {"from": "b", "to": "c"}, {"from": "c", "to": "d"}]
+	_check(FieldScore.chain_clues(links) == ["a", "b", "c", "d"], "the chain runs through four clues")
+	var e := Evidence.new()
+	e.setup({})
+	for id in ["a", "b", "c", "d"]:
+		e.add(id, "x", true)
+	e.checks_used = 1
+	var ins: Dictionary = FieldScore.insight(e, links, true)
+	_check(ins["points"] == 100 and ins["max"] == 100, "perfect evidence, one check, no hearsay: 100")
+	e.checks_used = 4
+	ins = FieldScore.insight(e, links, true)
+	_check(ins["points"] == 88, "three extra checks cost 12")
+	e.checks_used = 30
+	ins = FieldScore.insight(e, links, true)
+	_check(ins["points"] == 80, "the checks part never goes below 0")
+	e.note_link("a", "b")
+	_check(e.rumour_links == 0, "a link between real clues is not hearsay")
+	var e2 := Evidence.new()
+	e2.setup({})
+	for id in ["a", "b", "c", "d"]:
+		e2.add(id, "x")
+	e2.add("r", "y")
+	e2.mark_rumour("r")
+	e2.checks_used = 1
+	e2.note_link("r", "a")
+	ins = FieldScore.insight(e2, links, true)
+	_check(e2.rumour_links == 1 and ins["points"] == 40 + 0 + 20 + 0, "only heard clues and a rumour link: 40 + 0 + 20 + 0")
+	_check(FieldScore.insight(e2, links, false)["points"] == 20, "no chain, no chain points")
+	var held := FieldScore.resilience({"shocks": [1, 2, 3], "held": 2})
+	_check(held["points"] == 67 and held["max"] == 100, "2 of 3 shocks held: 67 of 100")
+	_check(FieldScore.resilience({})["max"] == 0, "a level with no shocks has no resilience part")
+	_check(FieldScore.total(500, 3, 90, 100) == 690, "plan, insight and resilience add up")
+	_check(FieldScore.total(0, 0, 100, 100) == 0, "a plan that fixes nothing gets no bonuses")

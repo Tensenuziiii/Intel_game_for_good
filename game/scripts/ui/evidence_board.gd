@@ -141,6 +141,7 @@ func link(from_id: String, to_id: String) -> void:
 	if from_id == to_id or has_link(from_id, to_id):
 		return
 	_links.append({"from": from_id, "to": to_id})
+	_evidence.note_link(from_id, to_id)
 	_result.text = ""
 	_refresh()
 

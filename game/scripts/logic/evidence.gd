@@ -12,12 +12,14 @@ const RUMOUR := "rumour"
 
 var _clues: Dictionary = {}     # id -> {"sources": Array[String], "seen": bool, "rumour": bool}
 var checks_used := 0
+var rumour_links := 0         # how many times the player drew a link that uses a rumour (never part of the true chain)
 var max_checks := 6
 var batch_size := 3
 
 func setup(cfg: Dictionary) -> void:
 	_clues.clear()
 	checks_used = 0
+	rumour_links = 0
 	max_checks = int(cfg.get("max_checks", 6))
 
 ## Record that the player learned a clue from `source` (a citizen or station id). `seen` is true for things
@@ -63,6 +65,11 @@ func confirmed_ids() -> Array:
 ## Give the player more checks (a new day, or a new clue after the first check).
 func grant(n: int) -> void:
 	max_checks += maxi(0, n)
+
+## The player drew a link on the board. Counts it if it leans on a rumour.
+func note_link(from_id: String, to_id: String) -> void:
+	if state(from_id) == RUMOUR or state(to_id) == RUMOUR:
+		rumour_links += 1
 
 func checks_left() -> int:
 	return maxi(0, max_checks - checks_used)

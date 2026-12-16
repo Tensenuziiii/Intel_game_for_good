@@ -15,7 +15,20 @@
 | 3 The evidence board | **Done** on krm_l1 (built before iteration 2, see the notes below) |
 | 2 Trust and confrontation | **Done** on krm_l1 (see the notes below) |
 | 4 The plan and the stress test | **Done** on krm_l1 (see the notes below) |
-| 5 to 8 | Not started |
+| 5 Scoring, results and progress | **Done** on krm_l1 (see the notes below) |
+| 6 to 8 | Not started |
+
+**Iteration 5 notes (scoring and results):**
+- In Field Days the attempt's score is **Plan + Resilience + Insight** (`game/scripts/logic/field_score.gd`, plain arithmetic, tested):
+  - **Plan**: the three hidden needs, exactly as before (100 / 250 / 500 on krm_l1).
+  - **Resilience**: up to 100, in proportion to the shocks the accepted plan held (3 of 3 = 100, 2 of 3 = 67).
+  - **Insight**: up to 100: the true chain linked (40) + how much of the chain is confirmed (30) + few checks on the board (20, minus 4 for each check after the first) + no hearsay drawn into the chain (10).
+  - Resilience and Insight are only paid on a plan that meets at least one need, so a plan that fixes nothing scores nothing.
+- The results screen shows the total and a "How the score adds up" card with the evidence lines. The saved best is the total of the best attempt.
+- **Unlocking uses the Plan points of the attempt alone** (`GameState.record_score(id, total, plan_points)`), so bonuses can never open the next level. Classic levels are unchanged (the best attempt still counts).
+- krm_l1 perfect run: plan 500 + resilience 100 + insight up to 100 = 700 at most. `unlock_next_at` is still 100 plan points; Hitesh may want to retune thresholds now that the total is higher.
+- Not done: the saved progress keeps only the total, not the three parts; "days used" does not count in Insight yet.
+- Tests: `logic_test.gd` (the score parts), `fd_flow_test.gd` (the full plan scores 500 + 100 + insight, the breakdown is on screen, the next level unlocks).
 
 **Iteration 4 notes (the plan and the stress test):**
 - In Field Days, "submit" on the planning board first opens the **stress test** (`game/scripts/ui/stress_panel.gd`, rules in `game/scripts/logic/stress_test.gd`). It runs the day with the plan (the existing `ripple.gd`), then three shocks: a heavy monsoon night, a festival-day rush, a waste-collection strike. A shock multiplies a place's stress at one hour; a place over the limit (70) breaks. The screen shows, per shock, where it held or broke, and how three groups feel (vendors, commuters, ward officials), each with a floor.
