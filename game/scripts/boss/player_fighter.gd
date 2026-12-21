@@ -39,6 +39,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_queue("light")
 		elif event.physical_keycode == KEY_K:
 			_queue("heavy")
+func mobile_attack(kind: String) -> void:
+	if enabled and (kind == "light" or kind == "heavy"):
+		_queue(kind)
 
 func _queue(kind: String) -> void:
 	_queued = kind
@@ -50,7 +53,7 @@ func _think(delta: float) -> void:
 		face_point(target.global_position, delta, 14.0)
 	var dir: Vector3 = _input_dir()
 	var guard: bool = Input.is_key_pressed(KEY_L) or Input.is_key_pressed(KEY_SPACE) \
-		or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE)
+		or Input.is_mouse_button_pressed(MOUSE_BUTTON_MIDDLE) or Input.is_action_pressed("block")
 	if guard != blocking:
 		blocking = guard
 		_loco_now = ""
@@ -60,7 +63,7 @@ func _think(delta: float) -> void:
 		_set_state(State.IDLE)
 		_play_loop("Idle_Sword", 1.0)                    # arms up
 		return
-	var running: bool = Input.is_key_pressed(KEY_SHIFT)
+	var running: bool = Input.is_action_pressed("run") or Input.is_key_pressed(KEY_SHIFT)
 	_move(dir, run_speed if running else walk_speed, delta)
 	_set_state(State.CHASE if dir.length() > 0.1 else State.IDLE)
 	_loco()
@@ -75,17 +78,10 @@ func _think(delta: float) -> void:
 
 ## Movement relative to the boss, so "forward" always means toward him (the camera sits behind the player).
 func _input_dir() -> Vector3:
-	var fwd_in: float = 0.0
-	var side_in: float = 0.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
-		fwd_in += 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
-		fwd_in -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
-		side_in += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
-		side_in -= 1.0
-	if fwd_in == 0.0 and side_in == 0.0:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var side_in := input.x
+	var fwd_in := -input.y
+	if input.length_squared() < 0.01:
 		return Vector3.ZERO
 	var fwd: Vector3 = Vector3(0, 0, -1)
 	if target != null:

@@ -43,6 +43,7 @@ const SpecSheetPanel := preload("res://scripts/ui/spec_sheet_panel.gd")
 const RepairBench := preload("res://scripts/ui/repair_bench.gd")
 const WorldFx := preload("res://scripts/world/world_fx.gd")
 const CivicLens := preload("res://scripts/world/civic_lens.gd")
+const MobileControls := preload("res://scripts/ui/mobile_controls.gd")
 
 const MAP_SCENE := "res://scenes/map_screen.tscn"
 const LEVEL_SCENE := "res://scenes/level_scene.tscn"
@@ -64,6 +65,7 @@ var events: Array = []
 var histories: Dictionary = {}
 var diagnosed := false
 var tutorial: CanvasLayer
+var mobile_controls: CanvasLayer
 
 var _ui: CanvasLayer
 var _hud_root: Control
@@ -114,6 +116,10 @@ func _ready() -> void:
 		return
 	Settings.apply_quality(get_viewport())
 	_build_world()
+	mobile_controls = MobileControls.new()
+	add_child(mobile_controls)
+	mobile_controls.setup_level(self, player)
+	mobile_controls.set_gameplay_visible(false)
 	_build_ui()
 	_prepare_clues()
 	_prepare_events()
@@ -470,7 +476,8 @@ func _build_ui() -> void:
 	hints.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hints.position = Vector2(16, -30)
 	hints.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hud_root.add_child(hints)
+	if mobile_controls == null or not mobile_controls.is_mobile_layout():
+		_hud_root.add_child(hints)
 
 func _update_clue_chip() -> void:
 	var n: int = GameState.clues_found.size()
@@ -503,10 +510,16 @@ func _show_intro() -> void:
 	tw.tween_property(_intro, "modulate:a", 1.0, 0.8)
 	tw.tween_interval(9.0 if fd == null else 16.0)
 	tw.tween_property(_intro, "modulate:a", 0.0, 1.2)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(_intro):
-			_intro.queue_free()
-		tutorial.trigger("T1"))
+	tw.tween_callback(_dismiss_intro)
+
+func _dismiss_intro() -> void:
+	if not is_instance_valid(_intro):
+		return
+	_intro.queue_free()
+	_intro = null
+	tutorial.trigger("T1")
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_visible(true)
 
 # ---- every frame ---------------------------------------------------------------------------------
 func _process(delta: float) -> void:
@@ -716,10 +729,17 @@ func _update_npcs(delta: float) -> void:
 # ---- input -----------------------------------------------------------------------------------------
 func _unhandled_input(event: InputEvent) -> void:
 	if _sweeping:
-		if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed):
+		if (event is InputEventKey and event.pressed and not event.echo) or (event is InputEventMouseButton and event.pressed) \
+				or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed):
 			WorldFx.skip = true
 			get_viewport().set_input_as_handled()
 		return
+	if (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed) \
+			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed):
+		if mode == Mode.EXPLORE and is_instance_valid(_intro):
+			_dismiss_intro()
+			get_viewport().set_input_as_handled()
+			return
 	if event.is_action_pressed("interact") and mode == Mode.EXPLORE:
 		if _near_npc != "":
 			_pulse_focus()
@@ -797,6 +817,8 @@ func _set_panel(p: Control, new_mode: int) -> void:
 	mode = new_mode
 	_ui.add_child(p)
 	player.enabled = false
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_visible(false)
 	_prompt.text = ""
 	_hud_root.visible = new_mode == Mode.TALK or new_mode == Mode.NOTEBOOK
 
@@ -809,6 +831,20 @@ func _close_panel() -> void:
 	_end_talking()
 	_hud_root.visible = true
 	player.enabled = true
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_visible(true)
+
+func mobile_action(action: String) -> void:
+	if action == "toggle_view":
+		player.toggle_view()
+		return
+	if action == "escape":
+		_on_escape()
+		return
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = true
+	_unhandled_input(event)
 
 func _end_talking() -> void:
 	if _talk_npc != "":
@@ -1376,9 +1412,13 @@ func _on_plan_submitted(placements: Array, rationale: String) -> void:
 		if is_instance_valid(board):
 			board.visible = false
 		_sweeping = true
+		if mobile_controls != null:
+			mobile_controls.set_gameplay_visible(false)
 		await _run_repair(result)
 		await WorldFx.play(self, level, refs, _met_ids(result), placements)
 		_sweeping = false
+		if mobile_controls != null:
+			mobile_controls.set_gameplay_visible(true)
 	if use_ai and _eval_pending:
 		await _evaluation_ready
 	if use_ai:
@@ -1510,6 +1550,8 @@ func _open_pause() -> void:
 	_ui.add_child(_pause)
 	mode = Mode.PAUSED
 	player.enabled = false
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_visible(false)
 	get_tree().paused = true
 
 func _resume() -> void:
@@ -1518,6 +1560,8 @@ func _resume() -> void:
 		_pause.queue_free()
 	mode = Mode.EXPLORE
 	player.enabled = true
+	if mobile_controls != null:
+		mobile_controls.set_gameplay_visible(true)
 
 func _leave() -> void:
 	get_tree().paused = false
