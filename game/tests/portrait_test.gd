@@ -4,7 +4,8 @@ extends SceneTree
 ##  1. the portrait holds a rigged Quaternius person, and it is the same model the citizen has in the street;
 ##  2. only the allowed models are used (the 11 Quaternius modern-outfit characters, none of them medieval);
 ##  3. `talking` reaches the model, `thinking` turns it away, and the 3D view is transparent and has a real size;
-##  4. the portrait stands above the conversation card (its lower edge ends just under the card's top edge).
+##  4. the portrait stands above the conversation card (its lower edge ends just under the card's top edge);
+##  5. the conversation text and the typing box are on the screen.
 ## And the player is the Male Adventurer, unchanged.
 ## Run: xvfb-run -a godot --headless --rendering-method gl_compatibility --path game -s res://tests/portrait_test.gd -- <level_id>
 
@@ -49,9 +50,14 @@ func _initialize() -> void:
 		var street: Node3D = scene.npcs[id]["node"]
 		var street_model: String = street._rig_name(street.spec)
 		var panel: Control = DialoguePanel.new()
-		root.add_child(panel)
+		# the same order as the game (level_scene._open_dialogue): set up first, then put in the tree
 		panel.setup(str(scene.npcs[id]["data"].get("name", id)), "", Layouts.look_for(id), level_id)
+		root.add_child(panel)
 		await _frames(4)
+		var screen := Rect2(Vector2.ZERO, root.get_visible_rect().size)
+		var typing: Control = panel.get("_input")     # by name: `_input` is also a method of every node
+		var talk: Control = panel.get("_log")
+		_check(screen.encloses(typing.get_global_rect()) and screen.encloses(talk.get_global_rect()), "%s/%s: the conversation text and the typing box are on the screen (%s)" % [level_id, id, typing.get_global_rect()])
 		var por: Control = panel._portrait
 		var model: Node3D = por._person
 		var shown: String = model._rig_name(model.spec) if model != null else "(none)"

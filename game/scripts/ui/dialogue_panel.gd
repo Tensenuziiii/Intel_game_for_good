@@ -46,7 +46,8 @@ func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id:
 	_name = npc_name
 	UI.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var viewport_size := get_viewport_rect().size
+	# setup() runs before this panel is in the tree, where get_viewport_rect() is empty; ask the UI autoload instead.
+	var viewport_size: Vector2 = UI.get_viewport().get_visible_rect().size
 	_card_height = minf(CARD_HEIGHT, viewport_size.y * 0.54)
 	var horizontal_margin := 14 if viewport_size.x < 600.0 else 50
 
