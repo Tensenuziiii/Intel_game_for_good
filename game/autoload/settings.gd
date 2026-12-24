@@ -43,6 +43,8 @@ func _register_inputs() -> void:
 	_key("toggle_view", [KEY_V])
 	_key("hint", [KEY_H])
 	_key("lens", [KEY_Q])
+	if not InputMap.has_action("block"):
+		InputMap.add_action("block")
 	if InputMap.has_action("lens"):
 		var rc := InputEventMouseButton.new()
 		rc.button_index = MOUSE_BUTTON_RIGHT

@@ -27,7 +27,7 @@ var _log: RichTextLabel
 var _input: LineEdit
 var _send: Button
 var _status: Label
-var _chips: HBoxContainer
+var _chips: HFlowContainer
 var _show_btn: Button
 var _clue_row: HFlowContainer
 var _name := ""
@@ -40,11 +40,15 @@ var _last_npc := false
 var _voiced := false          # the current line has a recorded voice clip
 var _type_speed: float = TYPE_SPEED
 var _blip_step: int = 0
+var _card_height: float = CARD_HEIGHT
 
 func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id: String = "") -> void:
 	_name = npc_name
 	UI.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var viewport_size := get_viewport_rect().size
+	_card_height = minf(CARD_HEIGHT, viewport_size.y * 0.54)
+	var horizontal_margin := 14 if viewport_size.x < 600.0 else 50
 
 	# 1. scenery
 	var backdrop := Backdrop.new()
@@ -60,16 +64,16 @@ func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id:
 	_portrait.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_portrait.offset_left = -por_size.x * 0.5 + 40.0
 	_portrait.offset_right = por_size.x * 0.5 + 40.0
-	_portrait.offset_bottom = -float(CARD_HEIGHT + 16) + 36.0
+	_portrait.offset_bottom = -(_card_height + 16.0) + 36.0
 	_portrait.offset_top = _portrait.offset_bottom - por_size.y
 	add_child(_portrait)
 
 	# 3. the conversation card
 	var wrap := MarginContainer.new()
 	wrap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	wrap.offset_top = -CARD_HEIGHT
-	wrap.add_theme_constant_override("margin_left", 50)
-	wrap.add_theme_constant_override("margin_right", 50)
+	wrap.offset_top = -_card_height
+	wrap.add_theme_constant_override("margin_left", horizontal_margin)
+	wrap.add_theme_constant_override("margin_right", horizontal_margin)
 	wrap.add_theme_constant_override("margin_bottom", 16)
 	add_child(wrap)
 	var panel := UI.panel(Color(0.07, 0.10, 0.19, 0.90), UI.SAFFRON, 18, 2, 18)
@@ -80,8 +84,8 @@ func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id:
 	tab.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	tab.offset_left = 74.0
 	tab.offset_right = 74.0
-	tab.offset_top = -CARD_HEIGHT - 20.0
-	tab.offset_bottom = -CARD_HEIGHT - 20.0
+	tab.offset_top = -_card_height - 20.0
+	tab.offset_bottom = -_card_height - 20.0
 	tab.add_child(UI.label(npc_name, 26, UI.INK, true))
 	add_child(tab)
 
@@ -114,7 +118,9 @@ func setup(npc_name: String, role_hint: String, look: Dictionary = {}, level_id:
 	_log.add_theme_stylebox_override("normal", UI.box(Color("0e1527"), Color(0, 0, 0, 0), 10, 0, 12))
 	v.add_child(_log)
 
-	_chips = UI.hbox(8)
+	_chips = HFlowContainer.new()
+	_chips.add_theme_constant_override("h_separation", 8)
+	_chips.add_theme_constant_override("v_separation", 4)
 	v.add_child(_chips)
 	for q in STARTERS:
 		var b := UI.button(q, "ghost", 15)

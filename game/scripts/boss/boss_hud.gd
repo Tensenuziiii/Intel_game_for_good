@@ -7,6 +7,7 @@ const Portrait := preload("res://scripts/ui/npc_portrait.gd")
 
 signal retry_pressed(skip_intro: bool)
 signal map_pressed
+signal pause_changed(paused: bool)
 
 var pause_allowed: bool = false
 
@@ -430,6 +431,7 @@ func show_victory(headline: String, sub: String, button_text: String) -> void:
 func _toggle_pause() -> void:
 	var on: bool = not get_tree().paused
 	get_tree().paused = on
+	pause_changed.emit(on)
 	if on:
 		var sz: Vector2 = get_viewport().get_visible_rect().size
 		_pause_panel = ColorRect.new()

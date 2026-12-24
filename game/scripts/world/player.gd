@@ -75,6 +75,14 @@ func set_indoor(on: bool) -> void:
 	_arm_len = 2.5 if on else 4.4
 	_apply_view()
 
+func look_by(relative: Vector2) -> void:
+	_yaw -= relative.x * _mouse_sens * 3.2
+	_pitch = clampf(_pitch - relative.y * _mouse_sens * 3.2, -1.25, 0.6)
+
+func toggle_view() -> void:
+	first_person = not first_person
+	_apply_view()
+
 func place(pos: Vector3, face: Vector3) -> void:
 	global_position = pos
 	_yaw = atan2(-face.x, -face.z)
@@ -99,8 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("toggle_view"):
-		first_person = not first_person
-		_apply_view()
+		toggle_view()
 
 func _apply_view() -> void:
 	if _spring == null:

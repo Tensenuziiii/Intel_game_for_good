@@ -17,6 +17,7 @@ const BossHud := preload("res://scripts/boss/boss_hud.gd")
 const PoliceCar := preload("res://scripts/boss/police_car.gd")
 const FaceRig := preload("res://scripts/world/face_rig.gd")
 const Lines := preload("res://scripts/boss/boss_lines.gd")
+const MobileControls := preload("res://scripts/ui/mobile_controls.gd")
 
 const MAP_SCENE := "res://scenes/map_screen.tscn"
 const LEVEL_ID := "krm_boss"
@@ -34,6 +35,7 @@ var phase: int = Phase.INTRO
 var world: Node3D
 var cam                      # FightCamera (untyped so its own methods can be called)
 var hud                      # BossHud
+var mobile_controls: CanvasLayer
 var player
 var boss
 var lackeys: Array[Node3D] = []
@@ -57,8 +59,13 @@ func _ready() -> void:
 	_build_actors()
 	hud = BossHud.new()
 	add_child(hud)
+	mobile_controls = MobileControls.new()
+	add_child(mobile_controls)
+	mobile_controls.setup_boss(player, self)
+	mobile_controls.set_gameplay_visible(false)
 	hud.retry_pressed.connect(_on_retry)
 	hud.map_pressed.connect(_to_map)
+	hud.pause_changed.connect(func(paused: bool) -> void: mobile_controls.set_gameplay_visible(not paused and phase == Phase.FIGHT))
 	player.hp_changed.connect(hud.set_player_hp)
 	boss.hp_changed.connect(hud.set_boss_hp)
 	player.died.connect(_on_player_died)
@@ -73,9 +80,14 @@ func _ready() -> void:
 	_run.call_deferred()
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE:
+	if (event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_SPACE) \
+			or (event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed):
 		if phase == Phase.INTRO or phase == Phase.VICTORY:
 			_skip = true
+
+func mobile_pause() -> void:
+	if phase == Phase.FIGHT and hud.pause_allowed:
+		hud._toggle_pause()
 
 # ---- building ---------------------------------------------------------------------------------------
 func _build_world() -> void:
@@ -206,6 +218,7 @@ func _run() -> void:
 	boss.enabled = true
 	hud.pause_allowed = true
 	hud.show_help(true)
+	mobile_controls.set_gameplay_visible(true)
 
 ## A shot of `n` from the front, so whoever is speaking is never seen from behind.
 func _front_shot(n, dist: float = 2.6, height: float = 1.55, side: float = 0.5, fov: float = 42.0) -> void:
@@ -514,6 +527,7 @@ func _on_player_died() -> void:
 	phase = Phase.DEFEAT
 	hud.pause_allowed = false
 	boss.enabled = false
+	mobile_controls.set_gameplay_visible(false)
 	await get_tree().create_timer(1.6).timeout
 	hud.show_game_over(skip_intro_on_retry)
 

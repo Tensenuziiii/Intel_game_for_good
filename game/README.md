@@ -11,6 +11,8 @@ The streets, the campus and most props are built by code (primitives, flat colou
 
 Controls: **WASD** walk, **Shift** run, **mouse** look (click to capture), **E** talk, **N** notebook, **H** hint, **V** first/third person, **Esc** menu, **F3** demo overlay.
 
+On phones and tablets, use landscape for the clearest view. The on-screen joystick moves, the right side swipes to look, and **Use / Talk**, **Notes**, **Hint**, **Lens**, **View**, and **Run** replace the keyboard controls. Dialogue supports the starter-question buttons or typing with the phone keyboard. The optional fight adds **Punch**, **Kick**, **Block**, **Run**, and **Pause** touch controls.
+
 ## How a level plays
 
 Map -> pick a society -> level -> walk and talk -> events (rain) -> notebook -> "What is the real problem?" -> planning board -> results (score, MET/MISSED, advisor, unlock) -> map.

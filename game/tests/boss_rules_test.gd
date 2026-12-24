@@ -34,6 +34,14 @@ func _initialize() -> void:
 	await process_frame
 	p.enabled = true
 	b.enabled = true
+	Input.action_press("move_forward")
+	_check(p._input_dir().length() > 0.9, "boss movement reads the same virtual-stick actions as the mobile controls")
+	Input.action_release("move_forward")
+	p.mobile_attack("light")
+	_check(p._queued == "light", "mobile punch queues the regular attack")
+	p.mobile_attack("heavy")
+	_check(p._queued == "heavy", "mobile kick queues the heavy attack")
+	p._queued = ""
 
 	# a normal hit hurts
 	var before: int = p.hp
